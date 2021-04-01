@@ -1,2 +1,2 @@
 # maternitydesk
-Django + MongoDB Hospital  Maternity Registry
+Django + PostgreSQL Hospital  Maternity Registry
