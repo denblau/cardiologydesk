@@ -1,0 +1,15 @@
+version: "3"
+services:
+  postgres:
+    image: "postgres"
+    volumes:
+      - db_vol1:/var/lib/postgresql/data/
+    container_name: "maternitydesk_postgresdb"
+    environment:
+      - POSTGRES_USER=vlad
+      - POSTGRES_PASSWORD=shhhht
+      - POSTGRES_DB=maternitydesk_main
+    ports:
+      - 5432:5432
+volumes: 
+  db_vol1:
