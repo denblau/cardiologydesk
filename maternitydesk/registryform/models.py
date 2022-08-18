@@ -50,7 +50,10 @@ class Newborn(models.Model):
 
 class Visit(models.Model):
 
-    details = models.CharField(max_length=200)
+    patientnumber = models.ForeignKey(Patient, on_delete=models.CASCADE)
+    birthnumber = models.ForeignKey(Birth, blank=True, null=True, on_delete=models.CASCADE)
+    
+    details = models.CharField(max_length=400)
     date = models.DateField(auto_now_add=True)
 
     def __str__(self):
