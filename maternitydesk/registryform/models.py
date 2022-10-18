@@ -47,11 +47,12 @@ class Newborn(models.Model):
     
     apgar_score = models.PositiveIntegerField(choices=APGAR_SCORES)
     weight = models.IntegerField()
+    
+    extra_info = models.CharField(max_length=300)
 
 class Visit(models.Model):
 
     patientnumber = models.ForeignKey(Patient, on_delete=models.CASCADE)
-    birthnumber = models.ForeignKey(Birth, blank=True, null=True, on_delete=models.CASCADE)
     
     details = models.CharField(max_length=400)
     date = models.DateField(auto_now_add=True)

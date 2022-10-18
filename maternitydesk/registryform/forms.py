@@ -21,7 +21,7 @@ class BirthForm(forms.ModelForm):
         model = Birth
         fields = ['patientnumber', 'internment_datetime', 'birth_datetime', 'extra_info']
         labels = {
-            'patientnumber' : "Patient Nr.",
+            'patientnumber' : 'Patient Nr.',
             'internment_datetime' : 'Date and Time of Internment',
             'birth_datetime' : 'Date and Time of Birth',
             'extra_info' : 'Extra Information'
@@ -31,5 +31,10 @@ class NewbornForm(forms.ModelForm):
 
     class Meta:
         model = Newborn
-        fields = []
-        labels = {}
+        fields = ['birthnumber', 'apgar_score', 'weight', 'extra_info']
+        labels = {
+            'birthnumber': 'Birth Nr.',
+            'apgar_score' : 'APGAR Score',
+            'weight' : 'Weight(kg)',
+            'extra_info' : 'Extra Information'
+        }
