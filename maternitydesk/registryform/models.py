@@ -23,7 +23,7 @@ class Birth(models.Model):
     internment_datetime = models.DateTimeField()
     birth_datetime = models.DateTimeField()
 
-    extra_info = models.CharField(max_length=300)
+    extra_info = models.TextField(max_length=300, null=True)
 
     def __str__(self):
         return f'Birth {self.pk}'
@@ -48,13 +48,13 @@ class Newborn(models.Model):
     apgar_score = models.PositiveIntegerField(choices=APGAR_SCORES)
     weight = models.IntegerField()
     
-    extra_info = models.CharField(max_length=300)
+    extra_info = models.TextField(max_length=300, null=True)
 
 class Visit(models.Model):
 
     patientnumber = models.ForeignKey(Patient, on_delete=models.CASCADE)
     
-    details = models.CharField(max_length=400)
+    details = models.TextField(max_length=400, null=True)
     date = models.DateField(auto_now_add=True)
 
     def __str__(self):
