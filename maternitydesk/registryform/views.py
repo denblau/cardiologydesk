@@ -6,7 +6,7 @@ from django.shortcuts import render
 # https://docs.djangoproject.com/en/4.1/ref/class-based-views/
 
 def desk(request):
-    return render()
+    return render(request, 'registryform/desk.html')
 
 def list_patients(request):
     return render()
