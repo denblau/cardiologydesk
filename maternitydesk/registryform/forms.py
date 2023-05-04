@@ -35,11 +35,12 @@ class NewbornForm(forms.ModelForm):
 
     class Meta:
         model = Newborn
-        fields = ['birthnumber', 'apgar_score', 'weight', 'extra_info']
+        fields = ['birthnumber', 'apgar_score', 'weight', 'gender','extra_info']
         labels = {
             'birthnumber': 'Birth Nr.',
             'apgar_score': 'APGAR Score',
             'weight': 'Weight(kg)',
+            'gender': 'Gender',
             'extra_info': 'Extra Information'
         }
 
@@ -53,5 +54,4 @@ class VisitForm(forms.ModelForm):
             'patientnumber': 'Patient Nr.',
             'details': 'Details',
             'date': 'Date'
-
         }

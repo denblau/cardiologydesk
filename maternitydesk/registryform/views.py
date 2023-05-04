@@ -1,26 +1,52 @@
+
 from django.shortcuts import render
+from django.views.generic import CreateView, TemplateView, ListView
+from .models import Patient, Visit, Birth, Newborn
+from .forms import PatientForm, VisitForm, BirthForm, NewbornForm
 
-# Create your views here.
+class DeskPageView(TemplateView):
+    template_name = 'desk.html'
 
-# TODO make class based views instead
-# https://docs.djangoproject.com/en/4.1/ref/class-based-views/
+class PatientCreateView(CreateView):
+    model = Patient
+    form_class = PatientForm
+    template_name = 'patient_form.html'
+    success_url = '/'
 
-def desk(request):
-    return render(request, 'registryform/desk.html')
+class VisitCreateView(CreateView):
+    model = Visit
+    form_class = VisitForm
+    template_name = 'visit_form.html'
+    success_url = '/'
 
-def list_patients(request):
-    return render()
+class BirthCreateView(CreateView):
+    model = Birth
+    form_class = BirthForm
+    template_name = 'birth_form.html'
+    success_url = '/'
 
-def list_patient_visits(request):
-    return render()
+class NewbornCreateView(CreateView):
+    model = Newborn
+    form_class = NewbornForm
+    template_name = 'newborn_form.html'
+    success_url = '/'
 
-def input_visit(request):
-    return render()
+class PatientListView(ListView):
+    model = Patient
+    template_name = 'patient_list.html'
+    context_object_name = 'patients'
 
-def input_birth(request):
-    return render()
+class VisitListView(ListView):
+    model = Visit
+    template_name = 'visit_list.html'
+    context_object_name = 'visits'
 
-def input_patient(request):
-    return render()
+class BirthListView(ListView):
+    model = Birth
+    template_name = 'birth_list.html'
+    context_object_name = 'births'
 
-
+class NewbornListView(ListView):
+    model = Newborn
+    template_name = 'newborn_list.html'
+    context_object_name = 'newborns'
