@@ -2,51 +2,69 @@
 from django.shortcuts import render
 from django.views.generic import CreateView, TemplateView, ListView
 from .models import Patient, Visit, Birth, Newborn
-from .forms import PatientForm, VisitForm, BirthForm, NewbornForm
+from .forms import CustomLoginForm, PatientForm, VisitForm, BirthForm, NewbornForm
+from django.contrib.auth.views import LoginView, LogoutView
+from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.urls import reverse_lazy
 
-class DeskPageView(TemplateView):
-    template_name = 'desk.html'
 
-class PatientCreateView(CreateView):
+class CustomLoginView(LoginView):
+    template_name = 'registryform/accounts/login.html'
+    authentication_form = CustomLoginForm
+
+class CustomLogoutView(LogoutView):
+    template_name = 'registryform/accounts/logout.html'
+    next_page = 'desk'
+
+class CustomRegisterView(CreateView):
+    template_name = 'registryform/accounts/register.html'
+    form_class = UserCreationForm
+    success_url = reverse_lazy('login')
+
+class DeskPageView(LoginRequiredMixin,TemplateView):
+    template_name = 'registryform/desk.html'
+
+class PatientCreateView(LoginRequiredMixin, CreateView):
     model = Patient
     form_class = PatientForm
-    template_name = 'patient_form.html'
+    template_name = 'registryform/patient_form.html'
     success_url = '/'
 
-class VisitCreateView(CreateView):
+class VisitCreateView(LoginRequiredMixin, CreateView):
     model = Visit
     form_class = VisitForm
-    template_name = 'visit_form.html'
+    template_name = 'registryform/visit_form.html'
     success_url = '/'
 
-class BirthCreateView(CreateView):
+class BirthCreateView(LoginRequiredMixin, CreateView):
     model = Birth
     form_class = BirthForm
-    template_name = 'birth_form.html'
+    template_name = 'registryform/birth_form.html'
     success_url = '/'
 
-class NewbornCreateView(CreateView):
+class NewbornCreateView(LoginRequiredMixin, CreateView):
     model = Newborn
     form_class = NewbornForm
-    template_name = 'newborn_form.html'
+    template_name = 'registryform/newborn_form.html'
     success_url = '/'
 
-class PatientListView(ListView):
+class PatientListView(LoginRequiredMixin, ListView):
     model = Patient
-    template_name = 'patient_list.html'
+    template_name = 'registryform/patient_list.html'
     context_object_name = 'patients'
 
-class VisitListView(ListView):
+class VisitListView(LoginRequiredMixin, ListView):
     model = Visit
-    template_name = 'visit_list.html'
+    template_name = 'registryform/visit_list.html'
     context_object_name = 'visits'
 
-class BirthListView(ListView):
+class BirthListView(LoginRequiredMixin, ListView):
     model = Birth
-    template_name = 'birth_list.html'
+    template_name = 'registryform/birth_list.html'
     context_object_name = 'births'
 
-class NewbornListView(ListView):
+class NewbornListView(LoginRequiredMixin, ListView):
     model = Newborn
-    template_name = 'newborn_list.html'
+    template_name = 'registryform/newborn_list.html'
     context_object_name = 'newborns'

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+
+<!-- This might not work, need to find tune. -->
+
+{% block content %}
+  <h1>Patients List</h1>
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Age</th>
+        <th>Gender</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for patient in object_list %}
+        <tr>
+          <td>{{ patient.name }}</td>
+          <td>{{ patient.age }}</td>
+          <td>{{ patient.get_gender_display }}</td>
+          <td><a href="{% url 'app_name:patient_detail' patient.id %}">View</a></td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="4">No patients found.</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}
+
+{% block crispy %}
+  {% crispy form %}
+{% endblock %}

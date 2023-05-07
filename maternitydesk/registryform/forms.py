@@ -1,9 +1,15 @@
 from django import forms
 from django.forms import widgets
+from django.contrib.auth.forms import AuthenticationForm
 
 from .models import Newborn, Patient, Birth, Visit
 
+class CustomLoginForm(AuthenticationForm):
+    def __init__(self, *args, **kwargs):
+        super(CustomLoginForm, self).__init__(*args, **kwargs)
+        # Add customizations to the form fields here, if necessary
 
+        
 class PatientForm(forms.ModelForm):
 
     class Meta:
@@ -50,8 +56,8 @@ class VisitForm(forms.ModelForm):
 
     class Meta:
         model = Visit
+        fields = ['patientnumber', 'details']
         labels = {
             'patientnumber': 'Patient Nr.',
-            'details': 'Details',
-            'date': 'Date'
+            'details': 'Details'
         }

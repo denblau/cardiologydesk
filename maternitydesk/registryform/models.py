@@ -6,7 +6,7 @@ class Patient(models.Model):
     firstname = models.CharField(max_length=100)
     lastname = models.CharField(max_length=100)
     
-    dateOfBirth = models.DateField()
+    dateofbirth = models.DateField()
     age = models.IntegerField()
 
     def __str__(self):
@@ -52,7 +52,7 @@ class Newborn(models.Model):
     
     apgar_score = models.PositiveIntegerField(choices=APGAR_SCORES)
     weight = models.IntegerField()
-    gender = models.CharField(max_length=10, choices=GENDER_CHOICES)
+    gender = models.CharField(max_length=10, choices=GENDER_CHOICES, null=True)
     extra_info = models.TextField(max_length=300, null=True)
 
 class Visit(models.Model):
