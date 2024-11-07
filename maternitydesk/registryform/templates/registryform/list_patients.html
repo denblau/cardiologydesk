@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% load crispy_forms_tags %}
 
 <!-- This might not work, need to finetune. -->
 
@@ -29,8 +28,4 @@
       {% endfor %}
     </tbody>
   </table>
-{% endblock %}
-
-{% block crispy %}
-  {% crispy form %}
 {% endblock %}
