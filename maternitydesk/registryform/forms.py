@@ -1,5 +1,4 @@
 from django import forms
-from django.forms import widgets
 from django.contrib.auth.forms import AuthenticationForm
 
 from .models import Newborn, Patient, Birth, Visit

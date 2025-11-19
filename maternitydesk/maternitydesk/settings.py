@@ -83,12 +83,8 @@ WSGI_APPLICATION = 'maternitydesk.wsgi.application'
 
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.postgresql_psycopg2',
-        'NAME': 'maternitydesk_main',
-        'USER': 'vlad',
-        'PASSWORD': 'shhhht',
-        'HOST': 'localhost',
-        'PORT': '5432',
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': 'maternitydesk.db',
     }
 }
 
