@@ -8,6 +8,7 @@ urlpatterns = [
     path('login/', CustomLoginView.as_view(), name='login'),
     path('logout/', CustomLogoutView.as_view(), name='logout'),
     path('register/', CustomRegisterView.as_view(), name='register'),
+    
     path('patient/new/', PatientCreateView.as_view(), name='patient_new'),
     path('visit/new/', VisitCreateView.as_view(), name='visit_new'),
     path('birth/new/', BirthCreateView.as_view(), name='birth_new'),

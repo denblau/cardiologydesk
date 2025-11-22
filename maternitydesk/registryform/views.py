@@ -4,7 +4,7 @@ from django.views.generic import CreateView, TemplateView, ListView
 from .models import Patient, Visit, Birth, Newborn
 from .forms import CustomLoginForm, PatientForm, VisitForm, BirthForm, NewbornForm
 from django.contrib.auth.views import LoginView, LogoutView
-from django.contrib.auth.forms import UserCreationForm
+from .forms import CustomLoginForm, PatientForm, VisitForm, BirthForm, NewbornForm, CustomRegisterForm
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.urls import reverse_lazy
 
@@ -19,10 +19,10 @@ class CustomLogoutView(LogoutView):
 
 class CustomRegisterView(CreateView):
     template_name = 'registryform/accounts/register.html'
-    form_class = UserCreationForm
+    form_class = CustomRegisterForm
     success_url = reverse_lazy('login')
 
-class DeskPageView(LoginRequiredMixin,TemplateView):
+class DeskPageView(TemplateView):
     template_name = 'registryform/desk.html'
 
 class PatientCreateView(LoginRequiredMixin, CreateView):
