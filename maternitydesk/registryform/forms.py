@@ -6,7 +6,19 @@ from .models import Newborn, Patient, Birth, Visit
 class CustomLoginForm(AuthenticationForm):
     def __init__(self, *args, **kwargs):
         super(CustomLoginForm, self).__init__(*args, **kwargs)
-        # Add customizations to the form fields here, if necessary
+        # Add Bootstrap classes, placeholders and ids so the template
+        # can render fields with proper styling and labels.
+        self.fields['username'].widget.attrs.update({
+            'class': 'form-control',
+            'placeholder': 'Username or email',
+            'autofocus': 'autofocus',
+            'id': 'id_username',
+        })
+        self.fields['password'].widget.attrs.update({
+            'class': 'form-control',
+            'placeholder': 'Password',
+            'id': 'id_password',
+        })
 
         
 class PatientForm(forms.ModelForm):

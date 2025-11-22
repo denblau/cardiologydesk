@@ -3,12 +3,46 @@
 {% block content %}
 <div class="row align-items-center g-lg-5 py-5">
   <div class="col-lg-7 text-center text-lg-start">
-    <h1 class="display-4 fw-bold lh-1 mb-3">RegistryForm Login</h1>
+    <h1 class="display-4 fw-bold lh-1 mb-3 text-center">RegistryForm Login</h1>
   </div>
   <div class="col-md-10 mx-auto col-lg-5">
-    <form method="post" class="p-4 p-md-5 border rounded-3 bg-light">
+    <form method="post" class="p-4 p-md-5 border rounded-3">
       {% csrf_token %}
-      <button class="w-100 btn btn-lg btn-primary" type="submit">Login</button>
+      {% if form.non_field_errors %}
+      <div class="alert alert-danger">
+        {{ form.non_field_errors }}
+      </div>
+      {% endif %}
+
+      <div class="form-floating mb-3">
+        {{ form.username }}
+        <label for="id_username">Username or email</label>
+        {% if form.username.errors %}
+        <div class="invalid-feedback d-block">
+          {{ form.username.errors }}
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="form-floating mb-3">
+        {{ form.password }}
+        <label for="id_password">Password</label>
+        {% if form.password.errors %}
+        <div class="invalid-feedback d-block">
+          {{ form.password.errors }}
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="mb-3 form-check">
+        <input type="checkbox" class="form-check-input" id="id_remember" name="remember">
+        <label class="form-check-label" for="id_remember">Remember me</label>
+      </div>
+
+      <div class="d-grid gap-2">
+        <button class="w-100 btn btn-lg btn-primary" type="submit">Login</button>
+        <a href="{% url 'register' %}" class="btn btn-lg btn-outline-secondary" role="button">Register</a>
+      </div>
     </form>
   </div>
 </div>
