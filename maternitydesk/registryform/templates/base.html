@@ -60,10 +60,10 @@
                 </ul>
                 {% if user.is_authenticated %}
                 <span class="me-2">Signed in as <strong>{{ user.get_username }}</strong></span>
-                <a class="btn btn-outline-danger" href="{% url 'logout' %}">Logout</a>
+                <a class="btn btn-outline-danger" href="{% url 'accounts:logout' %}">Logout</a>
                 {% else %}
-                <a class="btn btn-outline-primary me-2" href="{% url 'login' %}">Login</a>
-                <a class="btn btn-primary" href="{% url 'register' %}">Register</a>
+                <a class="btn btn-outline-primary me-2" href="{% url 'accounts:login' %}">Login</a>
+                <a class="btn btn-primary" href="{% url 'accounts:register' %}">Register</a>
                 {% endif %}
 
             </div>

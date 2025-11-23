@@ -1,29 +1,12 @@
 
-from django.shortcuts import render
 from django.views.generic import CreateView, TemplateView, ListView
 from .models import Patient, Visit, Birth, Newborn
-from .forms import CustomLoginForm, PatientForm, VisitForm, BirthForm, NewbornForm
-from django.contrib.auth.views import LoginView, LogoutView
-from .forms import CustomLoginForm, PatientForm, VisitForm, BirthForm, NewbornForm, CustomRegisterForm
+from .forms import PatientForm, VisitForm, BirthForm, NewbornForm
+from .forms import PatientForm, VisitForm, BirthForm, NewbornForm
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.urls import reverse_lazy
-
-
-class CustomLoginView(LoginView):
-    template_name = 'registryform/accounts/login.html'
-    authentication_form = CustomLoginForm
-
-class CustomLogoutView(LogoutView):
-    template_name = 'registryform/accounts/logout.html'
-    next_page = 'desk'
-
-class CustomRegisterView(CreateView):
-    template_name = 'registryform/accounts/register.html'
-    form_class = CustomRegisterForm
-    success_url = reverse_lazy('login')
 
 class DeskPageView(TemplateView):
-    template_name = 'registryform/desk.html'
+    template_name = 'registryform/home.html'
 
 class PatientCreateView(LoginRequiredMixin, CreateView):
     model = Patient
