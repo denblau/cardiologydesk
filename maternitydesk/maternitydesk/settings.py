@@ -137,6 +137,10 @@ STATICFILES_DIRS = [
 # Directory where `collectstatic` will collect static files for production.
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
+# Development-friendly email backend: prints emails to console
+EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+DEFAULT_FROM_EMAIL = 'webmaster@localhost'
+
 # Default primary key field type
 # https://docs.djangoproject.com/en/4.0/ref/settings/#default-auto-field
 
