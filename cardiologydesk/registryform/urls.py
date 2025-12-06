@@ -1,0 +1,13 @@
+from django.urls import path
+from .views import (DeskPageView, PatientCreateView, VisitCreateView,
+                    VisitListView, PatientListView)
+
+
+urlpatterns = [
+    path('', DeskPageView.as_view(), name='desk'),
+    
+    path('patient/new/', PatientCreateView.as_view(), name='patient_new'),
+    path('visit/new/', VisitCreateView.as_view(), name='visit_new'),
+    path('patients/', PatientListView.as_view(), name='patient_list'),
+    path('visits/', VisitListView.as_view(), name='visit_list'),
+]

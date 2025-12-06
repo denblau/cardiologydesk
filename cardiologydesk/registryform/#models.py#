@@ -1,0 +1,36 @@
+from django.db import models
+from django.forms import CharFiexx§ld
+
+# Create your models here.
+class Department(models.Model):
+    pass
+
+
+class Registry(models.Model):
+
+    departmentnumber = models.ForeignKey('Department', on_delete=models.CASCADE) 
+
+
+class Pacient(models.Model):
+    pass
+
+
+class Birth(models.Model):
+
+    registrynumber = models.ForeignKey(Registry,on_delete=models.CASCADE)
+    pacientnumber = models.ForeignKey(Pacient, on_delete=models.CASCADE)
+
+    entrydate = models.DateField(auto_now_add=True)
+    entrytime = models.TimeField(auto_now_add=True)
+
+    internment_date = models.DateField()
+    internment_time = models.TimeField()
+
+
+    extra_info = CharField(max_length=300)
+    
+
+
+
+    def __str__(self):
+        return f'Birth {self.pk}'
