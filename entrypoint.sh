@@ -17,7 +17,7 @@ if [ -n "$DEBUG" ] && [ "$DEBUG" = "1" ]; then
 else
   if command -v gunicorn >/dev/null 2>&1; then
     echo "Starting gunicorn..."
-    exec gunicorn maternitydesk.wsgi:application --bind 0.0.0.0:8000 --workers 3
+    exec gunicorn cardiologydesk.wsgi:application --bind 0.0.0.0:8000 --workers 3
   else
     echo "Gunicorn not found, starting Django dev server..."
     exec python manage.py runserver 0.0.0.0:8000

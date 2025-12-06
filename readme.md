@@ -15,8 +15,8 @@ This will:
 To run without docker-compose (build image and run container):
 
 ```bash
-docker build -t maternitydesk:local .
-docker run -p 8000:8000 -v $(pwd)/db.sqlite3:/app/db.sqlite3 maternitydesk:local
+docker build -t cardiologydesk:local .
+docker run -p 8000:8000 -v $(pwd)/db.sqlite3:/app/db.sqlite3 cardiologydesk:local
 ```
 
 Notes:
