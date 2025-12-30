@@ -1,5 +1,5 @@
 
-from django.views.generic import CreateView, TemplateView, ListView
+from django.views.generic import CreateView, TemplateView, ListView, UpdateView
 from .models import Patient, Visit
 from .forms import PatientForm, VisitForm
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -28,3 +28,15 @@ class VisitListView(LoginRequiredMixin, ListView):
     model = Visit
     template_name = 'registryform/visit_list.html'
     context_object_name = 'visits'
+
+class PatientEditView(LoginRequiredMixin, UpdateView):
+    model = Patient
+    form_class = PatientForm
+    template_name = 'registryform/patient_form.html'
+    success_url = '/patients'
+
+class VisitEditView(LoginRequiredMixin, UpdateView):
+    model = Visit
+    form_class = VisitForm
+    template_name = 'registryform/visit_form.html'
+    success_url = '/visits'
