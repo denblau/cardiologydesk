@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'simple_history',
     'registryform',
     'accounts',
 ]
@@ -50,6 +51,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'registryform.middleware.AuditLoggingMiddleware',
 ]
 
 LOGIN_URL = '/accounts/login/'
@@ -145,3 +147,11 @@ DEFAULT_FROM_EMAIL = 'webmaster@localhost'
 # https://docs.djangoproject.com/en/4.0/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Field Encryption Configuration (HIPAA Compliance)
+# For production, use environment variable FIELD_ENCRYPTION_KEY with a Fernet key from: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+import base64
+FIELD_ENCRYPTION_KEY = os.environ.get(
+    'FIELD_ENCRYPTION_KEY', 
+    'dZtfL7uTf3B7k6BhprqqXmA5X71iJdvH5rf9N09gjWE='  # Development key - rotate in production!
+)

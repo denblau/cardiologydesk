@@ -1,13 +1,18 @@
 from django.db import models
+from django.contrib.auth import get_user_model
+from simple_history.models import HistoricalRecords
+from encrypted_model_fields.fields import EncryptedCharField, EncryptedDateField
 
 
 class Patient(models.Model):
 
-    firstname = models.CharField(max_length=100)
-    lastname = models.CharField(max_length=100)
+    firstname = EncryptedCharField(max_length=100)
+    lastname = EncryptedCharField(max_length=100)
     
-    dateofbirth = models.DateField()
+    dateofbirth = EncryptedDateField()
     age = models.IntegerField()
+    
+    history = HistoricalRecords()
 
     def __str__(self):
         return f'Patient {self.pk}'
@@ -19,6 +24,38 @@ class Visit(models.Model):
     
     details = models.TextField(max_length=400, null=True)
     date = models.DateField(auto_now_add=True)
+    
+    history = HistoricalRecords()
 
     def __str__(self):
         return f'Visit {self.pk}'
+
+
+class AuditLog(models.Model):
+    """
+    Immutable audit trail for HIPAA compliance.
+    Tracks all Patient and Visit access with user, timestamp, and action.
+    """
+    ACTION_CHOICES = [
+        ('GET', 'Read'),
+        ('POST', 'Create'),
+        ('PUT', 'Update'),
+        ('DELETE', 'Delete'),
+        ('PATCH', 'Partial Update'),
+    ]
+    
+    user = models.ForeignKey(get_user_model(), on_delete=models.PROTECT)
+    action = models.CharField(max_length=10, choices=ACTION_CHOICES)
+    path = models.CharField(max_length=255)
+    status_code = models.IntegerField()
+    timestamp = models.DateTimeField(auto_now_add=True, db_index=True)
+    
+    class Meta:
+        ordering = ['-timestamp']
+        indexes = [
+            models.Index(fields=['-timestamp']),
+            models.Index(fields=['user', '-timestamp']),
+        ]
+    
+    def __str__(self):
+        return f'{self.user} - {self.action} - {self.path} - {self.timestamp}'
