@@ -1,8 +1,7 @@
 from django.db import models
 from django.contrib.auth import get_user_model
 from simple_history.models import HistoricalRecords
-from encrypted_model_fields.fields import EncryptedDateField
-
+from encrypted_model_fields.fields import EncryptedDateField, EncryptedIntegerField
 
 class Patient(models.Model):
 
@@ -10,7 +9,7 @@ class Patient(models.Model):
     lastname = models.CharField(max_length=100)
     
     dateofbirth = EncryptedDateField()
-    age = models.IntegerField()
+    age = EncryptedIntegerField()
     
     history = HistoricalRecords()
 
