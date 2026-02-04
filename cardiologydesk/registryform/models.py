@@ -1,13 +1,13 @@
 from django.db import models
 from django.contrib.auth import get_user_model
 from simple_history.models import HistoricalRecords
-from encrypted_model_fields.fields import EncryptedCharField, EncryptedDateField
+from encrypted_model_fields.fields import EncryptedDateField
 
 
 class Patient(models.Model):
 
-    firstname = EncryptedCharField(max_length=100)
-    lastname = EncryptedCharField(max_length=100)
+    firstname = models.CharField(max_length=100)
+    lastname = models.CharField(max_length=100)
     
     dateofbirth = EncryptedDateField()
     age = models.IntegerField()
