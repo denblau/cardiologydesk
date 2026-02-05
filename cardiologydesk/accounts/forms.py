@@ -1,5 +1,7 @@
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.contrib.auth import get_user_model
 
+User = get_user_model()
 
 class CustomLoginForm(AuthenticationForm):
     def __init__(self, *args, **kwargs):
@@ -17,8 +19,11 @@ class CustomLoginForm(AuthenticationForm):
             'id': 'id_password',
         })
 
-
 class CustomRegisterForm(UserCreationForm):
+    class Meta:
+        model = User
+        fields = ('username', 'email', 'password1', 'password2')
+    
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         # Add Bootstrap classes and placeholders
@@ -27,6 +32,12 @@ class CustomRegisterForm(UserCreationForm):
                 'class': 'form-control',
                 'placeholder': 'Username',
                 'id': 'id_username',
+            })
+        if 'email' in self.fields:
+            self.fields['email'].widget.attrs.update({
+                'class': 'form-control',
+                'placeholder': 'Email',
+                'id': 'id_email',
             })
         if 'password1' in self.fields:
             self.fields['password1'].widget.attrs.update({

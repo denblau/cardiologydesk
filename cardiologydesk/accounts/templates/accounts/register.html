@@ -31,6 +31,14 @@
         </div>
 
         <div class="form-floating mb-3">
+          {{ form.email }}
+          <label for="id_email">Email</label>
+          {% if form.email.errors %}
+          <div class="invalid-feedback d-block">{{ form.email.errors }}</div>
+          {% endif %}
+        </div>
+
+        <div class="form-floating mb-3">
           {{ form.password2 }}
           <label for="id_password2">Confirm password</label>
           {% if form.password2.errors %}

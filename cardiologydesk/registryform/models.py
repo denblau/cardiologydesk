@@ -1,15 +1,17 @@
 from django.db import models
 from django.contrib.auth import get_user_model
 from simple_history.models import HistoricalRecords
-from encrypted_model_fields.fields import EncryptedDateField, EncryptedIntegerField
+from encrypted_model_fields.fields import EncryptedDateField, EncryptedIntegerField, EncryptedTextField
 
 class Patient(models.Model):
 
     firstname = models.CharField(max_length=100)
     lastname = models.CharField(max_length=100)
+
+    medicalhistory = EncryptedTextField(max_length=1000, null=True)
     
-    dateofbirth = EncryptedDateField()
-    age = EncryptedIntegerField()
+    dateofbirth = EncryptedDateField(null=True)
+    age = EncryptedIntegerField(null=True)
     
     history = HistoricalRecords()
 
@@ -21,7 +23,7 @@ class Visit(models.Model):
 
     patientnumber = models.ForeignKey(Patient, on_delete=models.CASCADE)
     
-    details = models.TextField(max_length=400, null=True)
+    details = EncryptedTextField(max_length=1000, null=True)
     date = models.DateField(auto_now_add=True)
     
     history = HistoricalRecords()
