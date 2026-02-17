@@ -4,8 +4,14 @@ from .models import Patient, Visit
 from .forms import PatientForm, VisitForm
 from django.contrib.auth.mixins import LoginRequiredMixin
 
-class DeskPageView(TemplateView):
+class HomePageView(TemplateView):
     template_name = 'registryform/home.html'
+
+class DeskView(TemplateView):
+    template_name = 'registryform/desk.html'
+
+class AboutPageView(TemplateView):
+    template_name = 'registryform/about.html'
 
 class PatientCreateView(LoginRequiredMixin, CreateView):
     model = Patient
@@ -21,12 +27,12 @@ class VisitCreateView(LoginRequiredMixin, CreateView):
 
 class PatientListView(LoginRequiredMixin, ListView):
     model = Patient
-    template_name = 'registryform/patient_list.html'
+    template_name = 'registryform/list_patients.html'
     context_object_name = 'patients'
 
 class VisitListView(LoginRequiredMixin, ListView):
     model = Visit
-    template_name = 'registryform/visit_list.html'
+    template_name = 'registryform/list_visits.html'
     context_object_name = 'visits'
 
 class PatientEditView(LoginRequiredMixin, UpdateView):

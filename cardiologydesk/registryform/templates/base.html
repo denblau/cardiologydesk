@@ -26,41 +26,30 @@
                     <li class="nav-item">
                         <a class="nav-link" href="{% url 'desk' %}">Desk</a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'patient_list' %}">Patients</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'visit_list' %}">Visits</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'birth_list' %}">Births</a>
-                    </li>
-                    {% else %}
-                    <li class="nav-item">
-                        <a class="nav-link active" aria-current="page" href="#">Home</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#">Link</a>
-                    </li>
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
                             aria-expanded="false">
-                            Dropdown
+                            Registry
                         </a>
                         <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" href="#">Action</a></li>
-                            <li><a class="dropdown-item" href="#">Another action</a></li>
-                            <li>
-                                <hr class="dropdown-divider">
-                            </li>
-                            <li><a class="dropdown-item" href="#">Something else here</a></li>
+                            <li><a class="dropdown-item" href="{% url 'patient_list' %}">Patients</a></li>
+                            <li><a class="dropdown-item" href="{% url 'visit_list' %}">Visits</a></li>
                         </ul>
+                    </li>
+                    {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link active" aria-current="page" href="{% url 'about' %}">About</a>
                     </li>
                     {% endif %}
                 </ul>
                 {% if user.is_authenticated %}
-                <span class="me-2">Signed in as <strong>{{ user.get_username }}</strong></span>
-                <a class="btn btn-outline-danger" href="{% url 'accounts:logout' %}">Logout</a>
+                    <div class="d-flex align-items-center gap-2">
+                        <p>Signed in as <strong>{{ user.get_username }}</strong></p>
+                        <form method="post" action="{% url 'accounts:logout' %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-outline-danger">Logout</button>
+                        </form>
+                    </div>
                 {% else %}
                 <a class="btn btn-outline-primary me-2" href="{% url 'accounts:login' %}">Login</a>
                 <a class="btn btn-primary" href="{% url 'accounts:register' %}">Register</a>

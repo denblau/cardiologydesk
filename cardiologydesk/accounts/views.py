@@ -12,7 +12,15 @@ class CustomLoginView(LoginView):
 
 class CustomLogoutView(LogoutView):
     template_name = 'accounts/logout.html'
-    next_page = 'desk'
+    next_page = reverse_lazy('home')
+    
+    def get(self, request, *args, **kwargs):
+        return self.post(request, *args, **kwargs)
+    
+    def post(self, request, *args, **kwargs):
+        response = super().post(request, *args, **kwargs)
+        messages.success(request, 'You have been logged out successfully.')
+        return response
 
 
 class CustomRegisterView(CreateView):

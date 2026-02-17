@@ -1,5 +1,6 @@
+from django import forms
+from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
-from django.contrib.auth import get_user_model
 
 User = get_user_model()
 
@@ -18,6 +19,31 @@ class CustomLoginForm(AuthenticationForm):
             'placeholder': 'Password',
             'id': 'id_password',
         })
+
+    def clean(self):
+        username = self.cleaned_data.get('username')
+        password = self.cleaned_data.get('password')
+
+        if username and password:
+            # First try regular authentication (username)
+            self.user_cache = authenticate(self.request, username=username, password=password)
+
+            # If that failed and the input looks like an email, try to resolve by email
+            if self.user_cache is None and '@' in username:
+                User = get_user_model()
+                try:
+                    user = User.objects.get(email__iexact=username)
+                except User.DoesNotExist:
+                    user = None
+                if user:
+                    self.user_cache = authenticate(self.request, username=user.get_username(), password=password)
+
+        if self.user_cache is None:
+            params = {'username': getattr(self, 'username_field', None).verbose_name if getattr(self, 'username_field', None) is not None else 'username'}
+            raise forms.ValidationError(self.error_messages['invalid_login'], code='invalid_login', params=params)
+
+        self.confirm_login_allowed(self.user_cache)
+        return self.cleaned_data
 
 class CustomRegisterForm(UserCreationForm):
     class Meta:

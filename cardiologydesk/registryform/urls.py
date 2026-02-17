@@ -1,12 +1,12 @@
 from django.urls import path
-from .views import (DeskPageView, PatientCreateView, VisitCreateView,
+from .views import (AboutPageView, DeskView, HomePageView, PatientCreateView, VisitCreateView,
                     VisitListView, PatientListView, PatientEditView, VisitEditView)
 
 
 urlpatterns = [
-    path('', DeskPageView.as_view(), name='desk'), # TODO: Convert this into a welcome page , not desk
-    #  TODO: Add landing page for logged in users
-    
+    path('', HomePageView.as_view(), name='home'),
+    path('desk/', DeskView.as_view(), name='desk'),
+    path('about/', AboutPageView.as_view(), name='about'),
     path('patient/new/', PatientCreateView.as_view(), name='patient_new'),
     path('visit/new/', VisitCreateView.as_view(), name='visit_new'),
     path('patients/', PatientListView.as_view(), name='patient_list'),

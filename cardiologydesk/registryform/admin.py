@@ -5,9 +5,9 @@ from simple_history.admin import SimpleHistoryAdmin
 
 @admin.register(Patient)
 class PatientAdmin(SimpleHistoryAdmin):
-    list_display = ['id', 'age']
+    list_display = ['id', 'firstname', 'lastname', 'dateofbirth', 'computed_age']
     search_fields = ['id']
-    history_list_display = ['age']
+    history_list_display = ['registration_date']
 
 
 @admin.register(Visit)
