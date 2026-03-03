@@ -1,4 +1,65 @@
+from datetime import date, timedelta
+
 from django.test import TestCase
 
-# Create your tests here.
-# TODO: Write some god-damn tests, for db interactions. Use proper testing pattern for Django models etc.
+from .models import Patient
+
+
+class PatientComputedAgeTest(TestCase):
+
+    def test_no_dob_returns_none(self):
+        patient = Patient(firstname='Jane', lastname='Doe', dateofbirth=None)
+        self.assertIsNone(patient.computed_age)
+
+    def test_age_is_correct(self):
+        # Someone born exactly 30 years ago today should be 30.
+        dob = date.today().replace(year=date.today().year - 30)
+        patient = Patient(firstname='John', lastname='Smith', dateofbirth=dob)
+        self.assertEqual(patient.computed_age, 30)
+
+    def test_birthday_not_yet_this_year(self):
+        # Birthday is tomorrow → still one year younger.
+        tomorrow = date.today() + timedelta(days=1)
+        dob = tomorrow.replace(year=tomorrow.year - 25)
+        patient = Patient(firstname='Alice', lastname='Brown', dateofbirth=dob)
+        self.assertEqual(patient.computed_age, 24)
+
+    def test_birthday_was_yesterday(self):
+        # Birthday was yesterday → already had the birthday this year.
+        yesterday = date.today() - timedelta(days=1)
+        dob = yesterday.replace(year=yesterday.year - 25)
+        patient = Patient(firstname='Bob', lastname='Green', dateofbirth=dob)
+        self.assertEqual(patient.computed_age, 25)
+
+
+class PatientListViewTest(TestCase):
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+        self.user = User.objects.create_user(username='nurse', password='pass1234')
+
+    def _login(self):
+        self.client.login(username='nurse', password='pass1234')
+
+    def test_age_displayed_for_patient_with_dob(self):
+        dob = date.today().replace(year=date.today().year - 40)
+        Patient.objects.create(firstname='Carol', lastname='White', dateofbirth=dob)
+        self._login()
+        response = self.client.get('/patients/')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, '40')
+
+    def test_dash_displayed_for_patient_without_dob(self):
+        Patient.objects.create(firstname='Dave', lastname='Black', dateofbirth=None)
+        self._login()
+        response = self.client.get('/patients/')
+        self.assertEqual(response.status_code, 200)
+        # Template renders &ndash; when age is None.
+        self.assertContains(response, '&ndash;')
+
+    def test_list_requires_login(self):
+        response = self.client.get('/patients/')
+        # Unauthenticated users are redirected to login.
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('/accounts/login/', response['Location'])
