@@ -1,3 +1,4 @@
+from datetime import date
 from django.db import models
 from django.utils import timezone
 from django.contrib.auth import get_user_model
@@ -26,7 +27,7 @@ class Patient(models.Model):
         dob = self.dateofbirth
         if not dob:
             return None
-        today = timezone.date.today()
+        today = date.today()
         if hasattr(dob, 'date'):
             dob = dob.date()
         return today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
