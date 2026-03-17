@@ -2,7 +2,8 @@ from datetime import date, timedelta
 
 from django.test import TestCase
 
-from .models import Patient
+from .forms import VisitForm
+from .models import Doctor, Patient, Visit
 
 
 class PatientComputedAgeTest(TestCase):
@@ -63,3 +64,116 @@ class PatientListViewTest(TestCase):
         # Unauthenticated users are redirected to login.
         self.assertEqual(response.status_code, 302)
         self.assertIn('/accounts/login/', response['Location'])
+
+
+class VisitFormTest(TestCase):
+
+    def test_patient_option_includes_number_and_full_name(self):
+        patient = Patient.objects.create(firstname='Jane', lastname='Doe', dateofbirth=None)
+
+        form = VisitForm()
+        patient_field_html = str(form['patientnumber'])
+
+        self.assertIn(f'{patient.pk} - Jane Doe', patient_field_html)
+
+    def test_visit_form_template_renders_patient_search_input(self):
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+        User.objects.create_user(username='doctor', password='pass1234')
+
+        self.client.login(username='doctor', password='pass1234')
+        response = self.client.get('/visit/new/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="patient-search"')
+
+
+class SaveRedirectAndMessageTest(TestCase):
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+        self.user = User.objects.create_user(username='clinician', password='pass1234')
+        self.client.login(username='clinician', password='pass1234')
+
+    def test_patient_create_redirects_to_list_with_success_message(self):
+        response = self.client.post(
+            '/patient/new/',
+            {
+                'firstname': 'Anna',
+                'lastname': 'Blue',
+                'medicalhistory': 'No known conditions',
+                'dateofbirth': '1990-01-01',
+            },
+            follow=True,
+        )
+
+        self.assertRedirects(response, '/patients/')
+        self.assertContains(response, 'Patient saved successfully.')
+
+    def test_patient_edit_redirects_to_list_with_success_message(self):
+        patient = Patient.objects.create(
+            firstname='Lina',
+            lastname='Gray',
+            medicalhistory='Initial',
+            dateofbirth='1985-05-05',
+        )
+
+        response = self.client.post(
+            f'/patient/edit/{patient.pk}/',
+            {
+                'firstname': 'Lina',
+                'lastname': 'Green',
+                'medicalhistory': 'Updated',
+                'dateofbirth': '1985-05-05',
+            },
+            follow=True,
+        )
+
+        self.assertRedirects(response, '/patients/')
+        self.assertContains(response, 'Patient saved successfully.')
+
+    def test_visit_create_redirects_to_list_with_success_message(self):
+        patient = Patient.objects.create(
+            firstname='Evan',
+            lastname='White',
+            medicalhistory='None',
+            dateofbirth='1988-09-09',
+        )
+        doctor = Doctor.objects.create(firstname='Maya', lastname='Stone')
+
+        response = self.client.post(
+            '/visit/new/',
+            {
+                'patientnumber': patient.pk,
+                'details': 'Routine follow-up',
+                'doctor': doctor.pk,
+            },
+            follow=True,
+        )
+
+        self.assertRedirects(response, '/visits/')
+        self.assertContains(response, 'Visit saved successfully.')
+
+    def test_visit_edit_redirects_to_list_with_success_message(self):
+        patient = Patient.objects.create(
+            firstname='Nora',
+            lastname='Black',
+            medicalhistory='Mild hypertension',
+            dateofbirth='1979-12-12',
+        )
+        doctor = Doctor.objects.create(firstname='Iris', lastname='Shaw')
+        visit = Visit.objects.create(patientnumber=patient, details='Initial note', doctor=doctor)
+
+        response = self.client.post(
+            f'/visit/edit/{visit.pk}/',
+            {
+                'patientnumber': patient.pk,
+                'details': 'Updated note',
+                'doctor': doctor.pk,
+            },
+            follow=True,
+        )
+
+        self.assertRedirects(response, '/visits/')
+        self.assertContains(response, 'Visit saved successfully.')

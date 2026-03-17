@@ -2,6 +2,12 @@ from django import forms
 from .models import Patient, Visit
 
 
+class PatientChoiceField(forms.ModelChoiceField):
+
+    def label_from_instance(self, obj):
+        return f'{obj.pk} - {obj.firstname} {obj.lastname}'
+
+
 class PatientForm(forms.ModelForm):
 
     class Meta:
@@ -25,14 +31,26 @@ class PatientForm(forms.ModelForm):
 
 class VisitForm(forms.ModelForm):
 
+    patientnumber = PatientChoiceField(
+        queryset=Patient.objects.none(),
+        label='Patient Nr.',
+        widget=forms.Select(attrs={'class': 'form-control'}),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['patientnumber'].queryset = Patient.objects.order_by('lastname', 'firstname', 'pk')
+
     class Meta:
         model = Visit
-        fields = ['patientnumber', 'details']
+        fields = ['patientnumber', 'details', 'doctor']
         labels = {
             'patientnumber': 'Patient Nr.',
-            'details': 'Details'
+            'details': 'Details',
+            'doctor': 'Doctor'
         }
         widgets = {
             'patientnumber': forms.Select(attrs={'class': 'form-control'}),
             'details': forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),
+            'doctor': forms.Select(attrs={'class': 'form-control'}),
         }

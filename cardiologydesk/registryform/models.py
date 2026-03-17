@@ -32,12 +32,29 @@ class Patient(models.Model):
             dob = dob.date()
         return today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
 
+class Doctor(models.Model):
+
+    CATEGORY_CHOICES = [
+        ('General', 'General'),
+        ('Cardiologist', 'Cardiologist')
+    ]
+
+    firstname = models.CharField(max_length=100)
+    lastname = models.CharField(max_length=100)
+    specialization = models.CharField(max_length=100, null=True,choices=CATEGORY_CHOICES, default='General')
+    
+    history = HistoricalRecords()
+
+    def __str__(self):
+        return f'Dr. {self.firstname} {self.lastname}'
+
 
 class Visit(models.Model):
 
     patientnumber = models.ForeignKey(Patient, on_delete=models.CASCADE)
     details = EncryptedTextField(max_length=1000, null=True)
     date = models.DateField(auto_now_add=True)
+    doctor = models.ForeignKey(Doctor, on_delete=models.SET_NULL, null=True)
     
     history = HistoricalRecords()
 

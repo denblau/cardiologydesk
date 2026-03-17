@@ -1,10 +1,113 @@
 {% extends 'base.html' %}
 
 {% block content %}
-  <h1>Add New Visit</h1>
+  <h1>{% if form.instance.pk %}Edit Visit{% else %}Add New Visit{% endif %}</h1>
   <form method="post">
     {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Save</button>
+
+    {% if form.non_field_errors %}
+      <div class="alert alert-danger" role="alert">
+        {% for error in form.non_field_errors %}
+          <div>{{ error }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="mb-3">
+      <label class="form-label" for="patient-search">Search Patient</label>
+      <input
+        type="search"
+        id="patient-search"
+        class="form-control"
+        placeholder="Start typing first or last name"
+        autocomplete="off"
+      >
+      <div class="form-text">Type a name to filter the patient dropdown.</div>
+    </div>
+
+    <div class="mb-3">
+      {{ form.patientnumber.label_tag }}
+      {{ form.patientnumber }}
+      {% for error in form.patientnumber.errors %}
+        <div class="text-danger small">{{ error }}</div>
+      {% endfor %}
+    </div>
+
+    <div class="mb-3">
+      {{ form.doctor.label_tag }}
+      {{ form.doctor }}
+      {% for error in form.doctor.errors %}
+        <div class="text-danger small">{{ error }}</div>
+      {% endfor %}
+    </div>
+
+    <div class="mb-3">
+      {{ form.details.label_tag }}
+      {{ form.details }}
+      {% for error in form.details.errors %}
+        <div class="text-danger small">{{ error }}</div>
+      {% endfor %}
+    </div>
+
+    <button type="submit" class="btn btn-primary">Save</button>
   </form>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const searchInput = document.getElementById('patient-search');
+      const patientSelect = document.getElementById('id_patientnumber');
+
+      if (!searchInput || !patientSelect) {
+        return;
+      }
+
+      const options = Array.from(patientSelect.options);
+
+      function syncSearchWithSelection() {
+        const selectedOption = patientSelect.options[patientSelect.selectedIndex];
+        if (selectedOption && selectedOption.value) {
+          searchInput.value = selectedOption.text;
+        }
+      }
+
+      function applyFilter() {
+        const query = searchInput.value.trim().toLowerCase();
+        let firstMatch = null;
+        let selectedVisible = false;
+
+        options.forEach(function (option) {
+          if (!option.value) {
+            const showEmptyOption = query.length === 0;
+            option.hidden = !showEmptyOption;
+            option.disabled = !showEmptyOption;
+            return;
+          }
+
+          const isMatch = option.text.toLowerCase().includes(query);
+          option.hidden = !isMatch;
+          option.disabled = !isMatch;
+
+          if (isMatch) {
+            if (!firstMatch) {
+              firstMatch = option;
+            }
+
+            if (option.selected) {
+              selectedVisible = true;
+            }
+          }
+        });
+
+        if (!selectedVisible && firstMatch) {
+          patientSelect.value = firstMatch.value;
+        }
+      }
+
+      syncSearchWithSelection();
+      applyFilter();
+
+      searchInput.addEventListener('input', applyFilter);
+      patientSelect.addEventListener('change', syncSearchWithSelection);
+    });
+  </script>
 {% endblock %}

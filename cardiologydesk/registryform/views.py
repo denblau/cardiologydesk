@@ -1,5 +1,6 @@
 
 from django.views.generic import CreateView, TemplateView, ListView, UpdateView
+from django.contrib.messages.views import SuccessMessageMixin
 from .models import Patient, Visit
 from .forms import PatientForm, VisitForm
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -13,17 +14,19 @@ class DeskView(TemplateView):
 class AboutPageView(TemplateView):
     template_name = 'registryform/about.html'
 
-class PatientCreateView(LoginRequiredMixin, CreateView):
+class PatientCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
     model = Patient
     form_class = PatientForm
     template_name = 'registryform/patient_form.html'
-    success_url = '/'
+    success_url = '/patients'
+    success_message = 'Patient saved successfully.'
 
-class VisitCreateView(LoginRequiredMixin, CreateView):
+class VisitCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
     model = Visit
     form_class = VisitForm
     template_name = 'registryform/visit_form.html'
-    success_url = '/'
+    success_url = '/visits'
+    success_message = 'Visit saved successfully.'
 
 class PatientListView(LoginRequiredMixin, ListView):
     model = Patient
@@ -35,14 +38,16 @@ class VisitListView(LoginRequiredMixin, ListView):
     template_name = 'registryform/list_visits.html'
     context_object_name = 'visits'
 
-class PatientEditView(LoginRequiredMixin, UpdateView):
+class PatientEditView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     model = Patient
     form_class = PatientForm
     template_name = 'registryform/patient_form.html'
     success_url = '/patients'
+    success_message = 'Patient saved successfully.'
 
-class VisitEditView(LoginRequiredMixin, UpdateView):
+class VisitEditView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     model = Visit
     form_class = VisitForm
     template_name = 'registryform/visit_form.html'
     success_url = '/visits'
+    success_message = 'Visit saved successfully.'
