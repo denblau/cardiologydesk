@@ -1,5 +1,6 @@
 
-from django.views.generic import CreateView, TemplateView, ListView, UpdateView
+from django.views.generic import CreateView, TemplateView, ListView, UpdateView, DeleteView
+from django.contrib import messages
 from django.contrib.messages.views import SuccessMessageMixin
 from .models import Patient, Visit
 from .forms import PatientForm, VisitForm
@@ -51,3 +52,23 @@ class VisitEditView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     template_name = 'registryform/visit_form.html'
     success_url = '/visits'
     success_message = 'Visit saved successfully.'
+
+
+class PatientDeleteView(LoginRequiredMixin, DeleteView):
+    model = Patient
+    template_name = 'registryform/confirm_delete.html'
+    success_url = '/patients'
+
+    def form_valid(self, form):
+        messages.success(self.request, 'Patient deleted successfully.')
+        return super().form_valid(form)
+
+
+class VisitDeleteView(LoginRequiredMixin, DeleteView):
+    model = Visit
+    template_name = 'registryform/confirm_delete.html'
+    success_url = '/visits'
+
+    def form_valid(self, form):
+        messages.success(self.request, 'Visit deleted successfully.')
+        return super().form_valid(form)

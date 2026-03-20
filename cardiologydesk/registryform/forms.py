@@ -43,14 +43,18 @@ class VisitForm(forms.ModelForm):
 
     class Meta:
         model = Visit
-        fields = ['patientnumber', 'details', 'doctor']
+        fields = ['patientnumber', 'visitdatetime', 'duration', 'details', 'doctor']
         labels = {
             'patientnumber': 'Patient Nr.',
+            'visitdatetime': 'Visit Date & Time',
+            'duration': 'Duration (minutes)',
             'details': 'Details',
             'doctor': 'Doctor'
         }
         widgets = {
             'patientnumber': forms.Select(attrs={'class': 'form-control'}),
+            'visitdatetime': forms.DateTimeInput(attrs={'class': 'form-control', 'type': 'datetime-local'}),
+            'duration': forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'step': 1, 'placeholder': 'e.g. 30'}),
             'details': forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),
             'doctor': forms.Select(attrs={'class': 'form-control'}),
         }

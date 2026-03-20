@@ -15,7 +15,8 @@
         <tr>
           <th>Visit ID</th>
           <th>Patient</th>
-          <th>Date</th>
+          <th>Visit Date &amp; Time</th>
+          <th>Duration</th>
           <th>Details</th>
           <th>Actions</th>
         </tr>
@@ -25,15 +26,17 @@
           <tr>
             <td>{{ visit.pk }}</td>
             <td>{{ visit.patientnumber.firstname }} {{ visit.patientnumber.lastname }}</td>
-            <td>{{ visit.date|date:"Y-m-d" }}</td>
+            <td>{% if visit.visitdatetime %}{{ visit.visitdatetime|date:"Y-m-d H:i" }}{% else %}&ndash;{% endif %}</td>
+            <td>{% if visit.duration %}{{ visit.duration }} min{% else %}&ndash;{% endif %}</td>
             <td>{% if visit.details %}{{ visit.details }}{% else %}&ndash;{% endif %}</td>
             <td>
               <a class="btn btn-sm btn-outline-secondary" href="{% url 'visit_edit' visit.pk %}">Edit</a>
+              <a class="btn btn-sm btn-outline-danger" href="{% url 'visit_delete' visit.pk %}">Delete</a>
             </td>
           </tr>
         {% empty %}
           <tr>
-            <td colspan="5">No visits found.</td>
+            <td colspan="6">No visits found.</td>
           </tr>
         {% endfor %}
       </tbody>

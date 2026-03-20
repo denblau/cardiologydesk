@@ -146,6 +146,8 @@ class SaveRedirectAndMessageTest(TestCase):
             '/visit/new/',
             {
                 'patientnumber': patient.pk,
+                'visitdatetime': '2026-03-20T10:30',
+                'duration': 30,
                 'details': 'Routine follow-up',
                 'doctor': doctor.pk,
             },
@@ -163,12 +165,20 @@ class SaveRedirectAndMessageTest(TestCase):
             dateofbirth='1979-12-12',
         )
         doctor = Doctor.objects.create(firstname='Iris', lastname='Shaw')
-        visit = Visit.objects.create(patientnumber=patient, details='Initial note', doctor=doctor)
+        visit = Visit.objects.create(
+            patientnumber=patient,
+            visitdatetime='2026-03-20T09:00Z',
+            duration=20,
+            details='Initial note',
+            doctor=doctor,
+        )
 
         response = self.client.post(
             f'/visit/edit/{visit.pk}/',
             {
                 'patientnumber': patient.pk,
+                'visitdatetime': '2026-03-20T11:00',
+                'duration': 45,
                 'details': 'Updated note',
                 'doctor': doctor.pk,
             },
@@ -177,3 +187,45 @@ class SaveRedirectAndMessageTest(TestCase):
 
         self.assertRedirects(response, '/visits/')
         self.assertContains(response, 'Visit saved successfully.')
+
+    def test_patient_delete_redirects_to_list_with_success_message(self):
+        patient = Patient.objects.create(
+            firstname='Delete',
+            lastname='Patient',
+            medicalhistory='Initial',
+            dateofbirth='1980-01-01',
+        )
+
+        response = self.client.post(
+            f'/patient/delete/{patient.pk}/',
+            follow=True,
+        )
+
+        self.assertRedirects(response, '/patients/')
+        self.assertContains(response, 'Patient deleted successfully.')
+        self.assertFalse(Patient.objects.filter(pk=patient.pk).exists())
+
+    def test_visit_delete_redirects_to_list_with_success_message(self):
+        patient = Patient.objects.create(
+            firstname='Delete',
+            lastname='Visit',
+            medicalhistory='Initial',
+            dateofbirth='1980-01-01',
+        )
+        doctor = Doctor.objects.create(firstname='Noah', lastname='Lake')
+        visit = Visit.objects.create(
+            patientnumber=patient,
+            visitdatetime='2026-03-20T09:00Z',
+            duration=20,
+            details='Delete me',
+            doctor=doctor,
+        )
+
+        response = self.client.post(
+            f'/visit/delete/{visit.pk}/',
+            follow=True,
+        )
+
+        self.assertRedirects(response, '/visits/')
+        self.assertContains(response, 'Visit deleted successfully.')
+        self.assertFalse(Visit.objects.filter(pk=visit.pk).exists())

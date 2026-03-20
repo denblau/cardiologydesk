@@ -16,7 +16,7 @@ class Patient(models.Model):
     history = HistoricalRecords()
 
     def __str__(self):
-        return f'Patient {self.pk}'
+        return f'Patient {self.pk}  - {self.firstname} {self.lastname}'
 
     @property
     def computed_age(self):
@@ -53,13 +53,15 @@ class Visit(models.Model):
 
     patientnumber = models.ForeignKey(Patient, on_delete=models.CASCADE)
     details = EncryptedTextField(max_length=1000, null=True)
-    date = models.DateField(auto_now_add=True)
+    creationdate = models.DateField(auto_now_add=True)
+    visitdatetime = models.DateTimeField()
+    duration = models.PositiveIntegerField(null=True, help_text='Duration in minutes')
     doctor = models.ForeignKey(Doctor, on_delete=models.SET_NULL, null=True)
     
     history = HistoricalRecords()
 
     def __str__(self):
-        return f'Visit {self.pk}'
+        return f'Visit {self.pk} for Patient {self.patientnumber.firstname} {self.patientnumber.lastname} on {self.visitdatetime}'
 
 
 class AuditLog(models.Model):

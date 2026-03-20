@@ -12,9 +12,9 @@ class PatientAdmin(SimpleHistoryAdmin):
 
 @admin.register(Visit)
 class VisitAdmin(SimpleHistoryAdmin):
-    list_display = ['id', 'patientnumber', 'date']
+    list_display = ['id', 'patientnumber', 'visitdatetime', 'duration', 'creationdate', 'doctor']
     search_fields = ['patientnumber__id']
-    history_list_display = ['date']
+    history_list_display = ['visitdatetime', 'duration', 'creationdate']
 
 # Doctor model is only managed in admin
 @admin.register(Doctor)
