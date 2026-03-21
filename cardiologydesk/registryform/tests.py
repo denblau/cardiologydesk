@@ -91,14 +91,14 @@ class VisitFormTest(TestCase):
         from django.contrib.auth import get_user_model
         User = get_user_model()
         User.objects.create_user(username='nurse2', password='pass1234')
-        Room.objects.create(name='Room 1', location='Floor 2')
+        Room.objects.create(number='101', location='Floor 2')
 
         self.client.login(username='nurse2', password='pass1234')
         response = self.client.get('/visit/new/')
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'id="id_room"')
-        self.assertContains(response, 'Room 1')
+        self.assertContains(response, '101')
 
 
 class SaveRedirectAndMessageTest(TestCase):
@@ -246,18 +246,18 @@ class SaveRedirectAndMessageTest(TestCase):
 
 class RoomModelTest(TestCase):
 
-    def test_room_str_returns_name(self):
-        room = Room(name='Cardiology A', location='Floor 3')
+    def test_room_str_returns_number(self):
+        room = Room(number='Cardiology A', location='Floor 3')
         self.assertEqual(str(room), 'Cardiology A')
 
     def test_room_location_optional(self):
-        room = Room.objects.create(name='Room 2')
+        room = Room.objects.create(number='102')
         self.assertIsNone(room.location)
 
     def test_visit_can_be_created_with_room(self):
         patient = Patient.objects.create(firstname='Tom', lastname='Hill', dateofbirth=None)
         doctor = Doctor.objects.create(firstname='Sara', lastname='Reed')
-        room = Room.objects.create(name='Room 101', location='Wing B')
+        room = Room.objects.create(number='101', location='Wing B')
         visit = Visit.objects.create(
             patientnumber=patient,
             visitdatetime='2026-03-21T09:00Z',

@@ -51,13 +51,13 @@ class Doctor(models.Model):
 
 class Room(models.Model):
 
-    name = models.CharField(max_length=100)
+    number = models.CharField(max_length=100)
     location = models.CharField(max_length=200, null=True, blank=True)
 
     history = HistoricalRecords()
 
     def __str__(self):
-        return self.name
+        return self.number
 
 
 class Visit(models.Model):

@@ -26,9 +26,9 @@ class DoctorAdmin(SimpleHistoryAdmin):
 
 @admin.register(Room)
 class RoomAdmin(SimpleHistoryAdmin):
-    list_display = ['id', 'name', 'location']
-    search_fields = ['name']
-    history_list_display = ['name', 'location']
+    list_display = ['id', 'number', 'location']
+    search_fields = ['number']
+    history_list_display = ['number', 'location']
 
 
 @admin.register(AuditLog)
