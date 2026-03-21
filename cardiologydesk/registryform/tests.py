@@ -3,7 +3,7 @@ from datetime import date, timedelta
 from django.test import TestCase
 
 from .forms import VisitForm
-from .models import Doctor, Patient, Visit
+from .models import Doctor, Patient, Room, Visit
 
 
 class PatientComputedAgeTest(TestCase):
@@ -86,6 +86,19 @@ class VisitFormTest(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'id="patient-search"')
+
+    def test_visit_form_renders_room_dropdown(self):
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+        User.objects.create_user(username='nurse2', password='pass1234')
+        Room.objects.create(name='Room 1', location='Floor 2')
+
+        self.client.login(username='nurse2', password='pass1234')
+        response = self.client.get('/visit/new/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="id_room"')
+        self.assertContains(response, 'Room 1')
 
 
 class SaveRedirectAndMessageTest(TestCase):
@@ -229,3 +242,40 @@ class SaveRedirectAndMessageTest(TestCase):
         self.assertRedirects(response, '/visits/')
         self.assertContains(response, 'Visit deleted successfully.')
         self.assertFalse(Visit.objects.filter(pk=visit.pk).exists())
+
+
+class RoomModelTest(TestCase):
+
+    def test_room_str_returns_name(self):
+        room = Room(name='Cardiology A', location='Floor 3')
+        self.assertEqual(str(room), 'Cardiology A')
+
+    def test_room_location_optional(self):
+        room = Room.objects.create(name='Room 2')
+        self.assertIsNone(room.location)
+
+    def test_visit_can_be_created_with_room(self):
+        patient = Patient.objects.create(firstname='Tom', lastname='Hill', dateofbirth=None)
+        doctor = Doctor.objects.create(firstname='Sara', lastname='Reed')
+        room = Room.objects.create(name='Room 101', location='Wing B')
+        visit = Visit.objects.create(
+            patientnumber=patient,
+            visitdatetime='2026-03-21T09:00Z',
+            duration=15,
+            details='Check-up',
+            doctor=doctor,
+            room=room,
+        )
+        self.assertEqual(visit.room, room)
+
+    def test_visit_room_nullable(self):
+        patient = Patient.objects.create(firstname='Sue', lastname='Cole', dateofbirth=None)
+        doctor = Doctor.objects.create(firstname='Ben', lastname='Ford')
+        visit = Visit.objects.create(
+            patientnumber=patient,
+            visitdatetime='2026-03-21T10:00Z',
+            duration=20,
+            details='No room assigned',
+            doctor=doctor,
+        )
+        self.assertIsNone(visit.room)
