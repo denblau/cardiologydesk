@@ -1,5 +1,5 @@
 from django import forms
-from .models import Patient, Visit, Room
+from .models import Patient, Visit
 
 
 class PatientChoiceField(forms.ModelChoiceField):
