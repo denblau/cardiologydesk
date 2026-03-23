@@ -49,6 +49,17 @@ class Doctor(models.Model):
         return f'Dr. {self.firstname} {self.lastname}'
 
 
+class Room(models.Model):
+
+    number = models.CharField(max_length=100)
+    location = models.CharField(max_length=200, null=True, blank=True)
+
+    history = HistoricalRecords()
+
+    def __str__(self):
+        return self.number
+
+
 class Visit(models.Model):
 
     patientnumber = models.ForeignKey(Patient, on_delete=models.CASCADE)
@@ -57,6 +68,7 @@ class Visit(models.Model):
     visitdatetime = models.DateTimeField()
     duration = models.PositiveIntegerField(null=True, help_text='Duration in minutes')
     doctor = models.ForeignKey(Doctor, on_delete=models.SET_NULL, null=True)
+    room = models.ForeignKey(Room, on_delete=models.SET_NULL, null=True, blank=True)
     
     history = HistoricalRecords()
 

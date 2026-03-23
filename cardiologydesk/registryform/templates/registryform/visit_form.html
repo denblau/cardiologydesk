@@ -42,6 +42,14 @@
     </div>
 
     <div class="mb-3">
+      {{ form.room.label_tag }}
+      {{ form.room }}
+      {% for error in form.room.errors %}
+        <div class="text-danger small">{{ error }}</div>
+      {% endfor %}
+    </div>
+
+    <div class="mb-3">
       {{ form.visitdatetime.label_tag }}
       {{ form.visitdatetime }}
       {% for error in form.visitdatetime.errors %}

@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Patient, Visit, AuditLog, Doctor
+from .models import Patient, Visit, AuditLog, Doctor, Room
 from simple_history.admin import SimpleHistoryAdmin
 
 
@@ -22,6 +22,13 @@ class DoctorAdmin(SimpleHistoryAdmin):
     list_display = ['id', 'firstname', 'lastname', 'specialization']
     search_fields = ['id']
     history_list_display = ['id']
+
+
+@admin.register(Room)
+class RoomAdmin(SimpleHistoryAdmin):
+    list_display = ['id', 'number', 'location']
+    search_fields = ['number']
+    history_list_display = ['number', 'location']
 
 
 @admin.register(AuditLog)
