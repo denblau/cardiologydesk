@@ -30,7 +30,7 @@ cardiologydesk/                  # Root (Docker/deployment files)
 │   └── copilot-instructions.md  # AI agent coding guide
 └── cardiologydesk/              # Django project root
     ├── manage.py
-    ├── db.sqlite3               # SQLite database (dev only)
+    ├── cardiologydesk.db        # SQLite database (dev only)
     ├── cardiologydesk/          # Django project config package
     │   ├── settings.py
     │   ├── urls.py              # Root URL router
@@ -82,9 +82,10 @@ cardiologydesk/                  # Root (Docker/deployment files)
 ### `registryform` — Core domain
 
 **Models** (`registryform/models.py`):
-- **`Patient`**: firstname, lastname, medicalhistory *(encrypted)*, dateofbirth *(encrypted)*, registration_date, `computed_age` property
-- **`Visit`**: patientnumber (FK → Patient), details *(encrypted)*, date (auto)
-- **`AuditLog`**: user (FK), action (GET/POST/PUT/DELETE/PATCH), path, status_code, timestamp — **immutable, never edit or delete**
+- **`Patient`**: firstname, lastname, medicalhistory *(encrypted)*, dateofbirth *(encrypted)*, registration_date *(auto-set on creation)*, `computed_age` property
+- **`Doctor`**: firstname, lastname, specialization (choices: `General`, `Cardiologist`)
+- **`Visit`**: patientnumber (FK → Patient), details *(encrypted)*, creationdate *(auto-set on creation)*, visitdatetime, duration *(minutes, optional)*, doctor (FK → Doctor, optional)
+- **`AuditLog`**: user (FK), action (GET/POST/PUT/DELETE/PATCH), path, status_code, timestamp, indexed by timestamp and (user, timestamp) — **immutable, never edit or delete**
 
 All `Patient` and `Visit` fields use `HistoricalRecords()` for automatic change tracking.
 
@@ -98,26 +99,38 @@ All domain views require authentication via `LoginRequiredMixin`.
 | AboutPageView | TemplateView | `/about/` |
 | PatientCreateView | CreateView | `/patient/new/` |
 | PatientEditView | UpdateView | `/patient/edit/<pk>/` |
+| PatientDeleteView | DeleteView | `/patient/delete/<pk>/` |
 | PatientListView | ListView | `/patients/` |
 | VisitCreateView | CreateView | `/visit/new/` |
 | VisitEditView | UpdateView | `/visit/edit/<pk>/` |
+| VisitDeleteView | DeleteView | `/visit/delete/<pk>/` |
 | VisitListView | ListView | `/visits/` |
 
 **Forms** (`registryform/forms.py`):
 - `PatientForm`: Fields — firstname, lastname, medicalhistory, dateofbirth; all widgets use Bootstrap `form-control`
-- `VisitForm`: Fields — patientnumber (Select widget), details
+- `VisitForm`: Fields — patientnumber (custom `PatientChoiceField`, label `Patient Nr.`), visitdatetime, duration, details, doctor
+
+`VisitForm` uses custom widgets (`datetime-local`, numeric duration input, textarea/select controls) and orders patient options by lastname, firstname, pk.
 
 **Middleware** (`registryform/middleware.py`):
-`AuditLoggingMiddleware` logs every authenticated request to `/patient*` and `/visit*` paths into `AuditLog`. Do not remove or bypass this middleware.
+`AuditLoggingMiddleware` logs every authenticated request where the path contains `patient` or `visit` into `AuditLog` (including method, path, status code, and timestamp). Do not remove or bypass this middleware.
 
 ### `accounts` — Authentication
 
 - **`CustomUser`**: extends `AbstractUser`, adds unique `email` field
-- **`CustomLoginForm`**: supports login by username **or** email
+- **`CustomLoginForm`**: supports login by username **or** email (email input resolves user, then authenticates by username)
+- **`CustomPasswordResetForm`**: password-reset request form with Bootstrap styling
+- **`CustomSetPasswordForm`**: password-reset confirmation form with Bootstrap styling
 - Provides: login, logout, register, and full password-reset email flow
 
-**Auth URLs** (prefixed at `/accounts/`):
-`login/`, `logout/`, `register/`, `password_reset/`, `password_reset/done/`, `reset/<uidb64>/<token>/`, `reset/done/`
+**Auth URLs** (prefixed at `/accounts/`, namespace `accounts:`):
+- `login/` — `CustomLoginView`
+- `logout/` — `CustomLogoutView`
+- `register/` — `CustomRegisterView`
+- `password_reset/` — Django `PasswordResetView` with `CustomPasswordResetForm`
+- `password_reset/done/` — Django `PasswordResetDoneView`
+- `reset/<uidb64>/<token>/` — Django `PasswordResetConfirmView` with `CustomSetPasswordForm`
+- `reset/done/` — Django `PasswordResetCompleteView`
 
 ---
 
@@ -140,6 +153,7 @@ Every authenticated HTTP request touching patient or visit resources is stored i
 ### Authentication
 - `LOGIN_URL = '/accounts/login/'`
 - `LOGIN_REDIRECT_URL = '/desk/'`
+- `LOGOUT_REDIRECT_URL = '/accounts/login/'`
 - Session-based auth (no JWT/tokens)
 
 ---
@@ -189,6 +203,8 @@ python manage.py test
 Tests are in `registryform/tests.py`:
 - `PatientComputedAgeTest` — age calculation logic (with/without DOB, birthday edge cases)
 - `PatientListViewTest` — list view rendering, login requirement enforcement
+- `VisitFormTest` — patient dropdown labels and visit create template rendering checks
+- `SaveRedirectAndMessageTest` — create/edit/delete redirect and success-message behavior for Patient and Visit
 
 The `accounts/tests.py` file exists but is empty — add tests there when modifying auth logic.
 
@@ -201,7 +217,7 @@ Always run tests after making changes to models, views, or forms.
 ### Views
 - Use **Class-Based Views** (CBVs) — do not add function-based views
 - Always apply `LoginRequiredMixin` to any view that accesses patient or visit data
-- Use `CreateView`, `UpdateView`, `ListView` for CRUD; override `get_queryset` or `form_valid` when needed
+- Use `CreateView`, `UpdateView`, `DeleteView`, `ListView` for CRUD; override `get_queryset` or `form_valid` when needed
 
 ### Models
 - Keep encrypted fields encrypted — never swap to plain `CharField`/`TextField` for PHI data
@@ -212,6 +228,7 @@ Always run tests after making changes to models, views, or forms.
 - Use `ModelForm` subclasses
 - Apply `form-control` Bootstrap class to all widget inputs
 - Override field labels in the `Meta.labels` dict rather than the model
+- Keep custom choice label behavior in `PatientChoiceField` for patient selection UX
 
 ### Templates
 - All templates extend `base.html`
@@ -220,7 +237,7 @@ Always run tests after making changes to models, views, or forms.
 - Template names follow `<app>/<model>_<action>.html` pattern
 
 ### URLs
-- Patient/visit CRUD: use `<pk>` for edit URLs
+- Patient/visit CRUD: use `<pk>` for edit and delete URLs
 - Auth URLs are namespaced under `/accounts/`
 - Name all URL patterns for use with `{% url %}` in templates
 
@@ -240,6 +257,7 @@ Always run tests after making changes to models, views, or forms.
 ## Settings Notes
 
 - `AUTH_USER_MODEL = 'accounts.CustomUser'` — set from the start; do not change
+- Database uses SQLite file `cardiologydesk.db` in `cardiologydesk/`
 - `EMAIL_BACKEND` is set to console backend for development (prints emails to stdout)
 - Static files are served via `STATICFILES_DIRS` pointing to `static/`; run `collectstatic` for production
 - `SIMPLE_HISTORY_REVERT_DISABLED = False` — history revert is available in admin
