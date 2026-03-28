@@ -76,7 +76,7 @@ class VisitFormTest(TestCase):
 
         self.assertIn(f'{patient.pk} - Jane Doe', patient_field_html)
 
-    def test_visit_form_template_renders_patient_search_input(self):
+    def test_visit_form_template_renders_patient_selector(self):
         from django.contrib.auth import get_user_model
         User = get_user_model()
         User.objects.create_user(username='doctor', password='pass1234')
@@ -85,7 +85,7 @@ class VisitFormTest(TestCase):
         response = self.client.get('/visit/new/')
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'id="patient-search"')
+        self.assertContains(response, 'id="id_patientnumber"')
 
     def test_visit_form_renders_room_dropdown(self):
         from django.contrib.auth import get_user_model

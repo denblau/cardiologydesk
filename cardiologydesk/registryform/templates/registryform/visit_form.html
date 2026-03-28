@@ -14,23 +14,14 @@
     {% endif %}
 
     <div class="mb-3">
-      <label class="form-label" for="patient-search">Search Patient</label>
-      <input
-        type="search"
-        id="patient-search"
-        class="form-control"
-        placeholder="Start typing first or last name"
-        autocomplete="off"
-      >
-      <div class="form-text">Type a name to filter the patient dropdown.</div>
-    </div>
-
-    <div class="mb-3">
       {{ form.patientnumber.label_tag }}
       {{ form.patientnumber }}
       {% for error in form.patientnumber.errors %}
         <div class="text-danger small">{{ error }}</div>
       {% endfor %}
+      {% if form.patientnumber.field.queryset.count == 0 %}
+        <div class="form-text">No patient found — please register the patient first.</div>
+      {% endif %}
     </div>
 
     <div class="mb-3">
@@ -75,63 +66,4 @@
 
     <button type="submit" class="btn btn-primary">Save</button>
   </form>
-
-  <script>
-    document.addEventListener('DOMContentLoaded', function () {
-      const searchInput = document.getElementById('patient-search');
-      const patientSelect = document.getElementById('id_patientnumber');
-
-      if (!searchInput || !patientSelect) {
-        return;
-      }
-
-      const options = Array.from(patientSelect.options);
-
-      function syncSearchWithSelection() {
-        const selectedOption = patientSelect.options[patientSelect.selectedIndex];
-        if (selectedOption && selectedOption.value) {
-          searchInput.value = selectedOption.text;
-        }
-      }
-
-      function applyFilter() {
-        const query = searchInput.value.trim().toLowerCase();
-        let firstMatch = null;
-        let selectedVisible = false;
-
-        options.forEach(function (option) {
-          if (!option.value) {
-            const showEmptyOption = query.length === 0;
-            option.hidden = !showEmptyOption;
-            option.disabled = !showEmptyOption;
-            return;
-          }
-
-          const isMatch = option.text.toLowerCase().includes(query);
-          option.hidden = !isMatch;
-          option.disabled = !isMatch;
-
-          if (isMatch) {
-            if (!firstMatch) {
-              firstMatch = option;
-            }
-
-            if (option.selected) {
-              selectedVisible = true;
-            }
-          }
-        });
-
-        if (!selectedVisible && firstMatch) {
-          patientSelect.value = firstMatch.value;
-        }
-      }
-
-      syncSearchWithSelection();
-      applyFilter();
-
-      searchInput.addEventListener('input', applyFilter);
-      patientSelect.addEventListener('change', syncSearchWithSelection);
-    });
-  </script>
 {% endblock %}
