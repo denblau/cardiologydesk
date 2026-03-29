@@ -10,63 +10,7 @@
   <h1>{% if form.instance.pk %}Edit Visit{% else %}Add New Visit{% endif %}</h1>
   <form method="post">
     {% csrf_token %}
-
-    {% if form.non_field_errors %}
-      <div class="alert alert-danger" role="alert">
-        {% for error in form.non_field_errors %}
-          <div>{{ error }}</div>
-        {% endfor %}
-      </div>
-    {% endif %}
-
-    <div class="mb-3">
-      {{ form.patientnumber.label_tag }}
-      {{ form.patientnumber }}
-      {% for error in form.patientnumber.errors %}
-        <div class="text-danger small">{{ error }}</div>
-      {% endfor %}
-    </div>
-
-    <div class="mb-3">
-      {{ form.doctor.label_tag }}
-      {{ form.doctor }}
-      {% for error in form.doctor.errors %}
-        <div class="text-danger small">{{ error }}</div>
-      {% endfor %}
-    </div>
-
-    <div class="mb-3">
-      {{ form.room.label_tag }}
-      {{ form.room }}
-      {% for error in form.room.errors %}
-        <div class="text-danger small">{{ error }}</div>
-      {% endfor %}
-    </div>
-
-    <div class="mb-3">
-      {{ form.visitdatetime.label_tag }}
-      {{ form.visitdatetime }}
-      {% for error in form.visitdatetime.errors %}
-        <div class="text-danger small">{{ error }}</div>
-      {% endfor %}
-    </div>
-
-    <div class="mb-3">
-      {{ form.duration.label_tag }}
-      {{ form.duration }}
-      {% for error in form.duration.errors %}
-        <div class="text-danger small">{{ error }}</div>
-      {% endfor %}
-    </div>
-
-    <div class="mb-3">
-      {{ form.details.label_tag }}
-      {{ form.details }}
-      {% for error in form.details.errors %}
-        <div class="text-danger small">{{ error }}</div>
-      {% endfor %}
-    </div>
-
+    {{ form.as_p }}
     <button type="submit" class="btn btn-primary">Save</button>
   </form>
 {% endblock %}
