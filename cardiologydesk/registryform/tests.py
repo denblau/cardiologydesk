@@ -68,15 +68,17 @@ class PatientListViewTest(TestCase):
 
 class VisitFormTest(TestCase):
 
-    def test_patient_option_includes_number_and_full_name(self):
+    def test_patient_autocomplete_label_includes_pk_and_full_name(self):
         patient = Patient.objects.create(firstname='Jane', lastname='Doe', dateofbirth=None)
 
         form = VisitForm()
-        patient_field_html = str(form['patientnumber'])
+        # With the autocomplete widget, options are loaded via AJAX rather than
+        # pre-rendered in the HTML.  Verify label_from_instance still returns
+        # the expected "<pk> - Firstname Lastname" format.
+        label = form.fields['patientnumber'].label_from_instance(patient)
+        self.assertEqual(label, f'{patient.pk} - Jane Doe')
 
-        self.assertIn(f'{patient.pk} - Jane Doe', patient_field_html)
-
-    def test_visit_form_template_renders_patient_search_input(self):
+    def test_visit_form_template_renders_patient_selector(self):
         from django.contrib.auth import get_user_model
         User = get_user_model()
         User.objects.create_user(username='doctor', password='pass1234')
@@ -85,7 +87,8 @@ class VisitFormTest(TestCase):
         response = self.client.get('/visit/new/')
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'id="patient-search"')
+        self.assertContains(response, 'id="id_patientnumber"')
+        self.assertContains(response, 'patient-autocomplete')
 
     def test_visit_form_renders_room_dropdown(self):
         from django.contrib.auth import get_user_model
