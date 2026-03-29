@@ -1,6 +1,10 @@
 {% extends 'base.html' %}
 
-{% block extra_head %}{{ form.media }}{% endblock %}
+{% block extra_head %}
+<script src="/static/admin/js/vendor/jquery/jquery.js"></script>
+<script>var django = django || {}; django.jQuery = jQuery;</script>
+{{ form.media }}
+{% endblock %}
 
 {% block content %}
   <h1>{% if form.instance.pk %}Edit Visit{% else %}Add New Visit{% endif %}</h1>
