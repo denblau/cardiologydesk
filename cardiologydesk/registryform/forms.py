@@ -1,4 +1,5 @@
 from django import forms
+from dal import autocomplete
 from .models import Patient, Visit
 
 
@@ -34,7 +35,10 @@ class VisitForm(forms.ModelForm):
     patientnumber = PatientChoiceField(
         queryset=Patient.objects.none(),
         label='Patient Nr.',
-        widget=forms.Select(attrs={'class': 'form-control'}),
+        widget=autocomplete.ModelSelect2(
+            url='patient_autocomplete',
+            attrs={'class': 'form-control', 'data-placeholder': 'Type a name or patient number…'},
+        ),
     )
 
     def __init__(self, *args, **kwargs):
@@ -53,7 +57,6 @@ class VisitForm(forms.ModelForm):
             'room': 'Room',
         }
         widgets = {
-            'patientnumber': forms.Select(attrs={'class': 'form-control'}),
             'visitdatetime': forms.DateTimeInput(attrs={'class': 'form-control', 'type': 'datetime-local'}),
             'duration': forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'step': 1, 'placeholder': 'e.g. 30'}),
             'details': forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),

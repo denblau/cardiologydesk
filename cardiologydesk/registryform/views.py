@@ -3,8 +3,29 @@ from django.views.generic import CreateView, TemplateView, ListView, UpdateView,
 from django.contrib import messages
 from django.contrib.messages.views import SuccessMessageMixin
 from .models import Patient, Visit
+from django.db.models import Q
 from .forms import PatientForm, VisitForm
 from django.contrib.auth.mixins import LoginRequiredMixin
+from dal import autocomplete
+
+
+class PatientAutocomplete(LoginRequiredMixin, autocomplete.Select2QuerySetView):
+    """Autocomplete endpoint for patient selection in the Visit form."""
+
+    def get_queryset(self):
+        qs = Patient.objects.order_by('lastname', 'firstname', 'pk')
+        if self.q:
+            name_filter = Q(firstname__icontains=self.q) | Q(lastname__icontains=self.q)
+            try:
+                pk_filter = Q(pk=int(self.q))
+            except ValueError:
+                pk_filter = Q()
+            qs = qs.filter(name_filter | pk_filter)
+        return qs
+
+    def get_result_label(self, item):
+        return f'{item.pk} - {item.firstname} {item.lastname}'
+
 
 class HomePageView(TemplateView):
     template_name = 'registryform/home.html'

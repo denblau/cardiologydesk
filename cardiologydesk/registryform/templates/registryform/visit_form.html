@@ -1,5 +1,7 @@
 {% extends 'base.html' %}
 
+{% block extra_head %}{{ form.media }}{% endblock %}
+
 {% block content %}
   <h1>{% if form.instance.pk %}Edit Visit{% else %}Add New Visit{% endif %}</h1>
   <form method="post">
@@ -19,9 +21,6 @@
       {% for error in form.patientnumber.errors %}
         <div class="text-danger small">{{ error }}</div>
       {% endfor %}
-      {% if form.patientnumber.field.queryset.count == 0 %}
-        <div class="form-text">No patient found — please register the patient first.</div>
-      {% endif %}
     </div>
 
     <div class="mb-3">
