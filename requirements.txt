@@ -4,7 +4,7 @@ cryptography==46.0.4
 Django==5.2.9
 django-autocomplete-light==3.12.1
 django-encrypted-model-fields==0.6.5
-django-simple-history==3.0.0
+django-simple-history==3.11.0
 pycparser==3.0
 setuptools==80.10.2
 sqlparse==0.5.5

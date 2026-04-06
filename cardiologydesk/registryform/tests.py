@@ -2,7 +2,7 @@ from datetime import date, timedelta
 
 from django.test import TestCase
 
-from .forms import VisitForm
+from .forms import PatientForm, VisitForm
 from .models import Doctor, Patient, Room, Visit
 
 
@@ -282,3 +282,45 @@ class RoomModelTest(TestCase):
             doctor=doctor,
         )
         self.assertIsNone(visit.room)
+
+
+class PatientFormTest(TestCase):
+
+    def test_patient_form_uses_expected_fields(self):
+        form = PatientForm()
+        self.assertEqual(
+            list(form.fields.keys()),
+            ['firstname', 'lastname', 'medicalhistory', 'dateofbirth'],
+        )
+
+    def test_patient_form_widgets_have_bootstrap_styling(self):
+        form = PatientForm()
+        expected_attrs = {
+            'firstname': {'class': 'form-control', 'placeholder': 'First name'},
+            'lastname': {'class': 'form-control', 'placeholder': 'Last name'},
+            'medicalhistory': {'class': 'form-control', 'rows': 4, 'placeholder': 'Medical history (optional)'},
+            'dateofbirth': {'class': 'form-control', 'type': 'date'},
+        }
+
+        for field_name, expected in expected_attrs.items():
+            widget_attrs = form.fields[field_name].widget.attrs
+            for attr_key, attr_value in expected.items():
+                self.assertEqual(
+                    widget_attrs.get(attr_key),
+                    attr_value,
+                    f"Field '{field_name}' missing or incorrect '{attr_key}' attribute"
+                )
+
+    def test_patient_form_template_renders_expected_inputs(self):
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+        User.objects.create_user(username='doctor2', password='pass1234')
+
+        self.client.login(username='doctor2', password='pass1234')
+        response = self.client.get('/patient/new/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="id_firstname"')
+        self.assertContains(response, 'id="id_lastname"')
+        self.assertContains(response, 'id="id_medicalhistory"')
+        self.assertContains(response, 'id="id_dateofbirth"')
