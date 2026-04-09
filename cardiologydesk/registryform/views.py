@@ -2,9 +2,9 @@
 from django.views.generic import CreateView, TemplateView, ListView, UpdateView, DeleteView
 from django.contrib import messages
 from django.contrib.messages.views import SuccessMessageMixin
-from .models import Patient, Visit
+from .models import Patient, Visit, Admission
 from django.db.models import Q
-from .forms import PatientForm, VisitForm
+from .forms import PatientForm, VisitForm, AdmissionForm
 from django.contrib.auth.mixins import LoginRequiredMixin
 from dal import autocomplete
 
@@ -120,4 +120,51 @@ class VisitDeleteView(LoginRequiredMixin, DeleteView):
 
     def form_valid(self, form):
         messages.success(self.request, 'Visit deleted successfully.')
+        return super().form_valid(form)
+
+
+class AdmissionCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
+    model = Admission
+    form_class = AdmissionForm
+    template_name = 'registryform/admission_form.html'
+    success_url = '/admissions'
+    success_message = 'Admission saved successfully.'
+
+
+class AdmissionListView(LoginRequiredMixin, ListView):
+    model = Admission
+    template_name = 'registryform/list_admissions.html'
+    context_object_name = 'admissions'
+
+    def get_queryset(self):
+        qs = super().get_queryset().select_related('patient', 'doctor', 'bed', 'bed__room')
+        q = self.request.GET.get('q', '').strip()
+        if q:
+            qs = qs.filter(
+                Q(patient__firstname__icontains=q)
+                | Q(patient__lastname__icontains=q)
+            )
+        return qs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['search_query'] = self.request.GET.get('q', '')
+        return context
+
+
+class AdmissionEditView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
+    model = Admission
+    form_class = AdmissionForm
+    template_name = 'registryform/admission_form.html'
+    success_url = '/admissions'
+    success_message = 'Admission saved successfully.'
+
+
+class AdmissionDeleteView(LoginRequiredMixin, DeleteView):
+    model = Admission
+    template_name = 'registryform/confirm_delete.html'
+    success_url = '/admissions'
+
+    def form_valid(self, form):
+        messages.success(self.request, 'Admission deleted successfully.')
         return super().form_valid(form)

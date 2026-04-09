@@ -51,13 +51,30 @@ class Doctor(models.Model):
 
 class Room(models.Model):
 
+    ROOM_TYPE_CHOICES = [
+        ('examination', 'Examination'),
+        ('ward', 'Ward'),
+    ]
+
     number = models.CharField(max_length=100)
     location = models.CharField(max_length=200, null=True, blank=True)
+    room_type = models.CharField(max_length=20, choices=ROOM_TYPE_CHOICES, default='examination')
 
     history = HistoricalRecords()
 
     def __str__(self):
         return self.number
+
+
+class Bed(models.Model):
+
+    label = models.CharField(max_length=100)
+    room = models.ForeignKey(Room, on_delete=models.CASCADE, limit_choices_to={'room_type': 'ward'}, related_name='beds')
+
+    history = HistoricalRecords()
+
+    def __str__(self):
+        return f'{self.label} ({self.room.number})'
 
 
 class Visit(models.Model):
@@ -74,6 +91,22 @@ class Visit(models.Model):
 
     def __str__(self):
         return f'Visit {self.pk} for Patient {self.patientnumber.firstname} {self.patientnumber.lastname} on {self.visitdatetime}'
+
+
+class Admission(models.Model):
+
+    patient = models.ForeignKey(Patient, on_delete=models.CASCADE)
+    doctor = models.ForeignKey(Doctor, on_delete=models.SET_NULL, null=True)
+    bed = models.ForeignKey(Bed, on_delete=models.SET_NULL, null=True)
+    admission_date = models.DateTimeField()
+    discharge_date = models.DateTimeField(null=True, blank=True)
+    reason = EncryptedTextField(max_length=1000, null=True)
+    notes = EncryptedTextField(max_length=2000, null=True, blank=True)
+
+    history = HistoricalRecords()
+
+    def __str__(self):
+        return f'Admission {self.pk} - {self.patient.firstname} {self.patient.lastname}'
 
 
 class AuditLog(models.Model):

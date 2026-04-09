@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+
+{% block extra_head %}
+<script src="/static/admin/js/vendor/jquery/jquery.js"></script>
+<script>var django = django || {}; django.jQuery = jQuery;</script>
+{{ form.media }}
+{% endblock %}
+
+{% block content %}
+  <h1>{% if form.instance.pk %}Edit Admission{% else %}Add New Admission{% endif %}</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="d-flex gap-2 align-items-center">
+      <button type="submit" class="btn btn-primary">Save</button>
+      <a class="btn btn-outline-secondary" href="{% url 'admission_list' %}">Cancel</a>
+      {% if form.instance.pk %}
+        <a class="btn btn-outline-danger ms-auto" href="{% url 'admission_delete' form.instance.pk %}">Delete</a>
+      {% endif %}
+    </div>
+  </form>
+{% endblock %}

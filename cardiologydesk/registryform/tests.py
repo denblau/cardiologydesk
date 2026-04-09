@@ -2,8 +2,8 @@ from datetime import date, timedelta
 
 from django.test import TestCase
 
-from .forms import PatientForm, VisitForm
-from .models import Doctor, Patient, Room, Visit
+from .forms import PatientForm, VisitForm, AdmissionForm
+from .models import Admission, Bed, Doctor, Patient, Room, Visit
 
 
 class PatientComputedAgeTest(TestCase):
@@ -398,3 +398,169 @@ class PatientFormTest(TestCase):
         self.assertContains(response, 'id="id_lastname"')
         self.assertContains(response, 'id="id_medicalhistory"')
         self.assertContains(response, 'id="id_dateofbirth"')
+
+
+class BedModelTest(TestCase):
+
+    def test_bed_str_includes_label_and_room(self):
+        room = Room.objects.create(number='Ward A', location='Floor 1', room_type='ward')
+        bed = Bed.objects.create(label='Bed 1', room=room)
+        self.assertEqual(str(bed), 'Bed 1 (Ward A)')
+
+    def test_bed_linked_to_ward_room(self):
+        room = Room.objects.create(number='Ward B', location='Floor 2', room_type='ward')
+        bed = Bed.objects.create(label='Bed 2', room=room)
+        self.assertEqual(bed.room, room)
+        self.assertEqual(bed.room.room_type, 'ward')
+
+
+class AdmissionModelTest(TestCase):
+
+    def test_admission_str(self):
+        patient = Patient.objects.create(firstname='Zoe', lastname='Adams', dateofbirth=None)
+        doctor = Doctor.objects.create(firstname='Amy', lastname='Tan')
+        room = Room.objects.create(number='Ward C', room_type='ward')
+        bed = Bed.objects.create(label='C-1', room=room)
+        admission = Admission.objects.create(
+            patient=patient,
+            doctor=doctor,
+            bed=bed,
+            admission_date='2026-04-01T08:00Z',
+            reason='Observation',
+        )
+        self.assertIn('Zoe', str(admission))
+        self.assertIn('Adams', str(admission))
+
+    def test_admission_discharge_nullable(self):
+        patient = Patient.objects.create(firstname='Eve', lastname='King', dateofbirth=None)
+        admission = Admission.objects.create(
+            patient=patient,
+            admission_date='2026-04-02T09:00Z',
+        )
+        self.assertIsNone(admission.discharge_date)
+
+
+class RoomTypeTest(TestCase):
+
+    def test_room_default_type_is_examination(self):
+        room = Room.objects.create(number='E-101')
+        self.assertEqual(room.room_type, 'examination')
+
+    def test_room_type_ward(self):
+        room = Room.objects.create(number='W-201', room_type='ward')
+        self.assertEqual(room.room_type, 'ward')
+
+
+class AdmissionFormTest(TestCase):
+
+    def test_admission_form_uses_expected_fields(self):
+        form = AdmissionForm()
+        self.assertEqual(
+            list(form.fields.keys()),
+            ['patient', 'doctor', 'bed', 'admission_date', 'discharge_date', 'reason', 'notes'],
+        )
+
+    def test_admission_form_bed_queryset_includes_ward_beds(self):
+        ward = Room.objects.create(number='Ward X', room_type='ward')
+        bed = Bed.objects.create(label='X-1', room=ward)
+        form = AdmissionForm()
+        self.assertIn(bed, form.fields['bed'].queryset)
+
+
+class AdmissionViewTest(TestCase):
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+        self.user = User.objects.create_user(username='ward_nurse', password='pass1234')
+        self.client.login(username='ward_nurse', password='pass1234')
+        self.patient = Patient.objects.create(firstname='Mark', lastname='West', dateofbirth=None)
+        self.doctor = Doctor.objects.create(firstname='Lisa', lastname='Park')
+        self.ward = Room.objects.create(number='Ward D', room_type='ward')
+        self.bed = Bed.objects.create(label='D-1', room=self.ward)
+
+    def test_admission_list_requires_login(self):
+        self.client.logout()
+        response = self.client.get('/admissions/')
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('/accounts/login/', response['Location'])
+
+    def test_admission_list_renders(self):
+        Admission.objects.create(
+            patient=self.patient, doctor=self.doctor, bed=self.bed,
+            admission_date='2026-04-05T10:00Z', reason='Chest pain',
+        )
+        response = self.client.get('/admissions/')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Mark')
+
+    def test_admission_create_redirects_with_message(self):
+        response = self.client.post(
+            '/admission/new/',
+            {
+                'patient': self.patient.pk,
+                'doctor': self.doctor.pk,
+                'bed': self.bed.pk,
+                'admission_date': '2026-04-05T10:00',
+                'reason': 'Post-op monitoring',
+            },
+            follow=True,
+        )
+        self.assertRedirects(response, '/admissions/')
+        self.assertContains(response, 'Admission saved successfully.')
+
+    def test_admission_edit_redirects_with_message(self):
+        admission = Admission.objects.create(
+            patient=self.patient, doctor=self.doctor, bed=self.bed,
+            admission_date='2026-04-05T10:00Z', reason='Initial',
+        )
+        response = self.client.post(
+            f'/admission/edit/{admission.pk}/',
+            {
+                'patient': self.patient.pk,
+                'doctor': self.doctor.pk,
+                'bed': self.bed.pk,
+                'admission_date': '2026-04-05T10:00',
+                'reason': 'Updated reason',
+            },
+            follow=True,
+        )
+        self.assertRedirects(response, '/admissions/')
+        self.assertContains(response, 'Admission saved successfully.')
+
+    def test_admission_delete_redirects_with_message(self):
+        admission = Admission.objects.create(
+            patient=self.patient, doctor=self.doctor, bed=self.bed,
+            admission_date='2026-04-05T10:00Z', reason='Delete me',
+        )
+        response = self.client.post(
+            f'/admission/delete/{admission.pk}/',
+            follow=True,
+        )
+        self.assertRedirects(response, '/admissions/')
+        self.assertContains(response, 'Admission deleted successfully.')
+        self.assertFalse(Admission.objects.filter(pk=admission.pk).exists())
+
+    def test_admission_search_by_patient_name(self):
+        other_patient = Patient.objects.create(firstname='Nora', lastname='East', dateofbirth=None)
+        Admission.objects.create(
+            patient=self.patient, doctor=self.doctor, bed=self.bed,
+            admission_date='2026-04-05T10:00Z', reason='A',
+        )
+        Admission.objects.create(
+            patient=other_patient, doctor=self.doctor, bed=self.bed,
+            admission_date='2026-04-06T10:00Z', reason='B',
+        )
+        response = self.client.get('/admissions/', {'q': 'Mark'})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Mark')
+        self.assertNotContains(response, 'Nora')
+
+    def test_delete_button_present_on_admission_edit(self):
+        admission = Admission.objects.create(
+            patient=self.patient, doctor=self.doctor, bed=self.bed,
+            admission_date='2026-04-05T10:00Z', reason='Check',
+        )
+        response = self.client.get(f'/admission/edit/{admission.pk}/')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, f'/admission/delete/{admission.pk}/')
