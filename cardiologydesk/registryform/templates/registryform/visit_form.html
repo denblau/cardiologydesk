@@ -1,16 +1,33 @@
 {% extends 'base.html' %}
 
-{% block extra_head %}
-<script src="/static/admin/js/vendor/jquery/jquery.js"></script>
-<script>var django = django || {}; django.jQuery = jQuery;</script>
-{{ form.media }}
-{% endblock %}
-
 {% block content %}
   <h1>{% if form.instance.pk %}Edit Visit{% else %}Add New Visit{% endif %}</h1>
   <form method="post">
     {% csrf_token %}
-    {{ form.as_p }}
+
+    <p>
+      <label for="patient-search">Patient Nr.:</label>
+      <input type="text" id="patient-search" list="patient-list" class="form-control"
+             placeholder="Type a name or patient number…">
+      {{ form.patientnumber }}
+      <datalist id="patient-list">
+        {% for p in patients %}
+          <option value="{{ p.pk }} - {{ p.firstname }} {{ p.lastname }}" data-pk="{{ p.pk }}"></option>
+        {% endfor %}
+      </datalist>
+      {% for error in form.patientnumber.errors %}
+        <span class="text-danger">{{ error }}</span>
+      {% endfor %}
+    </p>
+
+    {% for field in form.visible_fields %}
+      <p>{{ field.label_tag }} {{ field }}
+        {% for error in field.errors %}
+          <span class="text-danger">{{ error }}</span>
+        {% endfor %}
+      </p>
+    {% endfor %}
+
     <div class="d-flex gap-2 align-items-center">
       <button type="submit" class="btn btn-primary">Save</button>
       <a class="btn btn-outline-secondary" href="{% url 'visit_list' %}">Cancel</a>
@@ -19,4 +36,23 @@
       {% endif %}
     </div>
   </form>
+
+  <script>
+    (function() {
+      var search = document.getElementById('patient-search');
+      var hidden = document.getElementById('id_patientnumber');
+      var opts = document.querySelectorAll('#patient-list option');
+      if (hidden.value) {
+        for (var i = 0; i < opts.length; i++) {
+          if (opts[i].dataset.pk === hidden.value) { search.value = opts[i].value; break; }
+        }
+      }
+      search.addEventListener('input', function() {
+        for (var i = 0; i < opts.length; i++) {
+          if (opts[i].value === this.value) { hidden.value = opts[i].dataset.pk; return; }
+        }
+        hidden.value = '';
+      });
+    })();
+  </script>
 {% endblock %}

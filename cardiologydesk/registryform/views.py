@@ -6,25 +6,15 @@ from .models import Patient, Visit, Admission
 from django.db.models import Q
 from .forms import PatientForm, VisitForm, AdmissionForm
 from django.contrib.auth.mixins import LoginRequiredMixin
-from dal import autocomplete
 
 
-class PatientAutocomplete(LoginRequiredMixin, autocomplete.Select2QuerySetView):
-    """Autocomplete endpoint for patient selection in the Visit form."""
+class PatientDatalistMixin:
+    """Injects the patient queryset into template context for datalist rendering."""
 
-    def get_queryset(self):
-        qs = Patient.objects.order_by('lastname', 'firstname', 'pk')
-        if self.q:
-            name_filter = Q(firstname__icontains=self.q) | Q(lastname__icontains=self.q)
-            try:
-                pk_filter = Q(pk=int(self.q))
-            except ValueError:
-                pk_filter = Q()
-            qs = qs.filter(name_filter | pk_filter)
-        return qs
-
-    def get_result_label(self, item):
-        return f'{item.pk} - {item.firstname} {item.lastname}'
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['patients'] = Patient.objects.order_by('lastname', 'firstname', 'pk')
+        return context
 
 
 class HomePageView(TemplateView):
@@ -43,7 +33,7 @@ class PatientCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
     success_url = '/patients'
     success_message = 'Patient saved successfully.'
 
-class VisitCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
+class VisitCreateView(LoginRequiredMixin, PatientDatalistMixin, SuccessMessageMixin, CreateView):
     model = Visit
     form_class = VisitForm
     template_name = 'registryform/visit_form.html'
@@ -95,7 +85,7 @@ class PatientEditView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     success_url = '/patients'
     success_message = 'Patient saved successfully.'
 
-class VisitEditView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
+class VisitEditView(LoginRequiredMixin, PatientDatalistMixin, SuccessMessageMixin, UpdateView):
     model = Visit
     form_class = VisitForm
     template_name = 'registryform/visit_form.html'
@@ -123,7 +113,7 @@ class VisitDeleteView(LoginRequiredMixin, DeleteView):
         return super().form_valid(form)
 
 
-class AdmissionCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
+class AdmissionCreateView(LoginRequiredMixin, PatientDatalistMixin, SuccessMessageMixin, CreateView):
     model = Admission
     form_class = AdmissionForm
     template_name = 'registryform/admission_form.html'
@@ -152,7 +142,7 @@ class AdmissionListView(LoginRequiredMixin, ListView):
         return context
 
 
-class AdmissionEditView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
+class AdmissionEditView(LoginRequiredMixin, PatientDatalistMixin, SuccessMessageMixin, UpdateView):
     model = Admission
     form_class = AdmissionForm
     template_name = 'registryform/admission_form.html'

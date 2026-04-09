@@ -1,7 +1,7 @@
 from django.urls import path
 from .views import (AboutPageView, DeskView, HomePageView, PatientCreateView, VisitCreateView,
                     VisitListView, PatientListView, PatientEditView, VisitEditView,
-                    PatientDeleteView, VisitDeleteView, PatientAutocomplete,
+                    PatientDeleteView, VisitDeleteView,
                     AdmissionCreateView, AdmissionListView, AdmissionEditView, AdmissionDeleteView)
 
 
@@ -21,5 +21,4 @@ urlpatterns = [
     path('patient/delete/<int:pk>/', PatientDeleteView.as_view(), name='patient_delete'),
     path('visit/delete/<int:pk>/', VisitDeleteView.as_view(), name='visit_delete'),
     path('admission/delete/<int:pk>/', AdmissionDeleteView.as_view(), name='admission_delete'),
-    path('patient-autocomplete/', PatientAutocomplete.as_view(), name='patient_autocomplete'),
 ]
