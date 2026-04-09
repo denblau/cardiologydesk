@@ -83,14 +83,6 @@ class PatientListViewTest(TestCase):
         self.assertContains(response, 'Carol')
         self.assertNotContains(response, 'Dan')
 
-    def test_search_by_pk_returns_match(self):
-        p1 = Patient.objects.create(firstname='Eve', lastname='Green', dateofbirth=None)
-        p2 = Patient.objects.create(firstname='Frank', lastname='Gray', dateofbirth=None)
-        self._login()
-        response = self.client.get('/patients/', {'q': str(p1.pk)})
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Eve')
-
     def test_search_no_results_shows_empty_message(self):
         Patient.objects.create(firstname='Grace', lastname='Hill', dateofbirth=None)
         self._login()
@@ -187,11 +179,6 @@ class VisitListSearchTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Bob')
         self.assertNotContains(response, 'Alice')
-
-    def test_search_by_visit_pk_returns_match(self):
-        response = self.client.get('/visits/', {'q': str(self.visit_a.pk)})
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, str(self.visit_a.pk))
 
     def test_search_no_results_shows_empty_message(self):
         response = self.client.get('/visits/', {'q': 'zzznomatch'})

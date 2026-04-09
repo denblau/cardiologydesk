@@ -11,7 +11,7 @@
 
   <div class="mb-3">
     <form method="get" class="d-flex gap-2">
-      <input type="search" name="q" class="form-control" placeholder="Search by patient name or visit ID…" value="{{ search_query }}">
+      <input type="search" name="q" class="form-control" placeholder="Search by patient name…" value="{{ search_query }}">
       <button type="submit" class="btn btn-outline-secondary">Search</button>
       {% if search_query %}<a class="btn btn-outline-secondary" href="{% url 'visit_list' %}">Clear</a>{% endif %}
     </form>
