@@ -65,6 +65,53 @@ class PatientListViewTest(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn('/accounts/login/', response['Location'])
 
+    def test_search_by_firstname_returns_match(self):
+        Patient.objects.create(firstname='Alice', lastname='Smith', dateofbirth=None)
+        Patient.objects.create(firstname='Bob', lastname='Jones', dateofbirth=None)
+        self._login()
+        response = self.client.get('/patients/', {'q': 'alice'})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Alice')
+        self.assertNotContains(response, 'Bob')
+
+    def test_search_by_lastname_returns_match(self):
+        Patient.objects.create(firstname='Carol', lastname='Taylor', dateofbirth=None)
+        Patient.objects.create(firstname='Dan', lastname='Walker', dateofbirth=None)
+        self._login()
+        response = self.client.get('/patients/', {'q': 'Taylor'})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Carol')
+        self.assertNotContains(response, 'Dan')
+
+    def test_search_by_pk_returns_match(self):
+        p1 = Patient.objects.create(firstname='Eve', lastname='Green', dateofbirth=None)
+        p2 = Patient.objects.create(firstname='Frank', lastname='Gray', dateofbirth=None)
+        self._login()
+        response = self.client.get('/patients/', {'q': str(p1.pk)})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Eve')
+
+    def test_search_no_results_shows_empty_message(self):
+        Patient.objects.create(firstname='Grace', lastname='Hill', dateofbirth=None)
+        self._login()
+        response = self.client.get('/patients/', {'q': 'zzznomatch'})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'No patients found.')
+
+    def test_delete_button_absent_in_list(self):
+        Patient.objects.create(firstname='Hank', lastname='Moore', dateofbirth=None)
+        self._login()
+        response = self.client.get('/patients/')
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, '/patient/delete/')
+
+    def test_delete_button_present_on_edit_form(self):
+        patient = Patient.objects.create(firstname='Ivy', lastname='Lee', dateofbirth=None)
+        self._login()
+        response = self.client.get(f'/patient/edit/{patient.pk}/')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, f'/patient/delete/{patient.pk}/')
+
 
 class VisitFormTest(TestCase):
 
@@ -102,6 +149,64 @@ class VisitFormTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'id="id_room"')
         self.assertContains(response, '101')
+
+
+class VisitListSearchTest(TestCase):
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+        self.user = User.objects.create_user(username='searcher', password='pass1234')
+        self.doctor = Doctor.objects.create(firstname='Doc', lastname='Smith')
+        self.patient_a = Patient.objects.create(firstname='Alice', lastname='Brown', dateofbirth=None)
+        self.patient_b = Patient.objects.create(firstname='Bob', lastname='Clark', dateofbirth=None)
+        self.visit_a = Visit.objects.create(
+            patientnumber=self.patient_a,
+            visitdatetime='2026-01-10T10:00Z',
+            duration=20,
+            details='Alice visit',
+            doctor=self.doctor,
+        )
+        self.visit_b = Visit.objects.create(
+            patientnumber=self.patient_b,
+            visitdatetime='2026-01-11T11:00Z',
+            duration=30,
+            details='Bob visit',
+            doctor=self.doctor,
+        )
+        self.client.login(username='searcher', password='pass1234')
+
+    def test_search_by_patient_firstname_returns_match(self):
+        response = self.client.get('/visits/', {'q': 'alice'})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Alice')
+        self.assertNotContains(response, 'Bob')
+
+    def test_search_by_patient_lastname_returns_match(self):
+        response = self.client.get('/visits/', {'q': 'Clark'})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Bob')
+        self.assertNotContains(response, 'Alice')
+
+    def test_search_by_visit_pk_returns_match(self):
+        response = self.client.get('/visits/', {'q': str(self.visit_a.pk)})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, str(self.visit_a.pk))
+
+    def test_search_no_results_shows_empty_message(self):
+        response = self.client.get('/visits/', {'q': 'zzznomatch'})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'No visits found.')
+
+    def test_delete_button_absent_in_visit_list(self):
+        response = self.client.get('/visits/')
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, '/visit/delete/')
+
+    def test_delete_button_present_on_visit_edit_form(self):
+        response = self.client.get(f'/visit/edit/{self.visit_a.pk}/')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, f'/visit/delete/{self.visit_a.pk}/')
 
 
 class SaveRedirectAndMessageTest(TestCase):

@@ -55,10 +55,48 @@ class PatientListView(LoginRequiredMixin, ListView):
     template_name = 'registryform/list_patients.html'
     context_object_name = 'patients'
 
+    def get_queryset(self):
+        qs = super().get_queryset()
+        q = self.request.GET.get('q', '').strip()
+        if q:
+            name_filter = Q(firstname__icontains=q) | Q(lastname__icontains=q)
+            try:
+                pk_filter = Q(pk=int(q))
+            except ValueError:
+                pk_filter = Q()
+            qs = qs.filter(name_filter | pk_filter)
+        return qs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['search_query'] = self.request.GET.get('q', '')
+        return context
+
+
 class VisitListView(LoginRequiredMixin, ListView):
     model = Visit
     template_name = 'registryform/list_visits.html'
     context_object_name = 'visits'
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        q = self.request.GET.get('q', '').strip()
+        if q:
+            name_filter = (
+                Q(patientnumber__firstname__icontains=q)
+                | Q(patientnumber__lastname__icontains=q)
+            )
+            try:
+                pk_filter = Q(pk=int(q))
+            except ValueError:
+                pk_filter = Q()
+            qs = qs.filter(name_filter | pk_filter)
+        return qs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['search_query'] = self.request.GET.get('q', '')
+        return context
 
 class PatientEditView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     model = Patient
