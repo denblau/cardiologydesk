@@ -9,6 +9,14 @@
     </div>
   </div>
 
+  <div class="mb-3 px-3">
+    <form method="get" action="" class="d-flex gap-2">
+      <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search by patient, doctor, date or ID&hellip;">
+      <button type="submit" class="btn btn-outline-secondary">Search</button>
+      {% if q %}<a href="{% url 'visit_list' %}" class="btn btn-outline-secondary">Clear</a>{% endif %}
+    </form>
+  </div>
+
   <div class="table-responsive">
     <table class="table table-striped table-sm">
       <thead>
@@ -30,7 +38,7 @@
             <td>{% if visit.duration %}{{ visit.duration }} min{% else %}&ndash;{% endif %}</td>
             <td>{% if visit.details %}{{ visit.details }}{% else %}&ndash;{% endif %}</td>
             <td>
-              <a class="btn btn-sm btn-outline-secondary" href="{% url 'visit_edit' visit.pk %}">Edit</a>
+              <a class="btn btn-sm btn-outline-secondary" href="{% url 'visit_edit' visit.pk %}">Open</a>
               <a class="btn btn-sm btn-outline-danger" href="{% url 'visit_delete' visit.pk %}">Delete</a>
             </td>
           </tr>

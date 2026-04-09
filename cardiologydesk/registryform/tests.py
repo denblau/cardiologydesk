@@ -65,6 +65,119 @@ class PatientListViewTest(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn('/accounts/login/', response['Location'])
 
+    def test_search_by_firstname_returns_matching_patient(self):
+        Patient.objects.create(firstname='Alice', lastname='Smith', dateofbirth=None)
+        Patient.objects.create(firstname='Bob', lastname='Jones', dateofbirth=None)
+        self._login()
+        response = self.client.get('/patients/', {'q': 'Alice'})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Alice')
+        self.assertNotContains(response, 'Bob')
+
+    def test_search_by_lastname_returns_matching_patient(self):
+        Patient.objects.create(firstname='Alice', lastname='Smith', dateofbirth=None)
+        Patient.objects.create(firstname='Bob', lastname='Jones', dateofbirth=None)
+        self._login()
+        response = self.client.get('/patients/', {'q': 'Jones'})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Jones')
+        self.assertNotContains(response, 'Smith')
+
+    def test_search_by_pk_returns_matching_patient(self):
+        p1 = Patient.objects.create(firstname='Alice', lastname='Smith', dateofbirth=None)
+        Patient.objects.create(firstname='Bob', lastname='Jones', dateofbirth=None)
+        self._login()
+        response = self.client.get('/patients/', {'q': str(p1.pk)})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Alice')
+
+    def test_search_no_match_shows_empty_table(self):
+        Patient.objects.create(firstname='Alice', lastname='Smith', dateofbirth=None)
+        self._login()
+        response = self.client.get('/patients/', {'q': 'ZZZNONEXISTENT'})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'No patients found.')
+
+    def test_search_query_preserved_in_form(self):
+        self._login()
+        response = self.client.get('/patients/', {'q': 'test'})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'value="test"')
+
+    def test_list_shows_open_button_not_edit(self):
+        Patient.objects.create(firstname='Eve', lastname='Lane', dateofbirth=None)
+        self._login()
+        response = self.client.get('/patients/')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Open')
+        self.assertNotContains(response, '>Edit<')
+
+
+class VisitListSearchTest(TestCase):
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+        self.user = User.objects.create_user(username='clinician2', password='pass1234')
+        self.client.login(username='clinician2', password='pass1234')
+        self.patient_a = Patient.objects.create(firstname='Anna', lastname='Alpha', dateofbirth=None)
+        self.patient_b = Patient.objects.create(firstname='Ben', lastname='Beta', dateofbirth=None)
+        self.doctor = Doctor.objects.create(firstname='Cara', lastname='Chen')
+        self.visit_a = Visit.objects.create(
+            patientnumber=self.patient_a,
+            visitdatetime='2026-05-01T10:00Z',
+            duration=30,
+            details='Notes A',
+            doctor=self.doctor,
+        )
+        self.visit_b = Visit.objects.create(
+            patientnumber=self.patient_b,
+            visitdatetime='2026-06-15T14:00Z',
+            duration=45,
+            details='Notes B',
+            doctor=self.doctor,
+        )
+
+    def test_search_by_patient_firstname_returns_matching_visit(self):
+        response = self.client.get('/visits/', {'q': 'Anna'})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Anna')
+        self.assertNotContains(response, 'Ben')
+
+    def test_search_by_patient_lastname_returns_matching_visit(self):
+        response = self.client.get('/visits/', {'q': 'Beta'})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Beta')
+        self.assertNotContains(response, 'Alpha')
+
+    def test_search_by_visit_id_returns_matching_visit(self):
+        response = self.client.get('/visits/', {'q': str(self.visit_a.pk)})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, str(self.visit_a.pk))
+
+    def test_search_by_doctor_lastname_returns_matching_visit(self):
+        response = self.client.get('/visits/', {'q': 'Chen'})
+        self.assertEqual(response.status_code, 200)
+        # Both visits share the same doctor, both should appear
+        self.assertContains(response, 'Anna')
+        self.assertContains(response, 'Ben')
+
+    def test_search_no_match_shows_empty_table(self):
+        response = self.client.get('/visits/', {'q': 'ZZZNONEXISTENT'})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'No visits found.')
+
+    def test_search_query_preserved_in_form(self):
+        response = self.client.get('/visits/', {'q': 'test'})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'value="test"')
+
+    def test_visit_list_shows_open_button_not_edit(self):
+        response = self.client.get('/visits/')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Open')
+        self.assertNotContains(response, '>Edit<')
+
 
 class VisitFormTest(TestCase):
 
