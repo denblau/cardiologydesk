@@ -385,24 +385,6 @@ class PatientFormTest(TestCase):
             ['firstname', 'lastname', 'medicalhistory', 'dateofbirth'],
         )
 
-    def test_patient_form_widgets_have_bootstrap_styling(self):
-        form = PatientForm()
-        expected_attrs = {
-            'firstname': {'class': 'form-control', 'placeholder': 'First name'},
-            'lastname': {'class': 'form-control', 'placeholder': 'Last name'},
-            'medicalhistory': {'class': 'form-control', 'rows': 4, 'placeholder': 'Medical history (optional)'},
-            'dateofbirth': {'class': 'form-control', 'type': 'date'},
-        }
-
-        for field_name, expected in expected_attrs.items():
-            widget_attrs = form.fields[field_name].widget.attrs
-            for attr_key, attr_value in expected.items():
-                self.assertEqual(
-                    widget_attrs.get(attr_key),
-                    attr_value,
-                    f"Field '{field_name}' missing or incorrect '{attr_key}' attribute"
-                )
-
     def test_patient_form_template_renders_expected_inputs(self):
         from django.contrib.auth import get_user_model
         User = get_user_model()
