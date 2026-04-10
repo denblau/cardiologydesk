@@ -141,6 +141,26 @@ class VisitFormTest(TestCase):
         self.assertContains(response, 'id="id_room"')
         self.assertContains(response, '101')
 
+    def test_visit_form_calls_init_patient_datalist(self):
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+        User.objects.create_user(username='doctor3', password='pass1234')
+        self.client.login(username='doctor3', password='pass1234')
+        response = self.client.get('/visit/new/')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'initPatientDatalist')
+        self.assertContains(response, 'js/site.js')
+
+    def test_admission_form_calls_init_patient_datalist(self):
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+        User.objects.create_user(username='nurse3', password='pass1234')
+        self.client.login(username='nurse3', password='pass1234')
+        response = self.client.get('/admission/new/')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'initPatientDatalist')
+        self.assertContains(response, 'js/site.js')
+
 
 class VisitListSearchTest(TestCase):
 
