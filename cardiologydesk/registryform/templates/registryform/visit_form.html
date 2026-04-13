@@ -8,7 +8,7 @@
     <p>
       <label for="patient-search">Patient Nr.:</label>
       <input type="text" id="patient-search" list="patient-list" class="form-control"
-             placeholder="Type a name or patient number…">
+             data-hidden-id="id_patientnumber" placeholder="Type a name or patient number…">
       {{ form.patientnumber }}
       <datalist id="patient-list">
         {% for p in patients %}
@@ -37,22 +37,4 @@
     </div>
   </form>
 
-  <script>
-    (function() {
-      var search = document.getElementById('patient-search');
-      var hidden = document.getElementById('id_patientnumber');
-      var opts = document.querySelectorAll('#patient-list option');
-      if (hidden.value) {
-        for (var i = 0; i < opts.length; i++) {
-          if (opts[i].dataset.pk === hidden.value) { search.value = opts[i].value; break; }
-        }
-      }
-      search.addEventListener('input', function() {
-        for (var i = 0; i < opts.length; i++) {
-          if (opts[i].value === this.value) { hidden.value = opts[i].dataset.pk; return; }
-        }
-        hidden.value = '';
-      });
-    })();
-  </script>
 {% endblock %}
