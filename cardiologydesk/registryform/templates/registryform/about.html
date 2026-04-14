@@ -1,10 +1,11 @@
 {% extends 'base.html' %}
+{% load i18n %}
 
 {% block title %} CardiologyDesk {% endblock %}
 
 {% block content %}
-CardiologyDesk is a web application designed to manage patient records and visits for cardiology clinics. 
-It provides an intuitive interface for healthcare professionals to create, view, and edit patient information and visit details. 
-The application is built using Django, a powerful Python web framework, and incorporates user authentication to ensure data security.
+{% trans "CardiologyDesk is a web application designed to manage patient records and visits for cardiology clinics." %}
+{% trans "It provides an intuitive interface for healthcare professionals to create, view, and edit patient information and visit details." %}
+{% trans "The application is built using Django, a powerful Python web framework, and incorporates user authentication to ensure data security." %}
 
 {% endblock %}

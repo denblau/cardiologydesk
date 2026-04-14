@@ -26,10 +26,10 @@ class DoctorAdmin(SimpleHistoryAdmin):
 
 @admin.register(Room)
 class RoomAdmin(SimpleHistoryAdmin):
-    list_display = ['id', 'number', 'location', 'room_type']
-    search_fields = ['number']
+    list_display = ['id', 'name', 'location', 'room_type']
+    search_fields = ['name']
     list_filter = ['room_type']
-    history_list_display = ['number', 'location', 'room_type']
+    history_list_display = ['name', 'location', 'room_type']
 
 
 class BedInline(admin.TabularInline):
@@ -40,7 +40,7 @@ class BedInline(admin.TabularInline):
 @admin.register(Bed)
 class BedAdmin(SimpleHistoryAdmin):
     list_display = ['id', 'label', 'room']
-    search_fields = ['label', 'room__number']
+    search_fields = ['label', 'room__name']
     list_filter = ['room']
     history_list_display = ['label']
 

@@ -1,19 +1,20 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block content %}
  
   <div class="mb-3 p-3">
     <div class="d-flex justify-content-between align-items-center">
-      <h1 class="h3 mb-0">Patients</h1>
-      <a class="btn btn-outline-primary" href="{% url 'patient_new' %}">New patient</a>
+      <h1 class="h3 mb-0">{% trans "Patients" %}</h1>
+      <a class="btn btn-outline-primary" href="{% url 'patient_new' %}">{% trans "New patient" %}</a>
     </div>
   </div>
 
   <div class="mb-3">
     <form method="get" class="d-flex gap-2">
-      <input type="search" name="q" class="form-control" placeholder="Search by name…" value="{{ search_query }}">
-      <button type="submit" class="btn btn-outline-secondary">Search</button>
-      {% if search_query %}<a class="btn btn-outline-secondary" href="{% url 'patient_list' %}">Clear</a>{% endif %}
+      <input type="search" name="q" class="form-control" placeholder="{% trans 'Search by name…' %}" value="{{ search_query }}">
+      <button type="submit" class="btn btn-outline-secondary">{% trans "Search" %}</button>
+      {% if search_query %}<a class="btn btn-outline-secondary" href="{% url 'patient_list' %}">{% trans "Clear" %}</a>{% endif %}
     </form>
   </div>
 
@@ -21,11 +22,11 @@
     <table class="table table-striped table-sm">
       <thead>
         <tr>
-          <th>First name</th>
-          <th>Last name</th>
-          <th>Date of birth</th>
-          <th>Age</th>
-          <th>Actions</th>
+          <th>{% trans "First name" %}</th>
+          <th>{% trans "Last name" %}</th>
+          <th>{% trans "Date of birth" %}</th>
+          <th>{% trans "Age" %}</th>
+          <th>{% trans "Actions" %}</th>
         </tr>
       </thead>
       <tbody>
@@ -36,12 +37,12 @@
             <td>{% if patient.dateofbirth %}{{ patient.dateofbirth|date:"Y-m-d" }}{% else %}&ndash;{% endif %}</td>
             <td>{% if patient.computed_age is not None %}{{ patient.computed_age }}{% else %}&ndash;{% endif %}</td>
             <td>
-              <a class="btn btn-sm btn-outline-secondary" href="{% url 'patient_edit' patient.pk %}">Edit</a>
+              <a class="btn btn-sm btn-outline-secondary" href="{% url 'patient_edit' patient.pk %}">{% trans "Edit" %}</a>
             </td>
           </tr>
         {% empty %}
           <tr>
-            <td colspan="5">No patients found.</td>
+            <td colspan="5">{% trans "No patients found." %}</td>
           </tr>
         {% endfor %}
       </tbody>

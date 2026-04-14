@@ -132,7 +132,7 @@ class VisitFormTest(TestCase):
         from django.contrib.auth import get_user_model
         User = get_user_model()
         User.objects.create_user(username='nurse2', password='pass1234')
-        Room.objects.create(number='101', location='Floor 2')
+        Room.objects.create(name='101', location='Floor 2')
 
         self.client.login(username='nurse2', password='pass1234')
         response = self.client.get('/visit/new/')
@@ -340,18 +340,18 @@ class SaveRedirectAndMessageTest(TestCase):
 
 class RoomModelTest(TestCase):
 
-    def test_room_str_returns_number(self):
-        room = Room(number='Cardiology A', location='Floor 3')
-        self.assertEqual(str(room), 'Cardiology A')
+    def test_room_str_returns_name_with_type(self):
+        room = Room(name='Cardiology A', location='Floor 3')
+        self.assertEqual(str(room), 'examination Cardiology A')
 
     def test_room_location_optional(self):
-        room = Room.objects.create(number='102')
+        room = Room.objects.create(name='102')
         self.assertIsNone(room.location)
 
     def test_visit_can_be_created_with_room(self):
         patient = Patient.objects.create(firstname='Tom', lastname='Hill', dateofbirth=None)
         doctor = Doctor.objects.create(firstname='Sara', lastname='Reed')
-        room = Room.objects.create(number='101', location='Wing B')
+        room = Room.objects.create(name='101', location='Wing B')
         visit = Visit.objects.create(
             patientnumber=patient,
             visitdatetime='2026-03-21T09:00Z',
@@ -402,12 +402,12 @@ class PatientFormTest(TestCase):
 class BedModelTest(TestCase):
 
     def test_bed_str_includes_label_and_room(self):
-        room = Room.objects.create(number='Ward A', location='Floor 1', room_type='ward')
+        room = Room.objects.create(name='Ward A', location='Floor 1', room_type='ward')
         bed = Bed.objects.create(label='Bed 1', room=room)
         self.assertEqual(str(bed), 'Bed 1 (Ward A)')
 
     def test_bed_linked_to_ward_room(self):
-        room = Room.objects.create(number='Ward B', location='Floor 2', room_type='ward')
+        room = Room.objects.create(name='Ward B', location='Floor 2', room_type='ward')
         bed = Bed.objects.create(label='Bed 2', room=room)
         self.assertEqual(bed.room, room)
         self.assertEqual(bed.room.room_type, 'ward')
@@ -418,7 +418,7 @@ class AdmissionModelTest(TestCase):
     def test_admission_str(self):
         patient = Patient.objects.create(firstname='Zoe', lastname='Adams', dateofbirth=None)
         doctor = Doctor.objects.create(firstname='Amy', lastname='Tan')
-        room = Room.objects.create(number='Ward C', room_type='ward')
+        room = Room.objects.create(name='Ward C', room_type='ward')
         bed = Bed.objects.create(label='C-1', room=room)
         admission = Admission.objects.create(
             patient=patient,
@@ -442,11 +442,11 @@ class AdmissionModelTest(TestCase):
 class RoomTypeTest(TestCase):
 
     def test_room_default_type_is_examination(self):
-        room = Room.objects.create(number='E-101')
+        room = Room.objects.create(name='E-101')
         self.assertEqual(room.room_type, 'examination')
 
     def test_room_type_ward(self):
-        room = Room.objects.create(number='W-201', room_type='ward')
+        room = Room.objects.create(name='W-201', room_type='ward')
         self.assertEqual(room.room_type, 'ward')
 
 
@@ -460,7 +460,7 @@ class AdmissionFormTest(TestCase):
         )
 
     def test_admission_form_bed_queryset_includes_ward_beds(self):
-        ward = Room.objects.create(number='Ward X', room_type='ward')
+        ward = Room.objects.create(name='Ward X', room_type='ward')
         bed = Bed.objects.create(label='X-1', room=ward)
         form = AdmissionForm()
         self.assertIn(bed, form.fields['bed'].queryset)
@@ -475,7 +475,7 @@ class AdmissionViewTest(TestCase):
         self.client.login(username='ward_nurse', password='pass1234')
         self.patient = Patient.objects.create(firstname='Mark', lastname='West', dateofbirth=None)
         self.doctor = Doctor.objects.create(firstname='Lisa', lastname='Park')
-        self.ward = Room.objects.create(number='Ward D', room_type='ward')
+        self.ward = Room.objects.create(name='Ward D', room_type='ward')
         self.bed = Bed.objects.create(label='D-1', room=self.ward)
 
     def test_admission_list_requires_login(self):

@@ -1,4 +1,5 @@
 from django import forms
+from django.utils.translation import gettext_lazy as _
 from .models import Patient, Visit, Admission, Bed
 
 
@@ -14,16 +15,16 @@ class PatientForm(forms.ModelForm):
         model = Patient
         fields = ['firstname', 'lastname', 'medicalhistory', 'dateofbirth']
         labels = {
-            'firstname': 'First Name',
-            'lastname': 'Last Name',
-            'medicalhistory': 'Medical history',
-            'dateofbirth': 'Date of Birth',
+            'firstname': _('First Name'),
+            'lastname': _('Last Name'),
+            'medicalhistory': _('Medical history'),
+            'dateofbirth': _('Date of Birth'),
       
         }
         widgets = {
-            'firstname': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'First name'}),
-            'lastname': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Last name'}),
-            'medicalhistory': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': 'Medical history (optional)'}),
+            'firstname': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('First name')}),
+            'lastname': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('Last name')}),
+            'medicalhistory': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': _('Medical history (optional)')}),
             'dateofbirth': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
 
         }
@@ -33,7 +34,7 @@ class VisitForm(forms.ModelForm):
 
     patientnumber = PatientChoiceField(
         queryset=Patient.objects.none(),
-        label='Patient Nr.',
+        label=_('Patient Nr.'),
         widget=forms.HiddenInput(),
     )
 
@@ -45,12 +46,12 @@ class VisitForm(forms.ModelForm):
         model = Visit
         fields = ['patientnumber', 'visitdatetime', 'duration', 'details', 'doctor', 'room']
         labels = {
-            'patientnumber': 'Patient Nr.',
-            'visitdatetime': 'Visit Date & Time',
-            'duration': 'Duration (minutes)',
-            'details': 'Details',
-            'doctor': 'Doctor',
-            'room': 'Room',
+            'patientnumber': _('Patient Nr.'),
+            'visitdatetime': _('Visit Date & Time'),
+            'duration': _('Duration (minutes)'),
+            'details': _('Details'),
+            'doctor': _('Doctor'),
+            'room': _('Room'),
         }
         widgets = {
             'visitdatetime': forms.DateTimeInput(attrs={'class': 'form-control', 'type': 'datetime-local'}),
@@ -65,26 +66,26 @@ class AdmissionForm(forms.ModelForm):
 
     patient = PatientChoiceField(
         queryset=Patient.objects.none(),
-        label='Patient',
+        label=_('Patient'),
         widget=forms.HiddenInput(),
     )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['patient'].queryset = Patient.objects.order_by('lastname', 'firstname', 'pk')
-        self.fields['bed'].queryset = Bed.objects.select_related('room').order_by('room__number', 'label')
+        self.fields['bed'].queryset = Bed.objects.select_related('room').order_by('room__name', 'label')
 
     class Meta:
         model = Admission
         fields = ['patient', 'doctor', 'bed', 'admission_date', 'discharge_date', 'reason', 'notes']
         labels = {
-            'patient': 'Patient',
-            'doctor': 'Doctor',
-            'bed': 'Bed',
-            'admission_date': 'Admission Date & Time',
-            'discharge_date': 'Discharge Date & Time',
-            'reason': 'Reason',
-            'notes': 'Notes',
+            'patient': _('Patient'),
+            'doctor': _('Doctor'),
+            'bed': _('Bed'),
+            'admission_date': _('Admission Date & Time'),
+            'discharge_date': _('Discharge Date & Time'),
+            'reason': _('Reason'),
+            'notes': _('Notes'),
         }
         widgets = {
             'doctor': forms.Select(attrs={'class': 'form-control'}),
@@ -92,5 +93,5 @@ class AdmissionForm(forms.ModelForm):
             'admission_date': forms.DateTimeInput(attrs={'class': 'form-control', 'type': 'datetime-local'}),
             'discharge_date': forms.DateTimeInput(attrs={'class': 'form-control', 'type': 'datetime-local'}),
             'reason': forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),
-            'notes': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': 'Additional notes (optional)'}),
+            'notes': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': _('Additional notes (optional)')}),
         }

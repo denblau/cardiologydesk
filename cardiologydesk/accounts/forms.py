@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm, PasswordResetForm, SetPasswordForm
+from django.utils.translation import gettext_lazy as _
 
 User = get_user_model()
 
@@ -10,13 +11,13 @@ class CustomLoginForm(AuthenticationForm):
         # Add Bootstrap classes and placeholders
         self.fields['username'].widget.attrs.update({
             'class': 'form-control',
-            'placeholder': 'Username or email',
+            'placeholder': _('Username or email'),
             'autofocus': 'autofocus',
             'id': 'id_username',
         })
         self.fields['password'].widget.attrs.update({
             'class': 'form-control',
-            'placeholder': 'Password',
+            'placeholder': _('Password'),
             'id': 'id_password',
         })
 
@@ -56,25 +57,25 @@ class CustomRegisterForm(UserCreationForm):
         if 'username' in self.fields:
             self.fields['username'].widget.attrs.update({
                 'class': 'form-control',
-                'placeholder': 'Username',
+                'placeholder': _('Username'),
                 'id': 'id_username',
             })
         if 'email' in self.fields:
             self.fields['email'].widget.attrs.update({
                 'class': 'form-control',
-                'placeholder': 'Email',
+                'placeholder': _('Email'),
                 'id': 'id_email',
             })
         if 'password1' in self.fields:
             self.fields['password1'].widget.attrs.update({
                 'class': 'form-control',
-                'placeholder': 'Password',
+                'placeholder': _('Password'),
                 'id': 'id_password1',
             })
         if 'password2' in self.fields:
             self.fields['password2'].widget.attrs.update({
                 'class': 'form-control',
-                'placeholder': 'Confirm password',
+                'placeholder': _('Confirm password'),
                 'id': 'id_password2',
             })
 

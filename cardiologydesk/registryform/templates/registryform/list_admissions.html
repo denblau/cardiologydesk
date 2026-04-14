@@ -1,19 +1,20 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block content %}
 
   <div class="mb-3 p-3">
     <div class="d-flex justify-content-between align-items-center">
-      <h1 class="h3 mb-0">Admissions</h1>
-      <a class="btn btn-outline-primary" href="{% url 'admission_new' %}">New admission</a>
+      <h1 class="h3 mb-0">{% trans "Admissions" %}</h1>
+      <a class="btn btn-outline-primary" href="{% url 'admission_new' %}">{% trans "New admission" %}</a>
     </div>
   </div>
 
   <div class="mb-3">
     <form method="get" class="d-flex gap-2">
-      <input type="search" name="q" class="form-control" placeholder="Search by patient name…" value="{{ search_query }}">
-      <button type="submit" class="btn btn-outline-secondary">Search</button>
-      {% if search_query %}<a class="btn btn-outline-secondary" href="{% url 'admission_list' %}">Clear</a>{% endif %}
+      <input type="search" name="q" class="form-control" placeholder="{% trans 'Search by patient name…' %}" value="{{ search_query }}">
+      <button type="submit" class="btn btn-outline-secondary">{% trans "Search" %}</button>
+      {% if search_query %}<a class="btn btn-outline-secondary" href="{% url 'admission_list' %}">{% trans "Clear" %}</a>{% endif %}
     </form>
   </div>
 
@@ -21,14 +22,14 @@
     <table class="table table-striped table-sm">
       <thead>
         <tr>
-          <th>ID</th>
-          <th>Patient</th>
-          <th>Doctor</th>
-          <th>Bed</th>
-          <th>Admission Date</th>
-          <th>Discharge Date</th>
-          <th>Reason</th>
-          <th>Actions</th>
+          <th>{% trans "ID" %}</th>
+          <th>{% trans "Patient" %}</th>
+          <th>{% trans "Doctor" %}</th>
+          <th>{% trans "Bed" %}</th>
+          <th>{% trans "Admission Date" %}</th>
+          <th>{% trans "Discharge Date" %}</th>
+          <th>{% trans "Reason" %}</th>
+          <th>{% trans "Actions" %}</th>
         </tr>
       </thead>
       <tbody>
@@ -36,18 +37,18 @@
           <tr>
             <td>{{ admission.pk }}</td>
             <td>{{ admission.patient.firstname }} {{ admission.patient.lastname }}</td>
-            <td>{% if admission.doctor %}Dr. {{ admission.doctor.firstname }} {{ admission.doctor.lastname }}{% else %}&ndash;{% endif %}</td>
+            <td>{% if admission.doctor %}{% trans "Dr." %} {{ admission.doctor.firstname }} {{ admission.doctor.lastname }}{% else %}&ndash;{% endif %}</td>
             <td>{% if admission.bed %}{{ admission.bed.label }} ({{ admission.bed.room.number }}){% else %}&ndash;{% endif %}</td>
             <td>{{ admission.admission_date|date:"Y-m-d H:i" }}</td>
             <td>{% if admission.discharge_date %}{{ admission.discharge_date|date:"Y-m-d H:i" }}{% else %}&ndash;{% endif %}</td>
             <td>{% if admission.reason %}{{ admission.reason }}{% else %}&ndash;{% endif %}</td>
             <td>
-              <a class="btn btn-sm btn-outline-secondary" href="{% url 'admission_edit' admission.pk %}">Edit</a>
+              <a class="btn btn-sm btn-outline-secondary" href="{% url 'admission_edit' admission.pk %}">{% trans "Edit" %}</a>
             </td>
           </tr>
         {% empty %}
           <tr>
-            <td colspan="8">No admissions found.</td>
+            <td colspan="8">{% trans "No admissions found." %}</td>
           </tr>
         {% endfor %}
       </tbody>

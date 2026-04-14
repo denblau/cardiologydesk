@@ -1,5 +1,6 @@
-<html lang="en" data-bs-theme="light">
+<html lang="{{ LANGUAGE_CODE }}" data-bs-theme="light">
 {% load static %}
+{% load i18n %}
 
 <script src="{% static 'js/patient-search.js' %}"></script>
 
@@ -19,45 +20,64 @@
             <a class="navbar-brand" href="/">CardiologyDesk</a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
                 data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false"
-                aria-label="Toggle navigation">
+                aria-label="{% trans 'Toggle navigation' %}">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="navbarSupportedContent">
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                     {% if user.is_authenticated %}
                     <li class="nav-item">
-                        <a class="nav-link" href="{% url 'desk' %}">Desk</a>
+                        <a class="nav-link" href="{% url 'desk' %}">{% trans "Desk" %}</a>
                     </li>
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
                             aria-expanded="false">
-                            Registry
+                            {% trans "Registry" %}
                         </a>
                         <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" href="{% url 'patient_list' %}">Patients</a></li>
-                            <li><a class="dropdown-item" href="{% url 'visit_list' %}">Visits</a></li>
-                            <li><a class="dropdown-item" href="{% url 'admission_list' %}">Admissions</a></li>
+                            <li><a class="dropdown-item" href="{% url 'patient_list' %}">{% trans "Patients" %}</a></li>
+                            <li><a class="dropdown-item" href="{% url 'visit_list' %}">{% trans "Visits" %}</a></li>
+                            <li><a class="dropdown-item" href="{% url 'admission_list' %}">{% trans "Admissions" %}</a></li>
                         </ul>
                     </li>
                     {% else %}
                     <li class="nav-item">
-                        <a class="nav-link active" aria-current="page" href="{% url 'about' %}">About</a>
+                        <a class="nav-link active" aria-current="page" href="{% url 'about' %}">{% trans "About" %}</a>
                     </li>
                     {% endif %}
                 </ul>
-                {% if user.is_authenticated %}
-                    <div class="d-flex align-items-center gap-2">
-                        <p>Signed in as <strong>{{ user.get_username }}</strong></p>
-                        <form method="post" action="{% url 'accounts:logout' %}">
-                            {% csrf_token %}
-                            <button type="submit" class="btn btn-outline-danger">Logout</button>
-                        </form>
+                <div class="d-flex align-items-center gap-2">
+                    <div class="dropdown">
+                        <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            {{ LANGUAGE_CODE|upper }}
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            {% get_available_languages as languages %}
+                            {% for lang_code, lang_name in languages %}
+                            <li>
+                                <form method="post" action="{% url 'set_language' %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="language" value="{{ lang_code }}">
+                                    <input type="hidden" name="next" value="{{ request.path }}">
+                                    <button type="submit" class="dropdown-item{% if lang_code == LANGUAGE_CODE %} active{% endif %}">
+                                        {{ lang_name }}
+                                    </button>
+                                </form>
+                            </li>
+                            {% endfor %}
+                        </ul>
                     </div>
-                {% else %}
-                <a class="btn btn-outline-primary me-2" href="{% url 'accounts:login' %}">Login</a>
-                <a class="btn btn-primary" href="{% url 'accounts:register' %}">Register</a>
-                {% endif %}
-
+                    {% if user.is_authenticated %}
+                        <span class="navbar-text">{% trans "Signed in as" %} <strong>{{ user.get_username }}</strong></span>
+                        <form class="mb-0" method="post" action="{% url 'accounts:logout' %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-outline-danger me-2">{% trans "Logout" %}</button>
+                        </form>
+                    {% else %}
+                        <a class="btn btn-outline-primary me-2" href="{% url 'accounts:login' %}">{% trans "Login" %}</a>
+                        <a class="btn btn-primary" href="{% url 'accounts:register' %}">{% trans "Register" %}</a>
+                    {% endif %}
+                </div>
             </div>
         </div>
     </nav>
@@ -66,7 +86,7 @@
         {% for message in messages %}
         <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
             {{ message }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{% trans 'Close' %}"></button>
         </div>
         {% endfor %}
     </div>

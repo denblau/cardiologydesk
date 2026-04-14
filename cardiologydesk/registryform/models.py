@@ -1,6 +1,7 @@
 from datetime import date
 from django.db import models
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 from django.contrib.auth import get_user_model
 from simple_history.models import HistoricalRecords
 from encrypted_model_fields.fields import EncryptedDateField, EncryptedIntegerField, EncryptedTextField
@@ -35,8 +36,8 @@ class Patient(models.Model):
 class Doctor(models.Model):
 
     CATEGORY_CHOICES = [
-        ('General', 'General'),
-        ('Cardiologist', 'Cardiologist')
+        ('General', _('General')),
+        ('Cardiologist', _('Cardiologist'))
     ]
 
     firstname = models.CharField(max_length=100)
@@ -52,18 +53,18 @@ class Doctor(models.Model):
 class Room(models.Model):
 
     ROOM_TYPE_CHOICES = [
-        ('examination', 'Examination'),
-        ('ward', 'Ward'),
+        ('examination', _('Examination')),
+        ('ward', _('Ward')),
     ]
 
-    number = models.CharField(max_length=100)
+    name = models.CharField(max_length=100)
     location = models.CharField(max_length=200, null=True, blank=True)
     room_type = models.CharField(max_length=20, choices=ROOM_TYPE_CHOICES, default='examination')
 
     history = HistoricalRecords()
 
     def __str__(self):
-        return self.number
+        return f'{self.room_type} {self.name}'
 
 
 class Bed(models.Model):
@@ -74,7 +75,7 @@ class Bed(models.Model):
     history = HistoricalRecords()
 
     def __str__(self):
-        return f'{self.label} ({self.room.number})'
+        return f'{self.label} ({self.room.name})'
 
 
 class Visit(models.Model):
@@ -83,7 +84,7 @@ class Visit(models.Model):
     details = EncryptedTextField(max_length=1000, null=True)
     creationdate = models.DateField(auto_now_add=True)
     visitdatetime = models.DateTimeField()
-    duration = models.PositiveIntegerField(null=True, help_text='Duration in minutes')
+    duration = models.PositiveIntegerField(null=True, help_text=_('Duration in minutes'))
     doctor = models.ForeignKey(Doctor, on_delete=models.SET_NULL, null=True)
     room = models.ForeignKey(Room, on_delete=models.SET_NULL, null=True, blank=True)
     
@@ -115,11 +116,11 @@ class AuditLog(models.Model):
     Tracks all Patient and Visit access with user, timestamp, and action.
     """
     ACTION_CHOICES = [
-        ('GET', 'Read'),
-        ('POST', 'Create'),
-        ('PUT', 'Update'),
-        ('DELETE', 'Delete'),
-        ('PATCH', 'Partial Update'),
+        ('GET', _('Read')),
+        ('POST', _('Create')),
+        ('PUT', _('Update')),
+        ('DELETE', _('Delete')),
+        ('PATCH', _('Partial Update')),
     ]
     
     user = models.ForeignKey(get_user_model(), on_delete=models.PROTECT)
