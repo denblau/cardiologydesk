@@ -6,9 +6,9 @@ Cardiology Desk is a HIPAA-aware Django patient registry application. It is a tr
 
 Key requirements:
 - Sensitive patient data must remain encrypted at the field level.
-- Every authenticated request touching patient or visit resources must remain audit logged.
+- Every authenticated request touching patient, visit, or admission resources must remain audit logged.
 - Model change history must remain enabled.
-- Patient and visit views must remain authenticated.
+- Patient, visit, and admission views must remain authenticated.
 
 ## Repository Structure
 
@@ -32,14 +32,19 @@ Key requirements:
 
 - `Patient.medicalhistory` and `Patient.dateofbirth` must remain encrypted fields.
 - `Visit.details` must remain an encrypted field.
-- Keep `HistoricalRecords()` on `Patient` and `Visit`.
+- `Admission.reason` and `Admission.notes` must remain encrypted fields.
+- Keep `HistoricalRecords()` on `Patient`, `Visit`, `Doctor`, `Room`, `Bed`, and `Admission`.
 - Do not store patient age in the database; use the computed property.
+- Keep `Doctor.specialization` constrained to the existing specialization choices.
+- Keep `Room.room_type` constrained to the existing room type choices.
+- `Bed.room` must remain linked to ward rooms only (`limit_choices_to={'room_type': 'ward'}`).
+- Keep current model relationships: `Visit` links to `Patient` and optional `Doctor`/`Room`; `Admission` links to `Patient`, optional `Doctor`, and optional `Bed`.
 - `AuditLog` is immutable. Never add behavior that allows editing or deleting audit records.
 
 ### Views
 
 - Use class-based views.
-- Keep `LoginRequiredMixin` on all views that access patient or visit data.
+- Keep `LoginRequiredMixin` on all views that access patient, visit, or admission data.
 - Prefer Django generic views for CRUD.
 
 ### Forms
@@ -67,7 +72,7 @@ These are non-negotiable:
 1. Do not remove `AuditLoggingMiddleware` from settings.
 2. Do not replace encrypted PHI fields with plain text fields.
 3. Do not expose `SECRET_KEY` or `FIELD_ENCRYPTION_KEY` in code, tests, logs, or documentation.
-4. Do not remove authentication requirements from patient or visit flows.
+4. Do not remove authentication requirements from patient, visit, or admission flows.
 5. Do not allow deletion of `AuditLog` records through any interface.
 
 ## Authentication Notes
