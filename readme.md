@@ -23,3 +23,22 @@ Notes:
 - The entrypoint script runs `manage.py migrate` on container start.
 - For production, consider adding `gunicorn` to `requirements.txt` and setting `DEBUG=0` in the environment.
 
+Railway deployment
+------------------
+
+This repository now includes a `Procfile` for Railway:
+
+```text
+web: cd cardiologydesk && python manage.py migrate --noinput && python manage.py collectstatic --noinput && gunicorn cardiologydesk.wsgi:application --bind 0.0.0.0:${PORT:-8000}
+```
+
+Configure these Railway environment variables:
+
+- `SECRET_KEY` (required in production)
+- `FIELD_ENCRYPTION_KEY` (required in production)
+- `DEBUG` (set to `0` in production)
+- `DATABASE_URL` (provided by Railway Postgres)
+- `ALLOWED_HOSTS` (optional comma-separated hosts)
+- `CSRF_TRUSTED_ORIGINS` (optional comma-separated origins)
+
+`RAILWAY_PUBLIC_DOMAIN` is used automatically for `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` when available.
