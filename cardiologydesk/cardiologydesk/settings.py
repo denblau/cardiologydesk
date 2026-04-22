@@ -13,7 +13,6 @@ https://docs.djangoproject.com/en/4.0/ref/settings/
 import os
 from pathlib import Path
 from django.core.exceptions import ImproperlyConfigured
-from django.core.management.utils import get_random_secret_key
 from django.utils.translation import gettext_lazy as _
 import dj_database_url
 
@@ -29,7 +28,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DEBUG = os.environ.get('DEBUG', '1').lower() in ('1', 'true', 'yes', 'on')
 SECRET_KEY = os.environ.get('SECRET_KEY')
 if not SECRET_KEY and DEBUG:
-    SECRET_KEY = get_random_secret_key()
+    SECRET_KEY = 'django-insecure-development-secret-key'
 if not SECRET_KEY and not DEBUG:
     raise ImproperlyConfigured('SECRET_KEY environment variable must be set when DEBUG is disabled.')
 
@@ -210,8 +209,8 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Field Encryption Configuration (HIPAA Compliance)
 # For production, use environment variable FIELD_ENCRYPTION_KEY with a Fernet key from: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
-import base64
-FIELD_ENCRYPTION_KEY = os.environ.get(
-    'FIELD_ENCRYPTION_KEY', 
-    'dZtfL7uTf3B7k6BhprqqXmA5X71iJdvH5rf9N09gjWE='  # Development key - rotate in production!
-)
+FIELD_ENCRYPTION_KEY = os.environ.get('FIELD_ENCRYPTION_KEY')
+if not FIELD_ENCRYPTION_KEY and DEBUG:
+    FIELD_ENCRYPTION_KEY = 'dZtfL7uTf3B7k6BhprqqXmA5X71iJdvH5rf9N09gjWE='
+if not FIELD_ENCRYPTION_KEY and not DEBUG:
+    raise ImproperlyConfigured('FIELD_ENCRYPTION_KEY environment variable must be set when DEBUG is disabled.')
