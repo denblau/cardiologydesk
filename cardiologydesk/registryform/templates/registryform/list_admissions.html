@@ -38,7 +38,7 @@
             <td>{{ admission.pk }}</td>
             <td>{{ admission.patient.firstname }} {{ admission.patient.lastname }}</td>
             <td>{% if admission.doctor %}{% trans "Dr." %} {{ admission.doctor.firstname }} {{ admission.doctor.lastname }}{% else %}&ndash;{% endif %}</td>
-            <td>{% if admission.bed %}{{ admission.bed.label }} ({{ admission.bed.room.number }}){% else %}&ndash;{% endif %}</td>
+            <td>{% if admission.bed %}{{ admission.bed.label }} ({{ admission.bed.room.name }}){% else %}&ndash;{% endif %}</td>
             <td>{{ admission.admission_date|date:"Y-m-d H:i" }}</td>
             <td>{% if admission.discharge_date %}{{ admission.discharge_date|date:"Y-m-d H:i" }}{% else %}&ndash;{% endif %}</td>
             <td>{% if admission.reason %}{{ admission.reason }}{% else %}&ndash;{% endif %}</td>
