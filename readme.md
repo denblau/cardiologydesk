@@ -44,7 +44,7 @@ Configure these Railway environment variables:
 
 `RAILWAY_PUBLIC_DOMAIN` is used automatically for `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` when available.
 
-Run these commands once after deployment (or when migrations change):
+Run these commands on every deployment (for example as a Railway deploy/release command):
 
 ```bash
 cd cardiologydesk

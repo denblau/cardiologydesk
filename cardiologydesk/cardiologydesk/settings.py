@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/4.0/ref/settings/
 import os
 from pathlib import Path
 from django.core.exceptions import ImproperlyConfigured
+from django.core.management.utils import get_random_secret_key
 from django.utils.translation import gettext_lazy as _
 import dj_database_url
 
@@ -26,9 +27,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY WARNING: keep the secret key used in production secret!
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DEBUG', '1').lower() in ('1', 'true', 'yes', 'on')
-DEFAULT_DEV_SECRET_KEY = 'django-insecure-t@2d-qpik2tw3kyee#i!nw@ak-gn55^4$j@&(gsz%&!^*1wfaw'
-SECRET_KEY = os.environ.get('SECRET_KEY', DEFAULT_DEV_SECRET_KEY)
-if not DEBUG and SECRET_KEY == DEFAULT_DEV_SECRET_KEY:
+SECRET_KEY = os.environ.get('SECRET_KEY')
+if not SECRET_KEY and DEBUG:
+    SECRET_KEY = get_random_secret_key()
+if not SECRET_KEY and not DEBUG:
     raise ImproperlyConfigured('SECRET_KEY environment variable must be set when DEBUG is disabled.')
 
 ALLOWED_HOSTS = [
@@ -116,6 +118,8 @@ WSGI_APPLICATION = 'cardiologydesk.wsgi.application'
 
 DATABASE_URL = os.environ.get('DATABASE_URL')
 DATABASE_SSL_REQUIRE = os.environ.get('DATABASE_SSL_REQUIRE', '1').lower() in ('1', 'true', 'yes', 'on')
+if not DEBUG and not DATABASE_URL:
+    raise ImproperlyConfigured('DATABASE_URL must be set when DEBUG is disabled.')
 if DATABASE_URL and not DEBUG and not DATABASE_SSL_REQUIRE:
     raise ImproperlyConfigured('DATABASE_SSL_REQUIRE must remain enabled when DEBUG is disabled.')
 
