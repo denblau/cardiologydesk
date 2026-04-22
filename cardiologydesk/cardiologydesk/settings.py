@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/4.0/ref/settings/
 
 import os
 from pathlib import Path
+from django.core.exceptions import ImproperlyConfigured
 from django.utils.translation import gettext_lazy as _
 import dj_database_url
 
@@ -23,13 +24,12 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/4.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get(
-    'SECRET_KEY',
-    'django-insecure-t@2d-qpik2tw3kyee#i!nw@ak-gn55^4$j@&(gsz%&!^*1wfaw',
-)
-
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DEBUG', '1').lower() in ('1', 'true', 'yes', 'on')
+DEFAULT_DEV_SECRET_KEY = 'django-insecure-t@2d-qpik2tw3kyee#i!nw@ak-gn55^4$j@&(gsz%&!^*1wfaw'
+SECRET_KEY = os.environ.get('SECRET_KEY', DEFAULT_DEV_SECRET_KEY)
+if not DEBUG and SECRET_KEY == DEFAULT_DEV_SECRET_KEY:
+    raise ImproperlyConfigured('SECRET_KEY environment variable must be set when DEBUG is disabled.')
 
 ALLOWED_HOSTS = [
     host.strip()
@@ -116,6 +116,9 @@ WSGI_APPLICATION = 'cardiologydesk.wsgi.application'
 
 DATABASE_URL = os.environ.get('DATABASE_URL')
 DATABASE_SSL_REQUIRE = os.environ.get('DATABASE_SSL_REQUIRE', '1').lower() in ('1', 'true', 'yes', 'on')
+if DATABASE_URL and not DEBUG and not DATABASE_SSL_REQUIRE:
+    raise ImproperlyConfigured('DATABASE_SSL_REQUIRE must remain enabled when DEBUG is disabled.')
+
 if DATABASE_URL:
     DATABASES = {
         'default': dj_database_url.parse(
@@ -186,7 +189,14 @@ STATICFILES_DIRS = [
 
 # Directory where `collectstatic` will collect static files for production.
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage',
+    },
+}
 
 # Development-friendly email backend: prints emails to console
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
