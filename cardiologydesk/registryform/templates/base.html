@@ -2,8 +2,6 @@
 {% load static %}
 {% load i18n %}
 
-<script src="{% static 'js/patient-search.js' %}"></script>
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -14,6 +12,7 @@
     <script src="{% static 'vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
     {% block extra_head %}{% endblock %}
     <link href="{% static 'css/site.css' %}" rel="stylesheet">
+    <script src="{% static 'js/patient-search.js' %}" defer></script>
 </head>
 
 <body>

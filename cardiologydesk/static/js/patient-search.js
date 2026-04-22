@@ -1,5 +1,6 @@
 (function() {
   var search = document.getElementById('patient-search');
+  if (!search) { return; }
   var hidden = document.getElementById(search.dataset.hiddenId);
   var opts = document.querySelectorAll('#patient-list option');
   if (hidden.value) {
