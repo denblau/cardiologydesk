@@ -1,27 +1,19 @@
-(Docker) Quick start
--------------------
+Local quick start
+-----------------
 
-Build image and start container (development, binds project directory and sqlite file):
-
-```bash
-docker-compose up --build
-```
-
-This will:
-- Build the image from `Dockerfile`.
-- Bind-mount the project into the container so code changes are visible immediately.
-- Persist the SQLite database into `./db.sqlite3` on the host.
-
-To run without docker-compose (build image and run container):
+Run the app locally from the project root:
 
 ```bash
-docker build -t cardiologydesk:local .
-docker run -p 8000:8000 -v $(pwd)/db.sqlite3:/app/db.sqlite3 cardiologydesk:local
+cd cardiologydesk
+python manage.py migrate
+python manage.py runserver
 ```
 
-Notes:
-- The entrypoint script runs `manage.py migrate` on container start.
-- For production, consider adding `gunicorn` to `requirements.txt` and setting `DEBUG=0` in the environment.
+The development server is available at:
+
+```text
+http://127.0.0.1:8000
+```
 
 Railway deployment
 ------------------

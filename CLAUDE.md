@@ -104,5 +104,4 @@ Always run tests after changing models, views, or forms when the environment all
 
 - `FIELD_ENCRYPTION_KEY` must come from the environment.
 - `SECRET_KEY` must not be hardcoded for production.
-- The project supports Docker via `docker-compose.yml` and `entrypoint.sh`.
 - Development uses SQLite, but production hardening should preserve the current security model.
