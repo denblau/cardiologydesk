@@ -2,6 +2,8 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 from .models import Patient, Visit, Admission, Bed
 
+DATETIME_LOCAL_FORMAT = '%Y-%m-%dT%H:%M'
+
 
 class PatientChoiceField(forms.ModelChoiceField):
 
@@ -54,7 +56,10 @@ class VisitForm(forms.ModelForm):
             'room': _('Room'),
         }
         widgets = {
-            'visitdatetime': forms.DateTimeInput(attrs={'class': 'form-control', 'type': 'datetime-local'}),
+            'visitdatetime': forms.DateTimeInput(
+                format=DATETIME_LOCAL_FORMAT,
+                attrs={'class': 'form-control', 'type': 'datetime-local'},
+            ),
             'duration': forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'step': 1, 'placeholder': 'e.g. 30'}),
             'details': forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),
             'doctor': forms.Select(attrs={'class': 'form-control'}),
@@ -90,8 +95,14 @@ class AdmissionForm(forms.ModelForm):
         widgets = {
             'doctor': forms.Select(attrs={'class': 'form-control'}),
             'bed': forms.Select(attrs={'class': 'form-control'}),
-            'admission_date': forms.DateTimeInput(attrs={'class': 'form-control', 'type': 'datetime-local'}),
-            'discharge_date': forms.DateTimeInput(attrs={'class': 'form-control', 'type': 'datetime-local'}),
+            'admission_date': forms.DateTimeInput(
+                format=DATETIME_LOCAL_FORMAT,
+                attrs={'class': 'form-control', 'type': 'datetime-local'},
+            ),
+            'discharge_date': forms.DateTimeInput(
+                format=DATETIME_LOCAL_FORMAT,
+                attrs={'class': 'form-control', 'type': 'datetime-local'},
+            ),
             'reason': forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),
             'notes': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': _('Additional notes (optional)')}),
         }
