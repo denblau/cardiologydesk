@@ -38,7 +38,6 @@ Configure these Railway environment variables:
 - `FIELD_ENCRYPTION_KEY` (required in production)
 - `DEBUG` (set to `0` in production)
 - `DATABASE_URL` (provided by Railway Postgres)
-- `DATABASE_SSL_REQUIRE` (optional, defaults to `1`)
 - `ALLOWED_HOSTS` (optional comma-separated hosts)
 - `CSRF_TRUSTED_ORIGINS` (optional comma-separated origins)
 

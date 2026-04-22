@@ -117,18 +117,15 @@ WSGI_APPLICATION = 'cardiologydesk.wsgi.application'
 # https://docs.djangoproject.com/en/4.0/ref/settings/#databases
 
 DATABASE_URL = os.environ.get('DATABASE_URL')
-DATABASE_SSL_REQUIRE = os.environ.get('DATABASE_SSL_REQUIRE', '1').lower() in ('1', 'true', 'yes', 'on')
 if not DEBUG and not DATABASE_URL:
     raise ImproperlyConfigured('DATABASE_URL must be set when DEBUG is disabled.')
-if DATABASE_URL and not DEBUG and not DATABASE_SSL_REQUIRE:
-    raise ImproperlyConfigured('DATABASE_SSL_REQUIRE must remain enabled when DEBUG is disabled.')
 
 if DATABASE_URL:
     DATABASES = {
         'default': dj_database_url.parse(
             DATABASE_URL,
             conn_max_age=600,
-            ssl_require=DATABASE_SSL_REQUIRE,
+            ssl_require=not DEBUG,
         )
     }
 else:
