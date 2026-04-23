@@ -295,6 +295,26 @@ class SaveRedirectAndMessageTest(TestCase):
         self.assertRedirects(response, '/visits/')
         self.assertContains(response, 'Visit saved successfully.')
 
+    def test_visit_edit_form_prefills_visit_datetime(self):
+        patient = Patient.objects.create(
+            firstname='Luca',
+            lastname='Stone',
+            medicalhistory='N/A',
+            dateofbirth='1991-04-04',
+        )
+        doctor = Doctor.objects.create(firstname='Emma', lastname='Hill')
+        visit = Visit.objects.create(
+            patientnumber=patient,
+            visitdatetime='2026-03-20T09:00Z',
+            duration=20,
+            details='Initial note',
+            doctor=doctor,
+        )
+
+        response = self.client.get(f'/visit/edit/{visit.pk}/')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'value="2026-03-20T09:00"')
+
     def test_patient_delete_redirects_to_list_with_success_message(self):
         patient = Patient.objects.create(
             firstname='Delete',
@@ -526,6 +546,20 @@ class AdmissionViewTest(TestCase):
         )
         self.assertRedirects(response, '/admissions/')
         self.assertContains(response, 'Admission saved successfully.')
+
+    def test_admission_edit_form_prefills_datetime_fields(self):
+        admission = Admission.objects.create(
+            patient=self.patient,
+            doctor=self.doctor,
+            bed=self.bed,
+            admission_date='2026-04-05T10:00Z',
+            discharge_date='2026-04-06T12:30Z',
+            reason='Initial',
+        )
+        response = self.client.get(f'/admission/edit/{admission.pk}/')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'value="2026-04-05T10:00"')
+        self.assertContains(response, 'value="2026-04-06T12:30"')
 
     def test_admission_delete_redirects_with_message(self):
         admission = Admission.objects.create(
