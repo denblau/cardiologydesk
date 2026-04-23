@@ -24,6 +24,26 @@
                 aria-label="{% trans 'Toggle navigation' %}">
                 <span class="navbar-toggler-icon"></span>
             </button>
+            <div class="dropdown ms-auto me-2">
+                <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    {{ LANGUAGE_CODE|upper }}
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    {% get_available_languages as languages %}
+                    {% for lang_code, lang_name in languages %}
+                    <li>
+                        <form method="post" action="{% url 'set_language' %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="language" value="{{ lang_code }}">
+                            <input type="hidden" name="next" value="{{ request.path }}">
+                            <button type="submit" class="dropdown-item{% if lang_code == LANGUAGE_CODE %} active{% endif %}">
+                                {{ lang_name }}
+                            </button>
+                        </form>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
             <div class="collapse navbar-collapse" id="navbarSupportedContent">
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                     {% if user.is_authenticated %}
@@ -48,26 +68,6 @@
                     {% endif %}
                 </ul>
                 <div class="d-flex align-items-center gap-2">
-                    <div class="dropdown">
-                        <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                            {{ LANGUAGE_CODE|upper }}
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-end">
-                            {% get_available_languages as languages %}
-                            {% for lang_code, lang_name in languages %}
-                            <li>
-                                <form method="post" action="{% url 'set_language' %}">
-                                    {% csrf_token %}
-                                    <input type="hidden" name="language" value="{{ lang_code }}">
-                                    <input type="hidden" name="next" value="{{ request.path }}">
-                                    <button type="submit" class="dropdown-item{% if lang_code == LANGUAGE_CODE %} active{% endif %}">
-                                        {{ lang_name }}
-                                    </button>
-                                </form>
-                            </li>
-                            {% endfor %}
-                        </ul>
-                    </div>
                     {% if user.is_authenticated %}
                         <span class="navbar-text">{% trans "Signed in as" %} <strong>{{ user.get_username }}</strong></span>
                         <form class="mb-0" method="post" action="{% url 'accounts:logout' %}">
