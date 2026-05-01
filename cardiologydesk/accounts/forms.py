@@ -3,6 +3,8 @@ from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm, PasswordResetForm, SetPasswordForm
 from django.utils.translation import gettext_lazy as _
 
+from .models import RegistrationToken
+
 User = get_user_model()
 
 class CustomLoginForm(AuthenticationForm):
@@ -47,9 +49,19 @@ class CustomLoginForm(AuthenticationForm):
         return self.cleaned_data
 
 class CustomRegisterForm(UserCreationForm):
+    token = forms.UUIDField(
+        label=_('Registration token'),
+        help_text=_('Enter the registration token provided by an administrator.'),
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'placeholder': _('Registration token'),
+            'id': 'id_token',
+        }),
+    )
+
     class Meta:
         model = User
-        fields = ('username', 'email', 'password1', 'password2')
+        fields = ('username', 'email', 'password1', 'password2', 'token')
     
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -78,6 +90,34 @@ class CustomRegisterForm(UserCreationForm):
                 'placeholder': _('Confirm password'),
                 'id': 'id_password2',
             })
+
+    def clean(self):
+        cleaned_data = super().clean()
+        token_value = cleaned_data.get('token')
+        email = cleaned_data.get('email')
+
+        if token_value and email:
+            try:
+                reg_token = RegistrationToken.objects.get(token=token_value)
+            except RegistrationToken.DoesNotExist:
+                raise forms.ValidationError(
+                    _('Invalid registration token.'),
+                    code='invalid_token',
+                )
+            if reg_token.is_used:
+                raise forms.ValidationError(
+                    _('This registration token has already been used.'),
+                    code='token_used',
+                )
+            if reg_token.email.lower() != email.lower():
+                raise forms.ValidationError(
+                    _('The email address does not match the registration token.'),
+                    code='email_mismatch',
+                )
+            # Attach so the view can mark it used
+            self.registration_token = reg_token
+
+        return cleaned_data
 
 
 class CustomPasswordResetForm(PasswordResetForm):

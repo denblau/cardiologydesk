@@ -31,5 +31,11 @@ class CustomRegisterView(CreateView):
     
     def form_valid(self, form):
         response = super().form_valid(form)
+        # Mark the registration token as used
+        reg_token = getattr(form, 'registration_token', None)
+        if reg_token is not None:
+            reg_token.is_used = True
+            reg_token.save(update_fields=['is_used'])
         messages.success(self.request, _('Registration successful! Please log in with your credentials.'))
         return response
+

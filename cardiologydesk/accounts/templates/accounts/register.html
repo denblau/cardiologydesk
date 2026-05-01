@@ -47,6 +47,14 @@
           {% endif %}
         </div>
 
+        <div class="form-floating mb-3">
+          {{ form.token }}
+          <label for="id_token">{% trans "Registration token" %}</label>
+          {% if form.token.errors %}
+          <div class="invalid-feedback d-block">{{ form.token.errors }}</div>
+          {% endif %}
+        </div>
+
         <div class="d-grid gap-2">
           <button class="w-100 btn btn-lg btn-primary" type="submit">{% trans "Register" %}</button>
           <a href="{% url 'accounts:login' %}" class="btn btn-lg btn-outline-secondary">{% trans "Back to login" %}</a>
