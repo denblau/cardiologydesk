@@ -1,9 +1,86 @@
 {% extends 'base.html' %}
 {% load i18n %}
 
-{% block title %} CardiologyDesk {% endblock %}
+{% block title %}CardiologyDesk{% endblock %}
+
+{% block hero %}
+<div id="homeCarousel" class="carousel slide" data-bs-ride="carousel">
+  <div class="carousel-indicators">
+    <button type="button" data-bs-target="#homeCarousel" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Slide 1"></button>
+    <button type="button" data-bs-target="#homeCarousel" data-bs-slide-to="1" aria-label="Slide 2"></button>
+    <button type="button" data-bs-target="#homeCarousel" data-bs-slide-to="2" aria-label="Slide 3"></button>
+  </div>
+  <div class="carousel-inner">
+    <div class="carousel-item active">
+      <img src="https://picsum.photos/id/287/1200/500" class="d-block w-100" alt="">
+      <div class="carousel-caption d-none d-md-block">
+        <h2>{% trans "Advanced Cardiac Care" %}</h2>
+        <p>{% trans "Delivering world-class cardiovascular diagnostics and treatment." %}</p>
+      </div>
+    </div>
+    <div class="carousel-item">
+      <img src="https://picsum.photos/id/659/1200/500" class="d-block w-100" alt="">
+      <div class="carousel-caption d-none d-md-block">
+        <h2>{% trans "Patient-Centred Approach" %}</h2>
+        <p>{% trans "Your heart health is our top priority — from first consultation to recovery." %}</p>
+      </div>
+    </div>
+    <div class="carousel-item">
+      <img src="https://picsum.photos/id/180/1200/500" class="d-block w-100" alt="">
+      <div class="carousel-caption d-none d-md-block">
+        <h2>{% trans "State-of-the-Art Diagnostics" %}</h2>
+        <p>{% trans "Cutting-edge imaging and monitoring for accurate cardiac assessment." %}</p>
+      </div>
+    </div>
+  </div>
+  <button class="carousel-control-prev" type="button" data-bs-target="#homeCarousel" data-bs-slide="prev">
+    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+    <span class="visually-hidden">{% trans "Previous" %}</span>
+  </button>
+  <button class="carousel-control-next" type="button" data-bs-target="#homeCarousel" data-bs-slide="next">
+    <span class="carousel-control-next-icon" aria-hidden="true"></span>
+    <span class="visually-hidden">{% trans "Next" %}</span>
+  </button>
+</div>
+{% endblock %}
 
 {% block content %}
-{% trans "Home Page" %}
+<div class="row row-cols-1 row-cols-md-3 g-4 my-3">
+  <div class="col">
+    <div class="card h-100 text-center">
+      <div class="card-body">
+        <span class="fs-1">❤️</span>
+        <h5 class="card-title mt-2">{% trans "Cardiac Diagnostics" %}</h5>
+        <p class="card-text">{% trans "Comprehensive ECG, echocardiography, and stress testing to assess heart function and detect conditions early." %}</p>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card h-100 text-center">
+      <div class="card-body">
+        <span class="fs-1">🏥</span>
+        <h5 class="card-title mt-2">{% trans "Inpatient Admissions" %}</h5>
+        <p class="card-text">{% trans "Seamless management of cardiac admissions with real-time bed availability and specialist coordination." %}</p>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card h-100 text-center">
+      <div class="card-body">
+        <span class="fs-1">📋</span>
+        <h5 class="card-title mt-2">{% trans "Patient Registry" %}</h5>
+        <p class="card-text">{% trans "Secure, encrypted records for every patient — accessible only to authorised clinical staff." %}</p>
+      </div>
+    </div>
+  </div>
+</div>
 
+{% if not user.is_authenticated %}
+<div class="p-5 mb-4 bg-body-tertiary rounded-3 text-center">
+  <h2>{% trans "Ready to streamline your cardiology practice?" %}</h2>
+  <p class="lead">{% trans "Sign in or create an account to access the full patient registry." %}</p>
+  <a class="btn btn-primary btn-lg me-2" href="{% url 'accounts:login' %}">{% trans "Login" %}</a>
+  <a class="btn btn-outline-primary btn-lg" href="{% url 'accounts:register' %}">{% trans "Register" %}</a>
+</div>
+{% endif %}
 {% endblock %}
