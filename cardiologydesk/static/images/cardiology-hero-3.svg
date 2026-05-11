@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" width="1200" height="500">
+  <defs>
+    <linearGradient id="bg3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#050e1a;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#0f2236;stop-opacity:1" />
+    </linearGradient>
+    <radialGradient id="scan-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#0dcaf0;stop-opacity:0.15" />
+      <stop offset="100%" style="stop-color:#0dcaf0;stop-opacity:0" />
+    </radialGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="500" fill="url(#bg3)" />
+
+  <!-- Subtle grid -->
+  <g stroke="#0d3a5a" stroke-width="0.5" opacity="0.3">
+    <line x1="0" y1="50" x2="1200" y2="50" />
+    <line x1="0" y1="150" x2="1200" y2="150" />
+    <line x1="0" y1="250" x2="1200" y2="250" />
+    <line x1="0" y1="350" x2="1200" y2="350" />
+    <line x1="0" y1="450" x2="1200" y2="450" />
+    <line x1="100" y1="0" x2="100" y2="500" />
+    <line x1="300" y1="0" x2="300" y2="500" />
+    <line x1="500" y1="0" x2="500" y2="500" />
+    <line x1="700" y1="0" x2="700" y2="500" />
+    <line x1="900" y1="0" x2="900" y2="500" />
+    <line x1="1100" y1="0" x2="1100" y2="500" />
+  </g>
+
+  <!-- Large ultrasound / echocardiography display (centre-left) -->
+  <rect x="80" y="60" width="480" height="360" rx="16" fill="#071520" stroke="#0d6efd" stroke-width="2.5" opacity="0.95" />
+  <!-- Screen glow -->
+  <rect x="84" y="64" width="472" height="352" rx="14" fill="url(#scan-glow)" />
+
+  <!-- Ultrasound scan arc -->
+  <path d="M320,120 L120,380 L520,380 Z" fill="#0d1e2e" opacity="0.8" />
+  <!-- Sector scan lines -->
+  <g stroke="#0dcaf0" stroke-width="0.8" opacity="0.18">
+    <line x1="320" y1="120" x2="130" y2="380" />
+    <line x1="320" y1="120" x2="165" y2="380" />
+    <line x1="320" y1="120" x2="200" y2="380" />
+    <line x1="320" y1="120" x2="240" y2="380" />
+    <line x1="320" y1="120" x2="280" y2="380" />
+    <line x1="320" y1="120" x2="320" y2="380" />
+    <line x1="320" y1="120" x2="360" y2="380" />
+    <line x1="320" y1="120" x2="400" y2="380" />
+    <line x1="320" y1="120" x2="440" y2="380" />
+    <line x1="320" y1="120" x2="475" y2="380" />
+    <line x1="320" y1="120" x2="510" y2="380" />
+  </g>
+  <!-- Depth arcs -->
+  <g fill="none" stroke="#0dcaf0" stroke-width="0.7" opacity="0.2">
+    <path d="M160,380 Q320,200 480,380" />
+    <path d="M140,380 Q320,160 500,380" />
+    <path d="M175,380 Q320,230 465,380" />
+    <path d="M195,380 Q320,260 445,380" />
+    <path d="M215,380 Q320,295 425,380" />
+    <path d="M240,380 Q320,330 400,380" />
+  </g>
+
+  <!-- Heart chambers outline (echocardiography view) -->
+  <g transform="translate(320, 270)" opacity="0.85">
+    <!-- Left ventricle -->
+    <ellipse cx="0" cy="0" rx="70" ry="90" fill="none" stroke="#0dcaf0" stroke-width="2.5" />
+    <!-- Right ventricle -->
+    <path d="M-70,0 Q-90,-50 -50,-90 Q-20,-70 0,-90" fill="none" stroke="#0dcaf0" stroke-width="2" />
+    <!-- Left atrium -->
+    <ellipse cx="40" cy="-95" rx="35" ry="25" fill="none" stroke="#0dcaf0" stroke-width="1.8" />
+    <!-- Right atrium -->
+    <ellipse cx="-55" cy="-85" rx="28" ry="20" fill="none" stroke="#0dcaf0" stroke-width="1.8" />
+    <!-- Mitral valve line -->
+    <line x1="-30" y1="-65" x2="30" y2="-65" stroke="#0dcaf0" stroke-width="1.5" opacity="0.7" />
+    <!-- Aorta -->
+    <path d="M20,-105 Q30,-130 50,-140 Q80,-150 90,-120" fill="none" stroke="#0dcaf0" stroke-width="2" />
+  </g>
+
+  <!-- Monitor label -->
+  <text x="320" y="435" font-family="monospace" font-size="11" fill="#0dcaf0" text-anchor="middle" opacity="0.7">ECHOCARDIOGRAPHY — PARASTERNAL LONG AXIS</text>
+
+  <!-- Measurements overlay -->
+  <text x="105" y="90" font-family="monospace" font-size="10" fill="#00ff88" opacity="0.6">HR: 72 bpm</text>
+  <text x="105" y="106" font-family="monospace" font-size="10" fill="#00ff88" opacity="0.6">EF: 65%</text>
+  <text x="105" y="122" font-family="monospace" font-size="10" fill="#00ff88" opacity="0.6">LVEDD: 48mm</text>
+
+  <!-- Right panel: ECG strip -->
+  <rect x="620" y="60" width="500" height="140" rx="10" fill="#050e1a" stroke="#0d6efd" stroke-width="1.5" opacity="0.9" />
+  <text x="640" y="85" font-family="monospace" font-size="11" fill="#0dcaf0" opacity="0.7">12-LEAD ECG</text>
+  <!-- ECG trace -->
+  <polyline
+    points="630,115 660,115 675,115 683,100 690,120 700,85 710,145 720,115 745,115 760,115 768,100 775,120 785,85 795,145 805,115 830,115 845,115 853,100 860,120 870,85 880,145 890,115 915,115 930,115 938,100 945,120 955,85 965,145 975,115 1000,115 1015,115 1023,100 1030,120 1040,85 1050,145 1060,115 1080,115 1110,115"
+    fill="none" stroke="#00ff88" stroke-width="2" opacity="0.9" />
+  <!-- Second lead -->
+  <polyline
+    points="630,170 660,170 675,170 683,158 690,178 700,148 710,190 720,170 745,170 760,170 768,158 775,178 785,148 795,190 805,170 830,170 845,170 853,158 860,178 870,148 880,190 890,170 915,170 930,170 938,158 945,178 955,148 965,190 975,170 1000,170 1015,170 1023,158 1030,178 1040,148 1050,190 1060,170 1080,170 1110,170"
+    fill="none" stroke="#0dcaf0" stroke-width="1.5" opacity="0.7" />
+
+  <!-- Right panel: Cardiac CT slices -->
+  <rect x="620" y="220" width="235" height="180" rx="10" fill="#050e1a" stroke="#0d6efd" stroke-width="1.5" opacity="0.9" />
+  <text x="737" y="244" font-family="monospace" font-size="11" fill="#0dcaf0" text-anchor="middle" opacity="0.7">CARDIAC CT</text>
+  <!-- CT image representation -->
+  <circle cx="737" cy="330" r="75" fill="#0a1e30" stroke="#1a4a7a" stroke-width="1" />
+  <circle cx="737" cy="330" r="55" fill="#0d2a40" />
+  <ellipse cx="720" cy="320" rx="28" ry="35" fill="#1a4060" opacity="0.8" />
+  <ellipse cx="755" cy="320" rx="22" ry="30" fill="#1a3a58" opacity="0.8" />
+  <ellipse cx="737" cy="340" rx="18" ry="22" fill="#0f2a45" opacity="0.9" />
+  <circle cx="737" cy="330" r="12" fill="#0d6efd" opacity="0.3" />
+  <!-- CT measurement lines -->
+  <line x1="662" y1="330" x2="810" y2="330" stroke="#0dcaf0" stroke-width="0.8" opacity="0.3" stroke-dasharray="4,4" />
+  <line x1="737" y1="255" x2="737" y2="395" stroke="#0dcaf0" stroke-width="0.8" opacity="0.3" stroke-dasharray="4,4" />
+
+  <!-- Right panel: Vital signs -->
+  <rect x="870" y="220" width="250" height="180" rx="10" fill="#050e1a" stroke="#0d6efd" stroke-width="1.5" opacity="0.9" />
+  <text x="995" y="244" font-family="monospace" font-size="11" fill="#0dcaf0" text-anchor="middle" opacity="0.7">VITAL SIGNS</text>
+  <text x="885" y="275" font-family="monospace" font-size="13" fill="#00ff88" opacity="0.9">HR</text>
+  <text x="940" y="275" font-family="monospace" font-size="22" font-weight="bold" fill="#00ff88" opacity="0.95">72</text>
+  <text x="985" y="275" font-family="monospace" font-size="11" fill="#00ff88" opacity="0.7">bpm</text>
+  <text x="885" y="308" font-family="monospace" font-size="13" fill="#ffc107" opacity="0.9">BP</text>
+  <text x="916" y="308" font-family="monospace" font-size="22" font-weight="bold" fill="#ffc107" opacity="0.95">120/80</text>
+  <text x="1030" y="308" font-family="monospace" font-size="11" fill="#ffc107" opacity="0.7">mmHg</text>
+  <text x="885" y="341" font-family="monospace" font-size="13" fill="#0dcaf0" opacity="0.9">SpO₂</text>
+  <text x="942" y="341" font-family="monospace" font-size="22" font-weight="bold" fill="#0dcaf0" opacity="0.95">98</text>
+  <text x="980" y="341" font-family="monospace" font-size="11" fill="#0dcaf0" opacity="0.7">%</text>
+  <text x="885" y="374" font-family="monospace" font-size="13" fill="#fd7e14" opacity="0.9">TEMP</text>
+  <text x="950" y="374" font-family="monospace" font-size="22" font-weight="bold" fill="#fd7e14" opacity="0.95">37.1</text>
+  <text x="998" y="374" font-family="monospace" font-size="11" fill="#fd7e14" opacity="0.7">°C</text>
+
+  <!-- Equipment labels at bottom -->
+  <text x="600" y="480" font-family="Arial, sans-serif" font-size="12" fill="#2a5a8a" opacity="0.5">CARDIOLOGY DIAGNOSTIC SUITE</text>
+
+  <!-- Vignette -->
+  <radialGradient id="vignette3" cx="50%" cy="50%" r="70%">
+    <stop offset="55%" style="stop-color:#000000;stop-opacity:0" />
+    <stop offset="100%" style="stop-color:#000000;stop-opacity:0.65" />
+  </radialGradient>
+  <rect width="1200" height="500" fill="url(#vignette3)" />
+</svg>

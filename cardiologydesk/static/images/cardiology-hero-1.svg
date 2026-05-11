@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" width="1200" height="500">
+  <defs>
+    <linearGradient id="bg1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#0d1b2a;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#1a3a5c;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="glow" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#0d6efd;stop-opacity:0" />
+      <stop offset="50%" style="stop-color:#0d6efd;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#0dcaf0;stop-opacity:0" />
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="500" fill="url(#bg1)" />
+
+  <!-- Grid lines -->
+  <g stroke="#1a4a7a" stroke-width="0.5" opacity="0.4">
+    <line x1="0" y1="100" x2="1200" y2="100" />
+    <line x1="0" y1="200" x2="1200" y2="200" />
+    <line x1="0" y1="300" x2="1200" y2="300" />
+    <line x1="0" y1="400" x2="1200" y2="400" />
+    <line x1="200" y1="0" x2="200" y2="500" />
+    <line x1="400" y1="0" x2="400" y2="500" />
+    <line x1="600" y1="0" x2="600" y2="500" />
+    <line x1="800" y1="0" x2="800" y2="500" />
+    <line x1="1000" y1="0" x2="1000" y2="500" />
+  </g>
+
+  <!-- ECG / Heart monitor trace -->
+  <polyline
+    points="0,250 80,250 110,250 130,200 150,280 170,150 190,350 210,250 260,250 290,250 310,200 330,280 350,150 370,350 390,250 440,250 470,250 490,200 510,280 530,150 550,350 570,250 620,250 650,250 670,200 690,280 710,150 730,350 750,250 800,250 830,250 850,200 870,280 890,150 910,350 930,250 980,250 1010,250 1030,200 1050,280 1070,150 1090,350 1110,250 1200,250"
+    fill="none" stroke="#0d6efd" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.9" />
+
+  <!-- Glow effect on ECG line -->
+  <polyline
+    points="0,250 80,250 110,250 130,200 150,280 170,150 190,350 210,250 260,250 290,250 310,200 330,280 350,150 370,350 390,250 440,250 470,250 490,200 510,280 530,150 550,350 570,250 620,250 650,250 670,200 690,280 710,150 730,350 750,250 800,250 830,250 850,200 870,280 890,150 910,350 930,250 980,250 1010,250 1030,200 1050,280 1070,150 1090,350 1110,250 1200,250"
+    fill="none" stroke="#0dcaf0" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.5" />
+
+  <!-- Heart icon (centre) -->
+  <g transform="translate(560, 110)">
+    <path d="M40,15 C40,6.7 33.3,0 25,0 C20.3,0 16.2,2.1 13.5,5.4 C10.8,2.1 6.7,0 2,0 C-6.3,0 -13,6.7 -13,15 C-13,30 13.5,48 13.5,48 C13.5,48 40,30 40,15 Z"
+      fill="#dc3545" opacity="0.9" />
+  </g>
+
+  <!-- Pulse dot (moving indicator) -->
+  <circle cx="890" cy="150" r="6" fill="#0dcaf0" opacity="0.95" />
+
+  <!-- Monitor frame -->
+  <rect x="460" y="60" width="280" height="200" rx="12" ry="12"
+    fill="none" stroke="#0d6efd" stroke-width="2" opacity="0.6" />
+  <text x="600" y="290" font-family="Arial, sans-serif" font-size="13" fill="#0dcaf0" text-anchor="middle" opacity="0.7">CARDIAC MONITOR</text>
+
+  <!-- BPM readout -->
+  <text x="600" y="390" font-family="Arial, sans-serif" font-size="48" font-weight="bold" fill="#0d6efd" text-anchor="middle" opacity="0.25">72 BPM</text>
+
+  <!-- Subtle vignette overlay -->
+  <radialGradient id="vignette" cx="50%" cy="50%" r="70%">
+    <stop offset="60%" style="stop-color:#000000;stop-opacity:0" />
+    <stop offset="100%" style="stop-color:#000000;stop-opacity:0.55" />
+  </radialGradient>
+  <rect width="1200" height="500" fill="url(#vignette)" />
+</svg>
