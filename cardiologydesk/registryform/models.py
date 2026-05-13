@@ -1,5 +1,6 @@
 from datetime import date
 from decimal import Decimal
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -132,7 +133,7 @@ class Bill(models.Model):
     visit = models.ForeignKey(Visit, on_delete=models.CASCADE, null=True, blank=True, related_name='bills')
     admission = models.ForeignKey(Admission, on_delete=models.CASCADE, null=True, blank=True, related_name='bills')
     consultation_code = models.ForeignKey(ConsultationCode, on_delete=models.PROTECT, related_name='bills')
-    additional_cost = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'))
+    additional_cost = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     created_at = models.DateTimeField(default=timezone.now)
 
     history = HistoricalRecords()
@@ -154,18 +155,20 @@ class Bill(models.Model):
 
     @property
     def total_cost(self):
-        return (self.consultation_code.fixed_cost if self.consultation_code_id else Decimal('0.00')) + self.additional_cost
+        fixed_cost = Decimal(str(self.consultation_code.fixed_cost)) if self.consultation_code_id else Decimal('0.00')
+        additional_cost = Decimal(str(self.additional_cost))
+        return fixed_cost + additional_cost
 
     def clean(self):
         super().clean()
         if bool(self.visit_id) == bool(self.admission_id):
-            raise models.ValidationError(_('Select either a visit or an admission for the bill.'))
+            raise ValidationError(_('Select either a visit or an admission for the bill.'))
 
         if self.visit_id and self.patient_id and self.visit.patientnumber_id != self.patient_id:
-            raise models.ValidationError(_('The selected visit must belong to the selected patient.'))
+            raise ValidationError(_('The selected visit must belong to the selected patient.'))
 
         if self.admission_id and self.patient_id and self.admission.patient_id != self.patient_id:
-            raise models.ValidationError(_('The selected admission must belong to the selected patient.'))
+            raise ValidationError(_('The selected admission must belong to the selected patient.'))
 
 
 class AuditLog(models.Model):

@@ -1,9 +1,10 @@
 from datetime import date, timedelta
 
 from django.test import TestCase
+from django.core.exceptions import ValidationError
 
 from .forms import PatientForm, VisitForm, AdmissionForm
-from .models import Admission, Bed, Doctor, Patient, Room, Visit
+from .models import Admission, Bed, Bill, ConsultationCode, Doctor, Patient, Room, Visit
 
 
 class PatientComputedAgeTest(TestCase):
@@ -597,3 +598,154 @@ class AdmissionViewTest(TestCase):
         response = self.client.get(f'/admission/edit/{admission.pk}/')
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, f'/admission/delete/{admission.pk}/')
+
+
+class BillModelTest(TestCase):
+
+    def test_total_cost_adds_fixed_and_additional_costs(self):
+        patient = Patient.objects.create(firstname='Bill', lastname='Patient', dateofbirth=None)
+        code = ConsultationCode.objects.create(code='CONS-100', description='Consultation', fixed_cost='120.00')
+        visit = Visit.objects.create(
+            patientnumber=patient,
+            visitdatetime='2026-04-07T09:00Z',
+        )
+        bill = Bill.objects.create(
+            patient=patient,
+            visit=visit,
+            consultation_code=code,
+            additional_cost='15.50',
+        )
+
+        self.assertEqual(str(bill.total_cost), '135.50')
+
+    def test_bill_requires_exactly_one_encounter(self):
+        patient = Patient.objects.create(firstname='Bill', lastname='Patient', dateofbirth=None)
+        code = ConsultationCode.objects.create(code='CONS-200', description='Echo', fixed_cost='80.00')
+        visit = Visit.objects.create(
+            patientnumber=patient,
+            visitdatetime='2026-04-07T09:00Z',
+        )
+        admission = Admission.objects.create(
+            patient=patient,
+            admission_date='2026-04-07T10:00Z',
+        )
+        bill = Bill(
+            patient=patient,
+            visit=visit,
+            admission=admission,
+            consultation_code=code,
+        )
+
+        with self.assertRaises(ValidationError):
+            bill.full_clean()
+
+
+class BillingViewTest(TestCase):
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+        self.user = User.objects.create_user(username='billing', password='pass1234')
+        self.patient = Patient.objects.create(firstname='Paula', lastname='Price', dateofbirth=None)
+        self.other_patient = Patient.objects.create(firstname='Oscar', lastname='Other', dateofbirth=None)
+        self.doctor = Doctor.objects.create(firstname='Nina', lastname='Hart')
+        self.visit = Visit.objects.create(
+            patientnumber=self.patient,
+            doctor=self.doctor,
+            visitdatetime='2026-04-07T09:00Z',
+        )
+        self.admission = Admission.objects.create(
+            patient=self.patient,
+            doctor=self.doctor,
+            admission_date='2026-04-07T12:00Z',
+        )
+        self.consultation_code = ConsultationCode.objects.create(
+            code='CONS-300',
+            description='Follow-up',
+            fixed_cost='200.00',
+        )
+        self.client.login(username='billing', password='pass1234')
+
+    def test_bill_list_requires_login(self):
+        self.client.logout()
+        response = self.client.get('/bills/')
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('/accounts/login/', response['Location'])
+
+    def test_consultation_code_create_redirects_with_message(self):
+        response = self.client.post(
+            '/consultation-code/new/',
+            {
+                'code': 'CONS-301',
+                'description': 'Stress test',
+                'fixed_cost': '350.00',
+            },
+            follow=True,
+        )
+
+        self.assertRedirects(response, '/consultation-codes/')
+        self.assertContains(response, 'Consultation code saved successfully.')
+
+    def test_bill_create_for_visit_redirects_with_message(self):
+        response = self.client.post(
+            '/bill/new/',
+            {
+                'patient': self.patient.pk,
+                'visit': self.visit.pk,
+                'consultation_code': self.consultation_code.pk,
+                'additional_cost': '25.00',
+            },
+            follow=True,
+        )
+
+        self.assertRedirects(response, '/bills/')
+        self.assertContains(response, 'Bill saved successfully.')
+        self.assertTrue(Bill.objects.filter(visit=self.visit, patient=self.patient).exists())
+
+    def test_bill_list_filters_by_patient(self):
+        Bill.objects.create(
+            patient=self.patient,
+            visit=self.visit,
+            consultation_code=self.consultation_code,
+            additional_cost='25.00',
+        )
+        other_visit = Visit.objects.create(
+            patientnumber=self.other_patient,
+            visitdatetime='2026-04-08T09:00Z',
+        )
+        Bill.objects.create(
+            patient=self.other_patient,
+            visit=other_visit,
+            consultation_code=self.consultation_code,
+            additional_cost='10.00',
+        )
+
+        response = self.client.get('/bills/', {'patient': self.patient.pk})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Paula Price')
+        self.assertNotContains(response, 'Oscar Other')
+
+    def test_patient_views_link_to_bills_and_show_patient_billing(self):
+        bill = Bill.objects.create(
+            patient=self.patient,
+            admission=self.admission,
+            consultation_code=self.consultation_code,
+            additional_cost='50.00',
+        )
+
+        patient_list_response = self.client.get('/patients/')
+        self.assertContains(patient_list_response, f'/bills/?patient={self.patient.pk}')
+
+        patient_edit_response = self.client.get(f'/patient/edit/{self.patient.pk}/')
+        self.assertEqual(patient_edit_response.status_code, 200)
+        self.assertContains(patient_edit_response, bill.consultation_code.code)
+        self.assertContains(patient_edit_response, '250.00')
+
+    def test_encounter_forms_link_to_filtered_bill_pages(self):
+        visit_response = self.client.get(f'/visit/edit/{self.visit.pk}/')
+        self.assertContains(visit_response, f'/bills/?visit={self.visit.pk}')
+        self.assertContains(visit_response, f'/bill/new/?visit={self.visit.pk}')
+
+        admission_response = self.client.get(f'/admission/edit/{self.admission.pk}/')
+        self.assertContains(admission_response, f'/bills/?admission={self.admission.pk}')
+        self.assertContains(admission_response, f'/bill/new/?admission={self.admission.pk}')
