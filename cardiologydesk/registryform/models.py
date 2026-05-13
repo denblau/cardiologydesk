@@ -1,4 +1,5 @@
 from datetime import date
+from decimal import Decimal
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -108,6 +109,63 @@ class Admission(models.Model):
 
     def __str__(self):
         return f'Admission {self.pk} - {self.patient.firstname} {self.patient.lastname}'
+
+
+class ConsultationCode(models.Model):
+
+    code = models.CharField(max_length=50, unique=True)
+    description = models.CharField(max_length=255)
+    fixed_cost = models.DecimalField(max_digits=10, decimal_places=2)
+
+    history = HistoricalRecords()
+
+    class Meta:
+        ordering = ['code']
+
+    def __str__(self):
+        return f'{self.code} - {self.description}'
+
+
+class Bill(models.Model):
+
+    patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='bills')
+    visit = models.ForeignKey(Visit, on_delete=models.CASCADE, null=True, blank=True, related_name='bills')
+    admission = models.ForeignKey(Admission, on_delete=models.CASCADE, null=True, blank=True, related_name='bills')
+    consultation_code = models.ForeignKey(ConsultationCode, on_delete=models.PROTECT, related_name='bills')
+    additional_cost = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'))
+    created_at = models.DateTimeField(default=timezone.now)
+
+    history = HistoricalRecords()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    (models.Q(visit__isnull=False) & models.Q(admission__isnull=True))
+                    | (models.Q(visit__isnull=True) & models.Q(admission__isnull=False))
+                ),
+                name='bill_requires_single_encounter',
+            ),
+        ]
+        ordering = ['-created_at', '-pk']
+
+    def __str__(self):
+        return f'Bill {self.pk} for {self.patient.firstname} {self.patient.lastname}'
+
+    @property
+    def total_cost(self):
+        return (self.consultation_code.fixed_cost if self.consultation_code_id else Decimal('0.00')) + self.additional_cost
+
+    def clean(self):
+        super().clean()
+        if bool(self.visit_id) == bool(self.admission_id):
+            raise models.ValidationError(_('Select either a visit or an admission for the bill.'))
+
+        if self.visit_id and self.patient_id and self.visit.patientnumber_id != self.patient_id:
+            raise models.ValidationError(_('The selected visit must belong to the selected patient.'))
+
+        if self.admission_id and self.patient_id and self.admission.patient_id != self.patient_id:
+            raise models.ValidationError(_('The selected admission must belong to the selected patient.'))
 
 
 class AuditLog(models.Model):

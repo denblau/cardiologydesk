@@ -56,11 +56,13 @@
                             {% trans "Registry" %}
                         </a>
                         <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" href="{% url 'patient_list' %}">{% trans "Patients" %}</a></li>
-                            <li><a class="dropdown-item" href="{% url 'visit_list' %}">{% trans "Visits" %}</a></li>
-                            <li><a class="dropdown-item" href="{% url 'admission_list' %}">{% trans "Admissions" %}</a></li>
-                        </ul>
-                    </li>
+                             <li><a class="dropdown-item" href="{% url 'patient_list' %}">{% trans "Patients" %}</a></li>
+                             <li><a class="dropdown-item" href="{% url 'visit_list' %}">{% trans "Visits" %}</a></li>
+                             <li><a class="dropdown-item" href="{% url 'admission_list' %}">{% trans "Admissions" %}</a></li>
+                             <li><a class="dropdown-item" href="{% url 'bill_list' %}">{% trans "Bills" %}</a></li>
+                             <li><a class="dropdown-item" href="{% url 'consultation_code_list' %}">{% trans "Consultation codes" %}</a></li>
+                         </ul>
+                     </li>
                     {% else %}
                     <li class="nav-item">
                         <a class="nav-link active" aria-current="page" href="{% url 'about' %}">{% trans "About" %}</a>

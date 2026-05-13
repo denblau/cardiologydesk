@@ -10,8 +10,52 @@
       <button type="submit" class="btn btn-primary">{% trans "Save" %}</button>
       <a class="btn btn-outline-secondary" href="{% url 'patient_list' %}">{% trans "Cancel" %}</a>
       {% if form.instance.pk %}
+        <a class="btn btn-outline-primary" href="{% url 'bill_list' %}?patient={{ form.instance.pk }}">{% trans "View bills" %}</a>
+        <a class="btn btn-outline-primary" href="{% url 'bill_new' %}?patient={{ form.instance.pk }}">{% trans "New bill" %}</a>
+      {% endif %}
+      {% if form.instance.pk %}
         <a class="btn btn-outline-danger ms-auto" href="{% url 'patient_delete' form.instance.pk %}">{% trans "Delete" %}</a>
       {% endif %}
     </div>
   </form>
+
+  {% if form.instance.pk %}
+    <hr>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2 class="h4 mb-0">{% trans "Billing" %}</h2>
+      <a class="btn btn-sm btn-outline-primary" href="{% url 'bill_new' %}?patient={{ form.instance.pk }}">{% trans "Add bill" %}</a>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-striped table-sm">
+        <thead>
+          <tr>
+            <th>{% trans "Consultation code" %}</th>
+            <th>{% trans "Encounter" %}</th>
+            <th>{% trans "Total" %}</th>
+            <th>{% trans "Actions" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for bill in patient_bills %}
+            <tr>
+              <td>{{ bill.consultation_code.code }}</td>
+              <td>
+                {% if bill.visit %}
+                  {% trans "Visit" %} #{{ bill.visit.pk }}
+                {% elif bill.admission %}
+                  {% trans "Admission" %} #{{ bill.admission.pk }}
+                {% endif %}
+              </td>
+              <td>{{ bill.total_cost }}</td>
+              <td><a class="btn btn-sm btn-outline-secondary" href="{% url 'bill_edit' bill.pk %}">{% trans "Edit" %}</a></td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="4">{% trans "No bills for this patient yet." %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
 {% endblock %}

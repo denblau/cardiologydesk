@@ -1,11 +1,10 @@
-
 from django.views.generic import CreateView, TemplateView, ListView, UpdateView, DeleteView
 from django.contrib import messages
 from django.contrib.messages.views import SuccessMessageMixin
 from django.utils.translation import gettext_lazy as _
-from .models import Patient, Visit, Admission
+from .models import Admission, Bill, ConsultationCode, Patient, Visit
 from django.db.models import Q
-from .forms import PatientForm, VisitForm, AdmissionForm
+from .forms import AdmissionForm, BillForm, ConsultationCodeForm, PatientForm, VisitForm
 from django.contrib.auth.mixins import LoginRequiredMixin
 
 
@@ -86,6 +85,11 @@ class PatientEditView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     success_url = '/patients'
     success_message = _('Patient saved successfully.')
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['patient_bills'] = self.object.bills.select_related('consultation_code', 'visit', 'admission')
+        return context
+
 class VisitEditView(LoginRequiredMixin, PatientDatalistMixin, SuccessMessageMixin, UpdateView):
     model = Visit
     form_class = VisitForm
@@ -158,4 +162,121 @@ class AdmissionDeleteView(LoginRequiredMixin, DeleteView):
 
     def form_valid(self, form):
         messages.success(self.request, _('Admission deleted successfully.'))
+        return super().form_valid(form)
+
+
+class ConsultationCodeListView(LoginRequiredMixin, ListView):
+    model = ConsultationCode
+    template_name = 'registryform/list_consultation_codes.html'
+    context_object_name = 'consultation_codes'
+
+
+class ConsultationCodeCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
+    model = ConsultationCode
+    form_class = ConsultationCodeForm
+    template_name = 'registryform/consultation_code_form.html'
+    success_url = '/consultation-codes'
+    success_message = _('Consultation code saved successfully.')
+
+
+class ConsultationCodeEditView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
+    model = ConsultationCode
+    form_class = ConsultationCodeForm
+    template_name = 'registryform/consultation_code_form.html'
+    success_url = '/consultation-codes'
+    success_message = _('Consultation code saved successfully.')
+
+
+class BillListView(LoginRequiredMixin, ListView):
+    model = Bill
+    template_name = 'registryform/list_bills.html'
+    context_object_name = 'bills'
+
+    def get_queryset(self):
+        qs = super().get_queryset().select_related(
+            'patient', 'visit', 'visit__patientnumber', 'admission', 'admission__patient', 'consultation_code'
+        )
+        q = self.request.GET.get('q', '').strip()
+        patient_id = self.request.GET.get('patient', '').strip()
+        visit_id = self.request.GET.get('visit', '').strip()
+        admission_id = self.request.GET.get('admission', '').strip()
+
+        if q:
+            qs = qs.filter(
+                Q(patient__firstname__icontains=q)
+                | Q(patient__lastname__icontains=q)
+                | Q(consultation_code__code__icontains=q)
+            )
+
+        if patient_id:
+            qs = qs.filter(patient_id=patient_id)
+
+        if visit_id:
+            qs = qs.filter(visit_id=visit_id)
+
+        if admission_id:
+            qs = qs.filter(admission_id=admission_id)
+
+        return qs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        patient_id = self.request.GET.get('patient', '').strip()
+        visit_id = self.request.GET.get('visit', '').strip()
+        admission_id = self.request.GET.get('admission', '').strip()
+        context['search_query'] = self.request.GET.get('q', '')
+        context['selected_patient'] = Patient.objects.filter(pk=patient_id).first() if patient_id else None
+        context['selected_visit'] = Visit.objects.select_related('patientnumber').filter(pk=visit_id).first() if visit_id else None
+        context['selected_admission'] = Admission.objects.select_related('patient').filter(pk=admission_id).first() if admission_id else None
+        return context
+
+
+class BillCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
+    model = Bill
+    form_class = BillForm
+    template_name = 'registryform/bill_form.html'
+    success_url = '/bills'
+    success_message = _('Bill saved successfully.')
+
+    def get_initial(self):
+        initial = super().get_initial()
+        patient_id = self.request.GET.get('patient', '').strip()
+        visit_id = self.request.GET.get('visit', '').strip()
+        admission_id = self.request.GET.get('admission', '').strip()
+
+        if visit_id:
+            visit = Visit.objects.filter(pk=visit_id).first()
+            if visit:
+                initial['visit'] = visit.pk
+                initial['patient'] = visit.patientnumber_id
+
+        if admission_id:
+            admission = Admission.objects.filter(pk=admission_id).first()
+            if admission:
+                initial['admission'] = admission.pk
+                initial['patient'] = admission.patient_id
+
+        if patient_id and 'patient' not in initial:
+            patient = Patient.objects.filter(pk=patient_id).first()
+            if patient:
+                initial['patient'] = patient.pk
+
+        return initial
+
+
+class BillEditView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
+    model = Bill
+    form_class = BillForm
+    template_name = 'registryform/bill_form.html'
+    success_url = '/bills'
+    success_message = _('Bill saved successfully.')
+
+
+class BillDeleteView(LoginRequiredMixin, DeleteView):
+    model = Bill
+    template_name = 'registryform/confirm_delete.html'
+    success_url = '/bills'
+
+    def form_valid(self, form):
+        messages.success(self.request, _('Bill deleted successfully.'))
         return super().form_valid(form)
