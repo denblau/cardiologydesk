@@ -1,8 +1,8 @@
 from django.urls import path
-from .views import (AboutPageView, DeskView, HomePageView, PatientCreateView, VisitCreateView,
-                    VisitListView, PatientListView, PatientEditView, VisitEditView,
-                    PatientDeleteView, VisitDeleteView,
-                    AdmissionCreateView, AdmissionListView, AdmissionEditView, AdmissionDeleteView)
+from .views import (AboutPageView, AdmissionCreateView, AdmissionDeleteView, AdmissionEditView,
+                    AdmissionListView, BillCreateView, BillDeleteView, BillEditView, BillListView,
+                    DeskView, HomePageView, PatientCreateView, PatientDeleteView, PatientEditView,
+                    PatientListView, VisitCreateView, VisitDeleteView, VisitEditView, VisitListView)
 
 
 urlpatterns = [
@@ -15,6 +15,10 @@ urlpatterns = [
     path('patients/', PatientListView.as_view(), name='patient_list'),
     path('visits/', VisitListView.as_view(), name='visit_list'),
     path('admissions/', AdmissionListView.as_view(), name='admission_list'),
+    path('bills/', BillListView.as_view(), name='bill_list'),
+    path('bill/new/', BillCreateView.as_view(), name='bill_new'),
+    path('bill/edit/<int:pk>/', BillEditView.as_view(), name='bill_edit'),
+    path('bill/delete/<int:pk>/', BillDeleteView.as_view(), name='bill_delete'),
     path('patient/edit/<int:pk>/', PatientEditView.as_view(), name='patient_edit'),
     path('visit/edit/<int:pk>/', VisitEditView.as_view(), name='visit_edit'),
     path('admission/edit/<int:pk>/', AdmissionEditView.as_view(), name='admission_edit'),

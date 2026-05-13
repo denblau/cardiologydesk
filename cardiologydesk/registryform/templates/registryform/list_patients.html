@@ -38,6 +38,7 @@
             <td>{% if patient.computed_age is not None %}{{ patient.computed_age }}{% else %}&ndash;{% endif %}</td>
             <td>
               <a class="btn btn-sm btn-outline-secondary" href="{% url 'patient_edit' patient.pk %}">{% trans "Edit" %}</a>
+              <a class="btn btn-sm btn-outline-primary" href="{% url 'bill_list' %}?patient={{ patient.pk }}">{% trans "Bills" %}</a>
             </td>
           </tr>
         {% empty %}

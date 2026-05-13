@@ -1,6 +1,6 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
-from .models import Patient, Visit, Admission, Bed
+from .models import Admission, Bed, Bill, ConsultationCode, Patient, Visit
 
 DATETIME_LOCAL_FORMAT = '%Y-%m-%dT%H:%M'
 
@@ -106,3 +106,45 @@ class AdmissionForm(forms.ModelForm):
             'reason': forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),
             'notes': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': _('Additional notes (optional)')}),
         }
+
+
+class BillForm(forms.ModelForm):
+
+    class Meta:
+        model = Bill
+        fields = ['patient', 'visit', 'admission', 'consultation_code', 'additional_cost']
+        labels = {
+            'patient': _('Patient'),
+            'visit': _('Visit'),
+            'admission': _('Admission'),
+            'consultation_code': _('Consultation code'),
+            'additional_cost': _('Additional cost'),
+        }
+        widgets = {
+            'patient': forms.Select(attrs={'class': 'form-control'}),
+            'visit': forms.Select(attrs={'class': 'form-control'}),
+            'admission': forms.Select(attrs={'class': 'form-control'}),
+            'consultation_code': forms.Select(attrs={'class': 'form-control'}),
+            'additional_cost': forms.NumberInput(attrs={'class': 'form-control', 'min': 0, 'step': '0.01'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['patient'].queryset = Patient.objects.order_by('lastname', 'firstname', 'pk')
+        self.fields['visit'].queryset = Visit.objects.select_related('patientnumber').order_by('-visitdatetime')
+        self.fields['admission'].queryset = Admission.objects.select_related('patient').order_by('-admission_date')
+        self.fields['consultation_code'].queryset = ConsultationCode.objects.order_by('code')
+
+    def clean(self):
+        cleaned_data = super().clean()
+        patient = cleaned_data.get('patient')
+        visit = cleaned_data.get('visit')
+        admission = cleaned_data.get('admission')
+
+        if visit and patient and visit.patientnumber_id != patient.pk:
+            self.add_error('visit', _('The selected visit must belong to the selected patient.'))
+
+        if admission and patient and admission.patient_id != patient.pk:
+            self.add_error('admission', _('The selected admission must belong to the selected patient.'))
+
+        return cleaned_data

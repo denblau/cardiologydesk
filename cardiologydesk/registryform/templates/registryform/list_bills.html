@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block content %}
+  <div class="mb-3 p-3">
+    <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+      <div>
+        <h1 class="h3 mb-0">
+          {% if selected_visit %}
+            {% trans "Bills for Visit" %} #{{ selected_visit.pk }}
+          {% elif selected_admission %}
+            {% trans "Bills for Admission" %} #{{ selected_admission.pk }}
+          {% elif selected_patient %}
+            {% trans "Bills for" %} {{ selected_patient.firstname }} {{ selected_patient.lastname }}
+          {% else %}
+            {% trans "Bills" %}
+          {% endif %}
+        </h1>
+      </div>
+      <div class="d-flex gap-2">
+        <a class="btn btn-outline-primary" href="{% url 'bill_new' %}{% if selected_visit %}?visit={{ selected_visit.pk }}{% elif selected_admission %}?admission={{ selected_admission.pk }}{% elif selected_patient %}?patient={{ selected_patient.pk }}{% endif %}">{% trans "New bill" %}</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="mb-3">
+    <form method="get" class="d-flex gap-2 flex-wrap">
+      <input type="search" name="q" class="form-control" placeholder="{% trans 'Search by patient or code…' %}" value="{{ search_query }}">
+      {% if selected_patient %}<input type="hidden" name="patient" value="{{ selected_patient.pk }}">{% endif %}
+      {% if selected_visit %}<input type="hidden" name="visit" value="{{ selected_visit.pk }}">{% endif %}
+      {% if selected_admission %}<input type="hidden" name="admission" value="{{ selected_admission.pk }}">{% endif %}
+      <button type="submit" class="btn btn-outline-secondary">{% trans "Search" %}</button>
+      {% if search_query or selected_patient or selected_visit or selected_admission %}<a class="btn btn-outline-secondary" href="{% url 'bill_list' %}">{% trans "Clear" %}</a>{% endif %}
+    </form>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-striped table-sm">
+      <thead>
+        <tr>
+          <th>{% trans "Patient" %}</th>
+          <th>{% trans "Consultation code" %}</th>
+          <th>{% trans "Encounter" %}</th>
+          <th>{% trans "Fixed cost" %}</th>
+          <th>{% trans "Additional cost" %}</th>
+          <th>{% trans "Total" %}</th>
+          <th>{% trans "Actions" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for bill in bills %}
+          <tr>
+            <td>{{ bill.patient.firstname }} {{ bill.patient.lastname }}</td>
+            <td>{{ bill.consultation_code.code }}</td>
+            <td>
+              {% if bill.visit %}
+                <a href="{% url 'visit_edit' bill.visit.pk %}">{% trans "Visit" %} #{{ bill.visit.pk }}</a>
+              {% elif bill.admission %}
+                <a href="{% url 'admission_edit' bill.admission.pk %}">{% trans "Admission" %} #{{ bill.admission.pk }}</a>
+              {% endif %}
+            </td>
+            <td>{{ bill.consultation_code.fixed_cost }}</td>
+            <td>{{ bill.additional_cost }}</td>
+            <td>{{ bill.total_cost }}</td>
+            <td><a class="btn btn-sm btn-outline-secondary" href="{% url 'bill_edit' bill.pk %}">{% trans "Edit" %}</a></td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="7">{% trans "No bills found." %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}
