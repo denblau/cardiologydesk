@@ -2,9 +2,9 @@ from django.views.generic import CreateView, TemplateView, ListView, UpdateView,
 from django.contrib import messages
 from django.contrib.messages.views import SuccessMessageMixin
 from django.utils.translation import gettext_lazy as _
-from .models import Admission, Bill, ConsultationCode, Patient, Visit
+from .models import Admission, Bill, Patient, Visit
 from django.db.models import Q
-from .forms import AdmissionForm, BillForm, ConsultationCodeForm, PatientForm, VisitForm
+from .forms import AdmissionForm, BillForm, PatientForm, VisitForm
 from django.contrib.auth.mixins import LoginRequiredMixin
 
 
@@ -163,29 +163,6 @@ class AdmissionDeleteView(LoginRequiredMixin, DeleteView):
     def form_valid(self, form):
         messages.success(self.request, _('Admission deleted successfully.'))
         return super().form_valid(form)
-
-
-class ConsultationCodeListView(LoginRequiredMixin, ListView):
-    model = ConsultationCode
-    template_name = 'registryform/list_consultation_codes.html'
-    context_object_name = 'consultation_codes'
-
-
-class ConsultationCodeCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
-    model = ConsultationCode
-    form_class = ConsultationCodeForm
-    template_name = 'registryform/consultation_code_form.html'
-    success_url = '/consultation-codes'
-    success_message = _('Consultation code saved successfully.')
-
-
-class ConsultationCodeEditView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
-    model = ConsultationCode
-    form_class = ConsultationCodeForm
-    template_name = 'registryform/consultation_code_form.html'
-    success_url = '/consultation-codes'
-    success_message = _('Consultation code saved successfully.')
-
 
 class BillListView(LoginRequiredMixin, ListView):
     model = Bill

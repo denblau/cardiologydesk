@@ -1,7 +1,6 @@
 from django.urls import path
 from .views import (AboutPageView, AdmissionCreateView, AdmissionDeleteView, AdmissionEditView,
                     AdmissionListView, BillCreateView, BillDeleteView, BillEditView, BillListView,
-                    ConsultationCodeCreateView, ConsultationCodeEditView, ConsultationCodeListView,
                     DeskView, HomePageView, PatientCreateView, PatientDeleteView, PatientEditView,
                     PatientListView, VisitCreateView, VisitDeleteView, VisitEditView, VisitListView)
 
@@ -20,9 +19,6 @@ urlpatterns = [
     path('bill/new/', BillCreateView.as_view(), name='bill_new'),
     path('bill/edit/<int:pk>/', BillEditView.as_view(), name='bill_edit'),
     path('bill/delete/<int:pk>/', BillDeleteView.as_view(), name='bill_delete'),
-    path('consultation-codes/', ConsultationCodeListView.as_view(), name='consultation_code_list'),
-    path('consultation-code/new/', ConsultationCodeCreateView.as_view(), name='consultation_code_new'),
-    path('consultation-code/edit/<int:pk>/', ConsultationCodeEditView.as_view(), name='consultation_code_edit'),
     path('patient/edit/<int:pk>/', PatientEditView.as_view(), name='patient_edit'),
     path('visit/edit/<int:pk>/', VisitEditView.as_view(), name='visit_edit'),
     path('admission/edit/<int:pk>/', AdmissionEditView.as_view(), name='admission_edit'),

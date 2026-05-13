@@ -108,23 +108,6 @@ class AdmissionForm(forms.ModelForm):
         }
 
 
-class ConsultationCodeForm(forms.ModelForm):
-
-    class Meta:
-        model = ConsultationCode
-        fields = ['code', 'description', 'fixed_cost']
-        labels = {
-            'code': _('Consultation code'),
-            'description': _('Description'),
-            'fixed_cost': _('Fixed cost'),
-        }
-        widgets = {
-            'code': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('e.g. CONS-100')}),
-            'description': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('Description')}),
-            'fixed_cost': forms.NumberInput(attrs={'class': 'form-control', 'min': 0, 'step': '0.01'}),
-        }
-
-
 class BillForm(forms.ModelForm):
 
     class Meta:
