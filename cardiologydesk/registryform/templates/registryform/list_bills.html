@@ -18,7 +18,6 @@
         </h1>
       </div>
       <div class="d-flex gap-2">
-        <a class="btn btn-outline-secondary" href="{% url 'consultation_code_list' %}">{% trans "Consultation codes" %}</a>
         <a class="btn btn-outline-primary" href="{% url 'bill_new' %}{% if selected_visit %}?visit={{ selected_visit.pk }}{% elif selected_admission %}?admission={{ selected_admission.pk }}{% elif selected_patient %}?patient={{ selected_patient.pk }}{% endif %}">{% trans "New bill" %}</a>
       </div>
     </div>

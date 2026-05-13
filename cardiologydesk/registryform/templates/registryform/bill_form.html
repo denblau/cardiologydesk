@@ -3,7 +3,6 @@
 
 {% block content %}
   <h1>{% if form.instance.pk %}{% trans "Edit Bill" %}{% else %}{% trans "Add New Bill" %}{% endif %}</h1>
-  <p><a href="{% url 'consultation_code_list' %}">{% trans "Manage consultation codes" %}</a></p>
   <form method="post">
     {% csrf_token %}
     {% if form.non_field_errors %}

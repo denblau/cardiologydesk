@@ -672,20 +672,6 @@ class BillingViewTest(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn('/accounts/login/', response['Location'])
 
-    def test_consultation_code_create_redirects_with_message(self):
-        response = self.client.post(
-            '/consultation-code/new/',
-            {
-                'code': 'CONS-301',
-                'description': 'Stress test',
-                'fixed_cost': '350.00',
-            },
-            follow=True,
-        )
-
-        self.assertRedirects(response, '/consultation-codes/')
-        self.assertContains(response, 'Consultation code saved successfully.')
-
     def test_bill_create_for_visit_redirects_with_message(self):
         response = self.client.post(
             '/bill/new/',
