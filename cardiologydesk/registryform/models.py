@@ -155,7 +155,7 @@ class Bill(models.Model):
 
     @property
     def total_cost(self):
-        fixed_cost = Decimal(str(self.consultation_code.fixed_cost)) if self.consultation_code_id else Decimal('0.00')
+        fixed_cost = Decimal(str(self.consultation_code.fixed_cost)) if self.consultation_code else Decimal('0.00')
         additional_cost = Decimal(str(self.additional_cost))
         return fixed_cost + additional_cost
 

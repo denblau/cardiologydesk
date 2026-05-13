@@ -35,8 +35,6 @@
       {% if form.instance.pk %}
         <a class="btn btn-outline-primary" href="{% url 'bill_list' %}?visit={{ form.instance.pk }}">{% trans "Bills" %}</a>
         <a class="btn btn-outline-primary" href="{% url 'bill_new' %}?visit={{ form.instance.pk }}">{% trans "New bill" %}</a>
-      {% endif %}
-      {% if form.instance.pk %}
         <a class="btn btn-outline-danger ms-auto" href="{% url 'visit_delete' form.instance.pk %}">{% trans "Delete" %}</a>
       {% endif %}
     </div>

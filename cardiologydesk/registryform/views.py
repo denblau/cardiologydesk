@@ -193,9 +193,7 @@ class BillListView(LoginRequiredMixin, ListView):
     context_object_name = 'bills'
 
     def get_queryset(self):
-        qs = super().get_queryset().select_related(
-            'patient', 'visit', 'visit__patientnumber', 'admission', 'admission__patient', 'consultation_code'
-        )
+        qs = super().get_queryset().select_related('patient', 'visit', 'admission', 'consultation_code')
         q = self.request.GET.get('q', '').strip()
         patient_id = self.request.GET.get('patient', '').strip()
         visit_id = self.request.GET.get('visit', '').strip()
