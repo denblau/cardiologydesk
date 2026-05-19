@@ -1,3 +1,9 @@
+---
+description: Populate a fresh development database with synthetic (non-PHI) records covering all core domain models — Patient, Doctor, Room, Bed, Visit, Admission, ConsultationCode, and Bill. Also covers superuser creation and fixture dump/load.
+when_to_use: Use when setting up a new development environment, after resetting the database, or when asked to "seed data", "create test data", "add dev fixtures", or "populate the database". Never use real patient data.
+allowed-tools: Bash, Read
+---
+
 # Seed Development Data
 
 Create realistic but entirely synthetic patient and clinical records for local development. Never use real patient data.

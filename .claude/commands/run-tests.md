@@ -1,3 +1,9 @@
+---
+description: Run the Django test suite for the cardiologydesk project using python manage.py test. Ensures FIELD_ENCRYPTION_KEY is set before running. Reports pass/fail and highlights migration warnings.
+when_to_use: Use after any change to models, views, forms, URLs, middleware, or templates. Also use when asked to "run tests", "check tests", "verify nothing broke", or before finalising a task.
+allowed-tools: Bash
+---
+
 # Run Tests
 
 Run the full Django test suite for the project.

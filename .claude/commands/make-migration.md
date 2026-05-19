@@ -1,3 +1,9 @@
+---
+description: Make and apply Django database migrations after any model change in registryform or accounts. Runs makemigrations, reviews the generated file, applies it, and verifies no pending migrations remain.
+when_to_use: Use after modifying models.py (new field, changed field type, new model, deleted model). Also use when "migrate", "makemigrations", "pending migrations", or "unapplied migrations" comes up.
+allowed-tools: Bash, Read
+---
+
 # Make and Apply Migrations
 
 Use this after changing any model in `registryform/models.py` or `accounts/models.py`.

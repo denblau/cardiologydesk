@@ -1,3 +1,10 @@
+---
+description: Add list, create, edit, and delete views for a model that already exists in registryform/models.py. Generates ModelForm, class-based views (LoginRequiredMixin + SuccessMessageMixin), URL patterns following project naming conventions, Bootstrap templates, and tests.
+when_to_use: Use when a model exists but has no user-facing pages, or when asked to "add views for", "add CRUD for", "expose [Model] in the UI", or "create pages for [Model]". If the model does not yet exist, use add-model instead.
+allowed-tools: Bash, Read, Edit, Write
+effort: high
+---
+
 # Add View to Existing Model
 
 Add one or more views (list, create, edit, delete) for a model that already exists in `registryform/models.py`.

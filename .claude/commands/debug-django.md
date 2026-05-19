@@ -1,3 +1,9 @@
+---
+description: Django debugging reference for cardiologydesk — interactive shell setup with model imports, SQL query logging, encrypted field inspection, audit log queries, URL resolution, 500 error reproduction, and dev database reset.
+when_to_use: Use when diagnosing unexpected behaviour, a 500 error, a failing query, an encryption issue, or a routing problem. Also use when asked to "open the shell", "inspect queries", "debug [feature]", or "reset the dev database".
+allowed-tools: Bash, Read
+---
+
 # Debug Django
 
 Common debugging tasks for the cardiologydesk Django project.

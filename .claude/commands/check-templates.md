@@ -1,3 +1,9 @@
+---
+description: Audit Django templates in registryform/templates/ for CSRF token presence, PHI exposure via |safe, missing base.html inheritance, hardcoded URLs, and XSS vectors. Runs grep checks then walks through a manual compliance checklist.
+when_to_use: Use when asked to "check templates", "template audit", "template security", or after adding or modifying any .html file. Also use as part of a HIPAA review when template changes are included.
+allowed-tools: Bash, Read
+---
+
 # Check Templates
 
 Audit Django templates in `registryform/templates/` for security and compliance issues.
