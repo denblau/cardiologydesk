@@ -1,3 +1,10 @@
+---
+description: Add a complete new Django domain model to the registryform app — model class with encrypted PHI fields and HistoricalRecords, migration, admin registration, ModelForm, class-based views with LoginRequiredMixin, URL patterns, templates, and tests.
+when_to_use: Use when asked to "add a model", "create a new entity", or "add [ModelName] to the system". Covers the full vertical slice from model to template. If the model already exists and only views are needed, use add-view instead.
+allowed-tools: Bash, Read, Edit, Write
+effort: high
+---
+
 # Add Domain Model
 
 Add a new Django model to the `registryform` app following all project conventions.

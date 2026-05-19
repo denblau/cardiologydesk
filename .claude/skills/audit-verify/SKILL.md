@@ -1,3 +1,9 @@
+---
+description: Verify that AuditLoggingMiddleware is correctly wired in settings and that every patient, visit, and admission access is being recorded. Checks middleware presence, implementation correctness, and AuditLog admin read-only enforcement.
+when_to_use: Use when asked to "verify audit logging", "check middleware", or after any change to middleware.py, settings.py MIDDLEWARE list, or AuditLog/AuditLogAdmin. Also use if audit log entries seem missing or incorrect.
+allowed-tools: Bash, Read
+---
+
 # Verify Audit Logging
 
 Confirm that the audit logging middleware is wired correctly and that patient/visit/admission access is being recorded.

@@ -1,3 +1,9 @@
+---
+description: HIPAA compliance check for cardiologydesk. Verifies that PHI fields are encrypted, audit logging is active, all PHI views require authentication, and secrets are not hardcoded. Run before committing any change that touches models, views, settings, or middleware.
+when_to_use: Use when asked to "check HIPAA", "compliance review", "security review", or before any PR that modifies Patient, Visit, Admission fields, authentication, or middleware. Also use when a new field might contain patient health information.
+allowed-tools: Bash, Read
+---
+
 # HIPAA Compliance Check
 
 Review the current changes (or the named file/area) for HIPAA compliance against the project's security rules.

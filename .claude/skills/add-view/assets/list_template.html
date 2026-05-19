@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2><!-- ModelName --> List</h2>
+    <a href="{% url '<resource>_new' %}" class="btn btn-primary">Add <!-- ModelName --></a>
+  </div>
+
+  <table class="table table-striped table-hover">
+    <thead class="table-dark">
+      <tr>
+        <th><!-- Column headings --></th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for obj in object_list %}
+      <tr>
+        <td>{{ obj }}</td>
+        <td>
+          <a href="{% url '<resource>_edit' obj.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+          <a href="{% url '<resource>_delete' obj.pk %}" class="btn btn-sm btn-outline-danger">Delete</a>
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="2" class="text-muted">No records found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
