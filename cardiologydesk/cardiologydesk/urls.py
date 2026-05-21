@@ -22,3 +22,5 @@ urlpatterns = [
     path('i18n/', include('django.conf.urls.i18n')),
     path('', include('registryform.urls'))
 ]
+
+admin.site.site_title='CardiologyDesk Admin'
