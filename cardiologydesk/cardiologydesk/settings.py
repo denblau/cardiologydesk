@@ -113,6 +113,7 @@ WSGI_APPLICATION = 'cardiologydesk.wsgi.application'
 
 
 # Database
+# Local development will use SQLite, production should set DATABASE_URL env var to a PostgreSQL URL
 # https://docs.djangoproject.com/en/4.0/ref/settings/#databases
 
 DATABASE_URL = os.environ.get('DATABASE_URL')
