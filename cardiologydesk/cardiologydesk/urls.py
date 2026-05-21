@@ -16,11 +16,12 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 
+admin.site.site_header = "CardiologyDesk Admin"
+admin.site.site_title = "CardiologyDesk Admin Portal"
+
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('accounts/', include('accounts.urls', namespace='accounts')),
     path('i18n/', include('django.conf.urls.i18n')),
     path('', include('registryform.urls'))
 ]
-
-admin.site.site_title='CardiologyDesk Admin'
