@@ -1,6 +1,6 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
-from .models import Admission, Bed, Bill, ConsultationCode, Patient, Visit
+from .models import Admission, Bed, Bill, ConsultationCode, MedicationEntry, MedicationPlan, Patient, Visit
 
 DATETIME_LOCAL_FORMAT = '%Y-%m-%dT%H:%M'
 
@@ -148,3 +148,31 @@ class BillForm(forms.ModelForm):
             self.add_error('admission', _('The selected admission must belong to the selected patient.'))
 
         return cleaned_data
+
+
+class MedicationEntryForm(forms.ModelForm):
+
+    plan = forms.ModelChoiceField(
+        queryset=MedicationPlan.objects.none(),
+        widget=forms.HiddenInput(),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['plan'].queryset = MedicationPlan.objects.all()
+
+    class Meta:
+        model = MedicationEntry
+        fields = ['plan', 'name', 'quantity', 'frequency', 'extra_indications']
+        labels = {
+            'name': _('Medication Name'),
+            'quantity': _('Quantity'),
+            'frequency': _('Frequency'),
+            'extra_indications': _('Extra Indications'),
+        }
+        widgets = {
+            'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('Medication name')}),
+            'quantity': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('e.g. 10 mg')}),
+            'frequency': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('e.g. twice daily')}),
+            'extra_indications': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': _('Additional notes (optional)')}),
+        }

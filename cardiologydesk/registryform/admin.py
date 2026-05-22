@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Admission, AuditLog, Bed, Bill, ConsultationCode, Doctor, Patient, Room, Visit
+from .models import Admission, AuditLog, Bed, Bill, ConsultationCode, Doctor, MedicationEntry, MedicationPlan, Patient, Room, Visit
 from simple_history.admin import SimpleHistoryAdmin
 
 
@@ -66,6 +66,26 @@ class BillAdmin(SimpleHistoryAdmin):
     search_fields = ['patient__firstname', 'patient__lastname', 'consultation_code__code']
     list_filter = ['created_at']
     history_list_display = ['additional_cost', 'created_at']
+
+
+class MedicationEntryInline(admin.TabularInline):
+    model = MedicationEntry
+    extra = 1
+
+
+@admin.register(MedicationPlan)
+class MedicationPlanAdmin(SimpleHistoryAdmin):
+    list_display = ['id', 'patient', 'created_at']
+    search_fields = ['patient__firstname', 'patient__lastname']
+    inlines = [MedicationEntryInline]
+    history_list_display = ['created_at']
+
+
+@admin.register(MedicationEntry)
+class MedicationEntryAdmin(SimpleHistoryAdmin):
+    list_display = ['id', 'plan', 'quantity', 'frequency']
+    search_fields = ['plan__patient__firstname', 'plan__patient__lastname']
+    history_list_display = ['quantity', 'frequency']
 
 
 @admin.register(AuditLog)
