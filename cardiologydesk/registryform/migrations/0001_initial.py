@@ -199,7 +199,7 @@ class Migration(migrations.Migration):
             ],
             options={
                 'verbose_name': 'historical medication entry',
-                'verbose_name_plural': 'historical medication entrys',
+                'verbose_name_plural': 'historical medication entries',
                 'ordering': ('-history_date', '-history_id'),
                 'get_latest_by': ('history_date', 'history_id'),
             },
