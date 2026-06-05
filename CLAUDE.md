@@ -50,15 +50,72 @@ Every domain model (`Patient`, `Doctor`, `Room`, `Bed`, `Visit`, `Admission`, `C
 - Apply `SuccessMessageMixin` to all create/edit views and set `success_message`.
 - `BillCreateView` pre-populates `patient`, `visit`, and `admission` from `?patient=`, `?visit=`, `?admission=` query params — preserve this so billing links from other pages work.
 
-## Testing
+## Django Commands
 
-Run from `cardiologydesk/`:
+All commands run from `cardiologydesk/` (the inner directory containing `manage.py`).
+
+`FIELD_ENCRYPTION_KEY` is only required when `DEBUG=0`. In development (`DEBUG=1`, the default) a hardcoded fallback key in `settings.py` is used automatically — never use that key in production.
+
+### Tests
 
 ```bash
-FIELD_ENCRYPTION_KEY=<key> python manage.py test
+python manage.py test
 ```
 
-The dev default key is in `settings.py` — never use it in production. Always run tests after changing models, views, or forms.
+Run a single app or test class:
+
+```bash
+python manage.py test registryform
+python manage.py test registryform.tests.PatientViewTests
+```
+
+Always run tests after changing models, views, or forms.
+
+### Migrations
+
+After any model change:
+
+```bash
+python manage.py makemigrations
+python manage.py migrate
+```
+
+Check for unapplied migrations without running them:
+
+```bash
+python manage.py migrate --check
+```
+
+### Development Server
+
+```bash
+python manage.py runserver
+```
+
+### Django Shell
+
+Useful for inspecting encrypted field values, testing queries, or verifying model behaviour:
+
+```bash
+python manage.py shell
+```
+
+### Create Superuser
+
+```bash
+python manage.py createsuperuser
+```
+
+### Translations
+
+After adding or changing translatable strings:
+
+```bash
+python manage.py makemessages -l ro   # extract strings into .po file
+python manage.py compilemessages      # compile .po → .mo
+```
+
+Translation files live in `cardiologydesk/locale/ro/`.
 
 ## Working Conventions
 
