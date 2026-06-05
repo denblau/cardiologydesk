@@ -110,28 +110,46 @@ erDiagram
         datetime timestamp
     }
 
+    MedicationPlan {
+        int id PK
+        int patient_id FK "one-to-one"
+        datetime created_at
+    }
+
+    MedicationEntry {
+        int id PK
+        int plan_id FK
+        encrypted name
+        encrypted quantity
+        encrypted frequency
+        encrypted extra_indications
+    }
+
     %% ── relationships ─────────────────────────────────────────────
 
     CustomUser ||--o{ RegistrationToken : "created_by"
 
-    Room      ||--o{ Bed         : "beds"
-    Patient   ||--o{ Visit       : "patientnumber"
-    Doctor    |o--o{ Visit       : "doctor"
-    Room      |o--o{ Visit       : "room"
-    Patient   ||--o{ Admission   : "patient"
-    Doctor    |o--o{ Admission   : "doctor"
-    Bed       |o--o{ Admission   : "bed"
-    Patient   ||--o{ Bill        : "bills"
-    Visit     |o--o{ Bill        : "bills"
-    Admission |o--o{ Bill        : "bills"
-    ConsultationCode ||--o{ Bill : "bills"
-    CustomUser ||--o{ AuditLog   : "user"
+    Room      ||--o{ Bed              : "beds"
+    Patient   ||--o{ Visit            : "patientnumber"
+    Doctor    |o--o{ Visit            : "doctor"
+    Room      |o--o{ Visit            : "room"
+    Patient   ||--o{ Admission        : "patient"
+    Doctor    |o--o{ Admission        : "doctor"
+    Bed       |o--o{ Admission        : "bed"
+    Patient   ||--o{ Bill             : "bills"
+    Visit     |o--o{ Bill             : "bills"
+    Admission |o--o{ Bill             : "bills"
+    ConsultationCode ||--o{ Bill      : "bills"
+    CustomUser ||--o{ AuditLog        : "user"
+    Patient   ||--o| MedicationPlan   : "medication_plan"
+    MedicationPlan ||--o{ MedicationEntry : "entries"
 ```
 
 ## Notes
 
-- Fields marked **`encrypted`** use `django-encrypted-model-fields` and are stored ciphertext-only in the database (`Patient.medicalhistory`, `Patient.dateofbirth`, `Visit.details`, `Admission.reason`, `Admission.notes`).
+- Fields marked **`encrypted`** use `django-encrypted-model-fields` and are stored ciphertext-only in the database (`Patient.medicalhistory`, `Patient.dateofbirth`, `Visit.details`, `Admission.reason`, `Admission.notes`, `MedicationEntry.name`, `MedicationEntry.quantity`, `MedicationEntry.frequency`, `MedicationEntry.extra_indications`).
 - `Bill` has a database-level `CheckConstraint` (`bill_requires_single_encounter`) that enforces exactly one of `visit` or `admission` to be set (the XOR relationship shown above).
 - `Bed.room` is limited to rooms with `room_type = 'ward'` via `limit_choices_to`.
+- `MedicationPlan` is a one-to-one extension of `Patient` — created on demand, at most one per patient.
 - All core domain models carry `HistoricalRecords()` from `django-simple-history` for full change history.
 - `AuditLog` is immutable — no update or delete operations are permitted through any interface.
