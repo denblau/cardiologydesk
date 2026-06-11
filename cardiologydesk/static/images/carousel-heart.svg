@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="560" viewBox="0 0 1440 560">
+  <defs>
+    <radialGradient id="bg" cx="68%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#15335A"/>
+      <stop offset="100%" stop-color="#0B1F3A"/>
+    </radialGradient>
+    <linearGradient id="muscle" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#D8425A"/>
+      <stop offset="55%" stop-color="#B92338"/>
+      <stop offset="100%" stop-color="#8E172A"/>
+    </linearGradient>
+    <linearGradient id="muscleDark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#A91E33"/>
+      <stop offset="100%" stop-color="#7C1326"/>
+    </linearGradient>
+    <linearGradient id="aorta" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E36077"/>
+      <stop offset="100%" stop-color="#C0273D"/>
+    </linearGradient>
+    <linearGradient id="vein" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5B86C2"/>
+      <stop offset="100%" stop-color="#3C5F94"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#C0273D" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#C0273D" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="scrim3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0B1F3A" stop-opacity="0.85"/>
+      <stop offset="50%" stop-color="#0B1F3A" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#0B1F3A" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1440" height="560" fill="url(#bg)"/>
+
+  <!-- EKG line for continuity -->
+  <polyline points="0,470 760,470 800,470 820,440 838,500 854,410 870,520 886,470 980,470 1440,470"
+            fill="none" stroke="#C0273D" stroke-width="2" opacity="0.30"/>
+
+  <!-- concentric rings behind heart -->
+  <g transform="translate(1000,280)">
+    <circle r="260" fill="url(#glow)"/>
+    <circle r="230" fill="none" stroke="#3A5781" stroke-width="1" opacity="0.25"/>
+    <circle r="180" fill="none" stroke="#3A5781" stroke-width="1" opacity="0.30"/>
+  </g>
+
+  <!-- ===== Anatomical heart ===== -->
+  <g transform="translate(1000,290)">
+
+    <!-- Great vessels -->
+    <!-- Aortic arch -->
+    <path d="M-30,-150 C-30,-210 60,-220 60,-150 C60,-120 40,-110 40,-80"
+          fill="none" stroke="url(#aorta)" stroke-width="34" stroke-linecap="round"/>
+    <!-- arch branches -->
+    <path d="M-12,-188 L-12,-225" stroke="url(#aorta)" stroke-width="14" stroke-linecap="round"/>
+    <path d="M14,-198 L18,-232" stroke="url(#aorta)" stroke-width="14" stroke-linecap="round"/>
+    <path d="M38,-190 L48,-220" stroke="url(#aorta)" stroke-width="14" stroke-linecap="round"/>
+    <!-- Pulmonary artery -->
+    <path d="M-58,-120 C-78,-170 -120,-175 -120,-210"
+          fill="none" stroke="url(#vein)" stroke-width="30" stroke-linecap="round"/>
+    <!-- Superior vena cava -->
+    <path d="M-90,-95 C-110,-140 -110,-180 -110,-215"
+          fill="none" stroke="url(#vein)" stroke-width="22" stroke-linecap="round"/>
+
+    <!-- Heart body (rounded, off-centre apex for anatomical feel) -->
+    <path d="M0,-95
+             C-55,-150 -150,-135 -150,-55
+             C-150,35 -78,110 -18,168
+             C-6,178 8,176 16,162
+             C70,75 150,25 150,-55
+             C150,-135 55,-150 0,-95 Z"
+          fill="url(#muscle)"/>
+
+    <!-- Right ventricle shading (left side of image) -->
+    <path d="M0,-90 C-45,-140 -130,-128 -132,-55
+             C-134,25 -65,80 0,165
+             C-20,80 -42,10 -40,-50
+             C-39,-95 -18,-95 0,-90 Z"
+          fill="url(#muscleDark)" opacity="0.55"/>
+
+    <!-- Left anterior descending groove -->
+    <path d="M6,-78 C12,-20 8,60 0,160"
+          fill="none" stroke="#6E0F1F" stroke-width="6" opacity="0.55" stroke-linecap="round"/>
+
+    <!-- Coronary arteries -->
+    <path d="M-2,-80 C-60,-70 -95,-30 -110,30 C-118,60 -120,80 -118,100"
+          fill="none" stroke="#E8B23C" stroke-width="6" stroke-linecap="round" opacity="0.85"/>
+    <path d="M-2,-80 C-50,-65 -78,-25 -88,25"
+          fill="none" stroke="#F0C658" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+    <path d="M10,-72 C55,-55 88,-10 100,55 C104,78 102,95 96,110"
+          fill="none" stroke="#E8B23C" stroke-width="6" stroke-linecap="round" opacity="0.85"/>
+    <path d="M14,-66 C50,-48 76,-12 86,40"
+          fill="none" stroke="#F0C658" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+
+    <!-- Highlight -->
+    <path d="M40,-70 C95,-50 120,0 110,55 C100,20 70,-20 40,-45 Z"
+          fill="#FFFFFF" opacity="0.10"/>
+
+    <!-- subtle outer outline -->
+    <path d="M0,-95
+             C-55,-150 -150,-135 -150,-55
+             C-150,35 -78,110 -18,168
+             C-6,178 8,176 16,162
+             C70,75 150,25 150,-55
+             C150,-135 55,-150 0,-95 Z"
+          fill="none" stroke="#6E0F1F" stroke-width="2" opacity="0.5"/>
+  </g>
+
+  <!-- Text scrim -->
+  <rect width="780" height="560" fill="url(#scrim3)"/>
+
+  <!-- Eyebrow -->
+  <rect x="90" y="200" width="46" height="3" rx="1.5" fill="#C0273D"/>
+  <text x="150" y="205" font-family="Arial, Helvetica, sans-serif" font-size="14"
+        font-weight="700" letter-spacing="4" fill="#FF8597">OUR SPECIALTY</text>
+
+  <!-- Slogan -->
+  <text x="90" y="278" font-family="Georgia, 'Times New Roman', serif" font-size="56"
+        font-weight="700" fill="#FFFFFF">Expertise at the</text>
+  <text x="90" y="342" font-family="Georgia, 'Times New Roman', serif" font-size="56"
+        font-weight="700" fill="#FFFFFF">Heart of Everything</text>
+  <text x="90" y="406" font-family="Georgia, 'Times New Roman', serif" font-size="56"
+        font-weight="700" fill="#FFFFFF">We Do.</text>
+</svg>

@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="560" viewBox="0 0 1440 560">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#EAF1F8"/>
+      <stop offset="100%" stop-color="#D7E4F0"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#C8B49C"/>
+      <stop offset="100%" stop-color="#B49C80"/>
+    </linearGradient>
+    <linearGradient id="window" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#BFE0F2"/>
+      <stop offset="100%" stop-color="#E8F4FB"/>
+    </linearGradient>
+    <linearGradient id="scrim" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0B1F3A" stop-opacity="0.82"/>
+      <stop offset="55%" stop-color="#0B1F3A" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#0B1F3A" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Room -->
+  <rect width="1440" height="560" fill="url(#wall)"/>
+  <rect y="400" width="1440" height="160" fill="url(#floor)"/>
+  <line x1="0" y1="400" x2="1440" y2="400" stroke="#A98D6E" stroke-width="2"/>
+
+  <!-- Large window -->
+  <rect x="880" y="70" width="470" height="250" rx="6" fill="url(#window)" stroke="#9FB6C9" stroke-width="6"/>
+  <line x1="1115" y1="70" x2="1115" y2="320" stroke="#9FB6C9" stroke-width="4"/>
+  <line x1="880" y1="195" x2="1350" y2="195" stroke="#9FB6C9" stroke-width="4"/>
+  <!-- skyline hint -->
+  <rect x="905" y="150" width="40" height="45" fill="#A9CBDE" opacity="0.6"/>
+  <rect x="960" y="130" width="55" height="65" fill="#9CC0D6" opacity="0.6"/>
+  <rect x="1150" y="140" width="50" height="55" fill="#A9CBDE" opacity="0.6"/>
+  <rect x="1230" y="120" width="60" height="75" fill="#9CC0D6" opacity="0.6"/>
+
+  <!-- Wall art -->
+  <rect x="930" y="360" width="120" height="0" />
+  <rect x="700" y="120" width="110" height="80" rx="4" fill="#FFFFFF" stroke="#C0273D" stroke-width="3"/>
+  <polyline points="710,170 745,170 755,150 765,185 775,140 785,178 795,160 805,160"
+            fill="none" stroke="#C0273D" stroke-width="3"/>
+
+  <!-- Reception desk (right) -->
+  <rect x="1120" y="330" width="280" height="120" rx="6" fill="#34506E"/>
+  <rect x="1120" y="330" width="280" height="26" rx="6" fill="#41608380" />
+  <rect x="1140" y="300" width="220" height="34" rx="4" fill="#46627F"/>
+  <!-- monitor -->
+  <rect x="1300" y="270" width="70" height="46" rx="3" fill="#0B1F3A"/>
+  <rect x="1305" y="275" width="60" height="36" rx="2" fill="#1E88C7"/>
+  <rect x="1330" y="316" width="10" height="14" fill="#0B1F3A"/>
+
+  <!-- Sofa / waiting chairs -->
+  <!-- chair 1 -->
+  <g transform="translate(560,300)">
+    <rect x="0" y="60" width="150" height="55" rx="10" fill="#3E6694"/>
+    <rect x="0" y="10" width="150" height="60" rx="12" fill="#4A78AC"/>
+    <rect x="-8" y="60" width="20" height="60" rx="6" fill="#345980"/>
+    <rect x="138" y="60" width="20" height="60" rx="6" fill="#345980"/>
+    <rect x="10" y="118" width="14" height="22" fill="#2B4567"/>
+    <rect x="126" y="118" width="14" height="22" fill="#2B4567"/>
+  </g>
+  <!-- chair 2 -->
+  <g transform="translate(740,300)">
+    <rect x="0" y="60" width="150" height="55" rx="10" fill="#3E6694"/>
+    <rect x="0" y="10" width="150" height="60" rx="12" fill="#4A78AC"/>
+    <rect x="-8" y="60" width="20" height="60" rx="6" fill="#345980"/>
+    <rect x="138" y="60" width="20" height="60" rx="6" fill="#345980"/>
+    <rect x="10" y="118" width="14" height="22" fill="#2B4567"/>
+    <rect x="126" y="118" width="14" height="22" fill="#2B4567"/>
+  </g>
+  <!-- side table -->
+  <rect x="912" y="372" width="60" height="14" rx="4" fill="#8A6E50"/>
+  <rect x="936" y="386" width="12" height="40" fill="#8A6E50"/>
+  <!-- magazines -->
+  <rect x="918" y="366" width="48" height="8" rx="2" fill="#C0273D"/>
+  <rect x="922" y="360" width="40" height="8" rx="2" fill="#E8EDF2"/>
+
+  <!-- Plant -->
+  <g transform="translate(1020,300)">
+    <rect x="0" y="100" width="56" height="50" rx="6" fill="#B98A5E"/>
+    <path d="M28 100 C10 60 0 40 8 18 C18 40 26 60 28 80 Z" fill="#3F7A4F"/>
+    <path d="M28 100 C46 60 56 40 48 18 C38 40 30 60 28 80 Z" fill="#4C9160"/>
+    <path d="M28 100 C28 64 28 40 28 14 C34 44 34 70 30 100 Z" fill="#5AA86E"/>
+  </g>
+
+  <!-- Foreground floor sheen -->
+  <ellipse cx="720" cy="470" rx="600" ry="40" fill="#FFFFFF" opacity="0.06"/>
+
+  <!-- Text scrim -->
+  <rect width="780" height="560" fill="url(#scrim)"/>
+
+  <!-- Eyebrow -->
+  <rect x="90" y="208" width="46" height="3" rx="1.5" fill="#C0273D"/>
+  <text x="150" y="213" font-family="Arial, Helvetica, sans-serif" font-size="14"
+        font-weight="700" letter-spacing="4" fill="#FF8597">WELCOME</text>
+
+  <!-- Slogan -->
+  <text x="90" y="285" font-family="Georgia, 'Times New Roman', serif" font-size="58"
+        font-weight="700" fill="#FFFFFF">Comfort and Care,</text>
+  <text x="90" y="350" font-family="Georgia, 'Times New Roman', serif" font-size="58"
+        font-weight="700" fill="#FFFFFF">From the Moment</text>
+  <text x="90" y="415" font-family="Georgia, 'Times New Roman', serif" font-size="58"
+        font-weight="700" fill="#FFFFFF">You Arrive.</text>
+</svg>
