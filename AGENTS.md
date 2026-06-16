@@ -1,4 +1,4 @@
-# Claude Instructions for Cardiology Desk
+# Agent Instructions for Cardiology Desk
 
 ## What This App Is
 
