@@ -27,7 +27,7 @@ class AuditLoggingMiddleware(MiddlewareMixin):
             user = request.user
             
             # Log all patient, visit, and admission operations
-            if 'patient' in path or 'visit' in path or 'admission' in path:
+            if 'patient' in path or 'visit' in path or 'admission' in path or 'measurement' in path:
                 AuditLog.objects.create(
                     user=user,
                     action=method,

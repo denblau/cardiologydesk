@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Admission, AuditLog, Bed, Bill, ConsultationCode, Doctor, MedicationEntry, MedicationPlan, Patient, Room, Visit
+from .models import Admission, AuditLog, Bed, Bill, ClinicalMeasurement, ConsultationCode, Doctor, MedicationEntry, MedicationPlan, Patient, Room, Visit
 from simple_history.admin import SimpleHistoryAdmin
 
 
@@ -96,9 +96,16 @@ class AuditLogAdmin(admin.ModelAdmin):
     readonly_fields = ['user', 'action', 'path', 'status_code', 'timestamp']
     
     def has_add_permission(self, request):
-        # Prevent manual creation of audit logs
         return False
     
     def has_delete_permission(self, request, obj=None):
-        # Prevent deletion of audit logs (immutable trail)
         return False
+
+
+@admin.register(ClinicalMeasurement)
+class ClinicalMeasurementAdmin(SimpleHistoryAdmin):
+    list_display = ['id', 'patient', 'measured_at', 'sequence',
+                    'systolic_bp', 'diastolic_bp', 'heart_rate', 'spo2', 'weight_kg']
+    search_fields = ['patient__firstname', 'patient__lastname']
+    list_filter = ['measured_at']
+    history_list_display = ['measured_at', 'sequence']

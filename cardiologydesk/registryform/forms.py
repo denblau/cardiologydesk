@@ -1,6 +1,6 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
-from .models import Admission, Bed, Bill, ConsultationCode, MedicationEntry, MedicationPlan, Patient, Visit
+from .models import Admission, Bed, Bill, ClinicalMeasurement, ConsultationCode, MedicationEntry, MedicationPlan, Patient, Visit
 
 DATETIME_LOCAL_FORMAT = '%Y-%m-%dT%H:%M'
 
@@ -176,3 +176,85 @@ class MedicationEntryForm(forms.ModelForm):
             'frequency': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('e.g. twice daily')}),
             'extra_indications': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': _('Additional notes (optional)')}),
         }
+
+
+class ClinicalMeasurementForm(forms.ModelForm):
+
+    patient = PatientChoiceField(
+        queryset=Patient.objects.none(),
+        widget=forms.HiddenInput(),
+    )
+
+    class Meta:
+        model = ClinicalMeasurement
+        fields = [
+            'patient', 'measured_at',
+            'systolic_bp', 'diastolic_bp', 'heart_rate', 'respiratory_rate', 'spo2', 'body_temperature',
+            'weight_kg', 'height_cm',
+            'total_cholesterol', 'ldl_cholesterol', 'hdl_cholesterol', 'triglycerides',
+            'blood_glucose',
+            'lvef', 'nt_probnp',
+            'qtc_interval', 'pr_interval', 'qrs_duration',
+            'notes',
+        ]
+        labels = {
+            'measured_at': _('Measurement Date'),
+            'systolic_bp': _('Systolic BP (mmHg)'),
+            'diastolic_bp': _('Diastolic BP (mmHg)'),
+            'heart_rate': _('Heart Rate (bpm)'),
+            'respiratory_rate': _('Respiratory Rate (breaths/min)'),
+            'spo2': _('SpO₂ (%)'),
+            'body_temperature': _('Body Temperature (°C)'),
+            'weight_kg': _('Weight (kg)'),
+            'height_cm': _('Height (cm)'),
+            'total_cholesterol': _('Total Cholesterol (mmol/L)'),
+            'ldl_cholesterol': _('LDL Cholesterol (mmol/L)'),
+            'hdl_cholesterol': _('HDL Cholesterol (mmol/L)'),
+            'triglycerides': _('Triglycerides (mmol/L)'),
+            'blood_glucose': _('Blood Glucose (mmol/L)'),
+            'lvef': _('LVEF (%)'),
+            'nt_probnp': _('NT-proBNP (pg/mL)'),
+            'qtc_interval': _('QTc Interval (ms)'),
+            'pr_interval': _('PR Interval (ms)'),
+            'qrs_duration': _('QRS Duration (ms)'),
+            'notes': _('Notes'),
+        }
+        widgets = {
+            'measured_at': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+            'systolic_bp': forms.NumberInput(attrs={'class': 'form-control'}),
+            'diastolic_bp': forms.NumberInput(attrs={'class': 'form-control'}),
+            'heart_rate': forms.NumberInput(attrs={'class': 'form-control'}),
+            'respiratory_rate': forms.NumberInput(attrs={'class': 'form-control'}),
+            'spo2': forms.NumberInput(attrs={'class': 'form-control'}),
+            'body_temperature': forms.NumberInput(attrs={'class': 'form-control'}),
+            'weight_kg': forms.NumberInput(attrs={'class': 'form-control'}),
+            'height_cm': forms.NumberInput(attrs={'class': 'form-control'}),
+            'total_cholesterol': forms.NumberInput(attrs={'class': 'form-control'}),
+            'ldl_cholesterol': forms.NumberInput(attrs={'class': 'form-control'}),
+            'hdl_cholesterol': forms.NumberInput(attrs={'class': 'form-control'}),
+            'triglycerides': forms.NumberInput(attrs={'class': 'form-control'}),
+            'blood_glucose': forms.NumberInput(attrs={'class': 'form-control'}),
+            'lvef': forms.NumberInput(attrs={'class': 'form-control'}),
+            'nt_probnp': forms.NumberInput(attrs={'class': 'form-control'}),
+            'qtc_interval': forms.NumberInput(attrs={'class': 'form-control'}),
+            'pr_interval': forms.NumberInput(attrs={'class': 'form-control'}),
+            'qrs_duration': forms.NumberInput(attrs={'class': 'form-control'}),
+            'notes': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['patient'].queryset = Patient.objects.order_by('lastname', 'firstname', 'pk')
+        for field_name in self.fields:
+            if field_name not in ('patient', 'measured_at', 'notes'):
+                self.fields[field_name].required = False
+
+        if self.instance.pk:
+            self.next_sequence = self.instance.sequence
+        else:
+            patient_id = self.initial.get('patient') or self.data.get('patient')
+            if patient_id:
+                count = ClinicalMeasurement.objects.filter(patient_id=patient_id).count()
+                self.next_sequence = count + 1
+            else:
+                self.next_sequence = 1

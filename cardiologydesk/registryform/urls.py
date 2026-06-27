@@ -1,7 +1,9 @@
 from django.urls import path
 from .views import (AboutPageView, AdmissionCreateView, AdmissionDeleteView, AdmissionEditView,
                     AdmissionListView, BillCreateView, BillDeleteView, BillEditView, BillListView,
-                    DeskView, HomePageView, MedicationEntryCreateView, MedicationEntryDeleteView,
+                    ClinicalMeasurementCreateView, ClinicalMeasurementDeleteView, ClinicalMeasurementEditView,
+                    ClinicalMeasurementListView, DeskView, HomePageView, MedicationEntryCreateView,
+                    MedicationEntryDeleteView,
                     MedicationEntryEditView, MedicationPlanView, PatientCreateView, PatientDeleteView,
                     PatientEditView, PatientListView, VisitCreateView, VisitDeleteView, VisitEditView,
                     VisitListView)
@@ -31,4 +33,8 @@ urlpatterns = [
     path('medication-entry/new/', MedicationEntryCreateView.as_view(), name='medication_entry_new'),
     path('medication-entry/edit/<int:pk>/', MedicationEntryEditView.as_view(), name='medication_entry_edit'),
     path('medication-entry/delete/<int:pk>/', MedicationEntryDeleteView.as_view(), name='medication_entry_delete'),
+    path('patient/<int:patient_pk>/measurements/', ClinicalMeasurementListView.as_view(), name='measurement_list'),
+    path('measurement/new/', ClinicalMeasurementCreateView.as_view(), name='measurement_new'),
+    path('measurement/edit/<int:pk>/', ClinicalMeasurementEditView.as_view(), name='measurement_edit'),
+    path('measurement/delete/<int:pk>/', ClinicalMeasurementDeleteView.as_view(), name='measurement_delete'),
 ]

@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block content %}
+  <h1>{% if form.instance.pk %}{% blocktrans with seq=form.instance.sequence %}Edit Measurement #{{ seq }}{% endblocktrans %}{% else %}{% trans "New Measurement" %}{% endif %}</h1>
+
+  <form method="post">
+    {% csrf_token %}
+    {{ form.patient }}
+
+    <div class="card mb-3">
+      <div class="card-header"><strong>{% trans "Record" %}</strong></div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-md-4 mb-3">
+            <label for="{{ form.measured_at.id_for_label }}" class="form-label">{{ form.measured_at.label }}</label>
+            {{ form.measured_at }}
+          </div>
+          <div class="col-md-2 mb-3">
+            <label class="form-label">{% trans "Sequence" %}</label>
+            <input class="form-control" type="text" value="{{ form.next_sequence }}" readonly>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label for="{{ form.notes.id_for_label }}" class="form-label">{{ form.notes.label }}</label>
+          {{ form.notes }}
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header"><strong>{% trans "Vital Signs" %}</strong></div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-md-3 mb-3">
+            <label for="{{ form.systolic_bp.id_for_label }}" class="form-label">{{ form.systolic_bp.label }}</label>
+            {{ form.systolic_bp }}
+          </div>
+          <div class="col-md-3 mb-3">
+            <label for="{{ form.diastolic_bp.id_for_label }}" class="form-label">{{ form.diastolic_bp.label }}</label>
+            {{ form.diastolic_bp }}
+          </div>
+          <div class="col-md-3 mb-3">
+            <label for="{{ form.heart_rate.id_for_label }}" class="form-label">{{ form.heart_rate.label }}</label>
+            {{ form.heart_rate }}
+          </div>
+          <div class="col-md-3 mb-3">
+            <label for="{{ form.respiratory_rate.id_for_label }}" class="form-label">{{ form.respiratory_rate.label }}</label>
+            {{ form.respiratory_rate }}
+          </div>
+          <div class="col-md-3 mb-3">
+            <label for="{{ form.spo2.id_for_label }}" class="form-label">{{ form.spo2.label }}</label>
+            {{ form.spo2 }}
+          </div>
+          <div class="col-md-3 mb-3">
+            <label for="{{ form.body_temperature.id_for_label }}" class="form-label">{{ form.body_temperature.label }}</label>
+            {{ form.body_temperature }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header"><strong>{% trans "Anthropometric" %}</strong></div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-md-3 mb-3">
+            <label for="{{ form.weight_kg.id_for_label }}" class="form-label">{{ form.weight_kg.label }}</label>
+            {{ form.weight_kg }}
+          </div>
+          <div class="col-md-3 mb-3">
+            <label for="{{ form.height_cm.id_for_label }}" class="form-label">{{ form.height_cm.label }}</label>
+            {{ form.height_cm }}
+          </div>
+          <div class="col-md-3 mb-3">
+            <label class="form-label">{% trans "BMI (kg/m²)" %}</label>
+            <input class="form-control" type="text" value="{% if form.instance.pk and form.instance.computed_bmi %}{{ form.instance.computed_bmi }}{% else %}—{% endif %}" readonly>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header"><strong>{% trans "Lipid Panel" %}</strong></div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-md-3 mb-3">
+            <label for="{{ form.total_cholesterol.id_for_label }}" class="form-label">{{ form.total_cholesterol.label }}</label>
+            {{ form.total_cholesterol }}
+          </div>
+          <div class="col-md-3 mb-3">
+            <label for="{{ form.ldl_cholesterol.id_for_label }}" class="form-label">{{ form.ldl_cholesterol.label }}</label>
+            {{ form.ldl_cholesterol }}
+          </div>
+          <div class="col-md-3 mb-3">
+            <label for="{{ form.hdl_cholesterol.id_for_label }}" class="form-label">{{ form.hdl_cholesterol.label }}</label>
+            {{ form.hdl_cholesterol }}
+          </div>
+          <div class="col-md-3 mb-3">
+            <label for="{{ form.triglycerides.id_for_label }}" class="form-label">{{ form.triglycerides.label }}</label>
+            {{ form.triglycerides }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header"><strong>{% trans "Metabolic" %}</strong></div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-md-3 mb-3">
+            <label for="{{ form.blood_glucose.id_for_label }}" class="form-label">{{ form.blood_glucose.label }}</label>
+            {{ form.blood_glucose }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header"><strong>{% trans "Cardiac Function" %}</strong></div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-md-3 mb-3">
+            <label for="{{ form.lvef.id_for_label }}" class="form-label">{{ form.lvef.label }}</label>
+            {{ form.lvef }}
+          </div>
+          <div class="col-md-3 mb-3">
+            <label for="{{ form.nt_probnp.id_for_label }}" class="form-label">{{ form.nt_probnp.label }}</label>
+            {{ form.nt_probnp }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header"><strong>{% trans "ECG Parameters" %}</strong></div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-md-3 mb-3">
+            <label for="{{ form.qtc_interval.id_for_label }}" class="form-label">{{ form.qtc_interval.label }}</label>
+            {{ form.qtc_interval }}
+          </div>
+          <div class="col-md-3 mb-3">
+            <label for="{{ form.pr_interval.id_for_label }}" class="form-label">{{ form.pr_interval.label }}</label>
+            {{ form.pr_interval }}
+          </div>
+          <div class="col-md-3 mb-3">
+            <label for="{{ form.qrs_duration.id_for_label }}" class="form-label">{{ form.qrs_duration.label }}</label>
+            {{ form.qrs_duration }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex gap-2 align-items-center">
+      <button type="submit" class="btn btn-primary">{% trans "Save" %}</button>
+      {% if patient %}
+        <a class="btn btn-outline-secondary" href="{% url 'measurement_list' patient.pk %}">{% trans "Cancel" %}</a>
+      {% endif %}
+      {% if form.instance.pk %}
+        <a class="btn btn-outline-danger ms-auto" href="{% url 'measurement_delete' form.instance.pk %}">{% trans "Delete" %}</a>
+      {% endif %}
+    </div>
+  </form>
+{% endblock %}

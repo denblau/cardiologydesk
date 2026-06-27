@@ -65,4 +65,12 @@
       <a class="btn btn-sm btn-outline-primary" href="{% url 'medication_plan' form.instance.pk %}">{% trans "View / edit plan" %}</a>
     </div>
   {% endif %}
+
+  {% if form.instance.pk %}
+    <hr>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2 class="h4 mb-0">{% trans "Clinical Measurements" %}</h2>
+      <a class="btn btn-sm btn-outline-primary" href="{% url 'measurement_list' form.instance.pk %}">{% trans "View / edit measurements" %}</a>
+    </div>
+  {% endif %}
 {% endblock %}

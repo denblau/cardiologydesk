@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CardiologyDesk 1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-04-14 18:40+0000\n"
+"POT-Creation-Date: 2026-06-27 12:24+0000\n"
 "PO-Revision-Date: 2026-04-14 18:40+0000\n"
 "Last-Translator: \n"
 "Language-Team: Romanian\n"
@@ -16,27 +16,98 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n==1?0:(((n%100>19)||((n%100==0)&&(n!=0)))?"
 "2:1));\n"
-#: accounts/forms.py:14 accounts/templates/accounts/login.html:20
+
+#: accounts/forms.py:16 accounts/templates/accounts/login.html:20
 msgid "Username or email"
 msgstr "Nume de utilizator sau email"
 
-#: accounts/forms.py:20 accounts/forms.py:72
+#: accounts/forms.py:22 accounts/forms.py:84
 #: accounts/templates/accounts/login.html:30
 #: accounts/templates/accounts/register.html:28
 msgid "Password"
 msgstr "Parolă"
 
-#: accounts/forms.py:60 accounts/templates/accounts/register.html:20
+#: accounts/forms.py:53 accounts/forms.py:57
+#: accounts/templates/accounts/register.html:52
+#, fuzzy
+#| msgid "RegistryForm Login"
+msgid "Registration token"
+msgstr "Autentificare RegistryForm"
+
+#: accounts/forms.py:54
+msgid "Enter the registration token provided by an administrator."
+msgstr ""
+
+#: accounts/forms.py:72 accounts/templates/accounts/register.html:20
 msgid "Username"
 msgstr "Nume de utilizator"
 
-#: accounts/forms.py:66 accounts/templates/accounts/register.html:44
+#: accounts/forms.py:78 accounts/templates/accounts/register.html:44
 msgid "Email"
 msgstr "Email"
 
-#: accounts/forms.py:78 accounts/templates/accounts/register.html:36
+#: accounts/forms.py:90 accounts/templates/accounts/register.html:36
 msgid "Confirm password"
 msgstr "Confirmă parola"
+
+#: accounts/forms.py:104
+msgid "Invalid registration token."
+msgstr ""
+
+#: accounts/forms.py:109
+msgid "This registration token has already been used."
+msgstr ""
+
+#: accounts/forms.py:114
+msgid "The email address does not match the registration token."
+msgstr ""
+
+#: accounts/models.py:20
+#, fuzzy
+#| msgid "Email"
+msgid "email"
+msgstr "Email"
+
+#: accounts/models.py:22
+msgid "The email address this token is issued for."
+msgstr ""
+
+#: accounts/models.py:28
+msgid "token"
+msgstr ""
+
+#: accounts/models.py:29
+msgid "Auto-generated unique token for one-time registration."
+msgstr ""
+
+#: accounts/models.py:33
+msgid "used"
+msgstr ""
+
+#: accounts/models.py:34
+msgid ""
+"Designates whether this token has already been used to register an account."
+msgstr ""
+
+#: accounts/models.py:36
+#, fuzzy
+#| msgid "Create"
+msgid "created at"
+msgstr "Creare"
+
+#: accounts/models.py:43
+#, fuzzy
+#| msgid "Create"
+msgid "created by"
+msgstr "Creare"
+
+#: accounts/models.py:47
+msgid "registration token"
+msgstr ""
+
+#: accounts/models.py:48
+msgid "registration tokens"
+msgstr ""
 
 #: accounts/templates/accounts/login.html:7
 msgid "RegistryForm Login"
@@ -47,18 +118,20 @@ msgid "Remember me"
 msgstr "Ține-mă minte"
 
 #: accounts/templates/accounts/login.html:44
-#: registryform/templates/base.html:77
+#: registryform/templates/base.html:79
+#: registryform/templates/registryform/home.html:71
 msgid "Login"
 msgstr "Autentificare"
 
 #: accounts/templates/accounts/login.html:45
-#: accounts/templates/accounts/register.html:51
-#: registryform/templates/base.html:78
+#: accounts/templates/accounts/register.html:59
+#: registryform/templates/base.html:80
+#: registryform/templates/registryform/home.html:72
 msgid "Register"
 msgstr "Înregistrare"
 
 #: accounts/templates/accounts/logout.html:5
-#: registryform/templates/base.html:74
+#: registryform/templates/base.html:76
 msgid "Logout"
 msgstr "Deconectare"
 
@@ -103,7 +176,7 @@ msgstr ""
 "un email cu instrucțiuni de resetare a parolei."
 
 #: accounts/templates/accounts/password_reset_done.html:9
-#: accounts/templates/accounts/register.html:52
+#: accounts/templates/accounts/register.html:60
 msgid "Back to login"
 msgstr "Înapoi la autentificare"
 
@@ -130,213 +203,542 @@ msgstr "Înregistrare utilizator RegistryForm"
 msgid "You have been logged out successfully."
 msgstr "Ați fost deconectat cu succes."
 
-#: accounts/views.py:34
+#: accounts/views.py:39
 msgid "Registration successful! Please log in with your credentials."
-msgstr "Înregistrare reușită! Vă rugăm să vă autentificați cu datele dumneavoastră."
+msgstr ""
+"Înregistrare reușită! Vă rugăm să vă autentificați cu datele dumneavoastră."
 
-#: cardiologydesk/settings.py:125
+#: cardiologydesk/settings.py:165
 msgid "English"
 msgstr "Engleză"
 
-#: cardiologydesk/settings.py:126
+#: cardiologydesk/settings.py:166
 msgid "Romanian"
 msgstr "Română"
 
-#: registryform/forms.py:18
+#: registryform/forms.py:20
 msgid "First Name"
 msgstr "Prenume"
 
-#: registryform/forms.py:19
+#: registryform/forms.py:21
 msgid "Last Name"
 msgstr "Nume"
 
-#: registryform/forms.py:20
+#: registryform/forms.py:22
 msgid "Medical history"
 msgstr "Istoric medical"
 
-#: registryform/forms.py:21
+#: registryform/forms.py:23
 msgid "Date of Birth"
 msgstr "Data nașterii"
 
-#: registryform/forms.py:25
+#: registryform/forms.py:27
 #: registryform/templates/registryform/list_patients.html:25
 msgid "First name"
 msgstr "Prenume"
 
-#: registryform/forms.py:26
+#: registryform/forms.py:28
 #: registryform/templates/registryform/list_patients.html:26
 msgid "Last name"
 msgstr "Nume"
 
-#: registryform/forms.py:27
+#: registryform/forms.py:29
 msgid "Medical history (optional)"
 msgstr "Istoric medical (opțional)"
 
-#: registryform/forms.py:37 registryform/forms.py:49
+#: registryform/forms.py:39 registryform/forms.py:51
 msgid "Patient Nr."
 msgstr "Nr. pacient"
 
-#: registryform/forms.py:50
+#: registryform/forms.py:52
 #: registryform/templates/registryform/list_visits.html:27
 msgid "Visit Date & Time"
 msgstr "Data și ora vizitei"
 
-#: registryform/forms.py:51
+#: registryform/forms.py:53
 msgid "Duration (minutes)"
 msgstr "Durată (minute)"
 
-#: registryform/forms.py:52
+#: registryform/forms.py:54
 #: registryform/templates/registryform/list_visits.html:29
 msgid "Details"
 msgstr "Detalii"
 
-#: registryform/forms.py:53 registryform/forms.py:83
+#: registryform/forms.py:55 registryform/forms.py:88
 #: registryform/templates/registryform/list_admissions.html:27
 msgid "Doctor"
 msgstr "Doctor"
 
-#: registryform/forms.py:54
+#: registryform/forms.py:56
 msgid "Room"
 msgstr "Sală"
 
-#: registryform/forms.py:69 registryform/forms.py:82
+#: registryform/forms.py:74 registryform/forms.py:87 registryform/forms.py:117
 #: registryform/templates/registryform/list_admissions.html:26
+#: registryform/templates/registryform/list_bills.html:41
 #: registryform/templates/registryform/list_visits.html:26
 msgid "Patient"
 msgstr "Pacient"
 
-#: registryform/forms.py:84
+#: registryform/forms.py:89
 #: registryform/templates/registryform/list_admissions.html:28
 msgid "Bed"
 msgstr "Pat"
 
-#: registryform/forms.py:85
+#: registryform/forms.py:90
 msgid "Admission Date & Time"
 msgstr "Data și ora internării"
 
-#: registryform/forms.py:86
+#: registryform/forms.py:91
 msgid "Discharge Date & Time"
 msgstr "Data și ora externării"
 
-#: registryform/forms.py:87
+#: registryform/forms.py:92
 #: registryform/templates/registryform/list_admissions.html:31
 msgid "Reason"
 msgstr "Motiv"
 
-#: registryform/forms.py:88
+#: registryform/forms.py:93 registryform/forms.py:221
+#: registryform/models.py:224
 msgid "Notes"
 msgstr "Note"
 
-#: registryform/forms.py:96
+#: registryform/forms.py:107 registryform/forms.py:177
 msgid "Additional notes (optional)"
 msgstr "Note suplimentare (opțional)"
 
-#: registryform/models.py:39
+#: registryform/forms.py:118
+#: registryform/templates/registryform/list_bills.html:57
+#: registryform/templates/registryform/patient_form.html:43
+#, fuzzy
+#| msgid "Visits"
+msgid "Visit"
+msgstr "Vizite"
+
+#: registryform/forms.py:119
+#: registryform/templates/registryform/list_bills.html:59
+#: registryform/templates/registryform/patient_form.html:45
+#, fuzzy
+#| msgid "Admissions"
+msgid "Admission"
+msgstr "Internări"
+
+#: registryform/forms.py:120
+#: registryform/templates/registryform/list_bills.html:42
+#: registryform/templates/registryform/patient_form.html:31
+msgid "Consultation code"
+msgstr ""
+
+#: registryform/forms.py:121
+#: registryform/templates/registryform/list_bills.html:45
+#, fuzzy
+#| msgid "Additional notes (optional)"
+msgid "Additional cost"
+msgstr "Note suplimentare (opțional)"
+
+#: registryform/forms.py:145 registryform/models.py:168
+msgid "The selected visit must belong to the selected patient."
+msgstr ""
+
+#: registryform/forms.py:148 registryform/models.py:171
+msgid "The selected admission must belong to the selected patient."
+msgstr ""
+
+#: registryform/forms.py:168
+msgid "Medication Name"
+msgstr ""
+
+#: registryform/forms.py:169
+#: registryform/templates/registryform/medication_plan.html:19
+msgid "Quantity"
+msgstr ""
+
+#: registryform/forms.py:170
+#: registryform/templates/registryform/medication_plan.html:20
+msgid "Frequency"
+msgstr ""
+
+#: registryform/forms.py:171
+#: registryform/templates/registryform/medication_plan.html:21
+#, fuzzy
+#| msgid "Examination"
+msgid "Extra Indications"
+msgstr "Examinare"
+
+#: registryform/forms.py:174
+msgid "Medication name"
+msgstr ""
+
+#: registryform/forms.py:175
+msgid "e.g. 10 mg"
+msgstr ""
+
+#: registryform/forms.py:176
+msgid "e.g. twice daily"
+msgstr ""
+
+#: registryform/forms.py:201 registryform/models.py:197
+msgid "Measurement Date"
+msgstr "Data măsurătorii"
+
+#: registryform/forms.py:202 registryform/models.py:198
+msgid "Sequence"
+msgstr "Secvență"
+
+#: registryform/forms.py:203
+msgid "Systolic BP (mmHg)"
+msgstr "TA sistolică (mmHg)"
+
+#: registryform/forms.py:204
+msgid "Diastolic BP (mmHg)"
+msgstr "TA diastolică (mmHg)"
+
+#: registryform/forms.py:205
+msgid "Heart Rate (bpm)"
+msgstr "Frecvență cardiacă (bpm)"
+
+#: registryform/forms.py:206
+msgid "Respiratory Rate (breaths/min)"
+msgstr "Frecvență respiratorie (resp/min)"
+
+#: registryform/forms.py:207
+msgid "SpO₂ (%)"
+msgstr "SpO₂ (%)"
+
+#: registryform/forms.py:208
+msgid "Body Temperature (°C)"
+msgstr "Temperatură corporală (°C)"
+
+#: registryform/forms.py:209
+#: registryform/templates/registryform/measurement_list.html:24
+#: registryform/templates/registryform/patient_form.html:87
+msgid "Weight (kg)"
+msgstr "Greutate (kg)"
+
+#: registryform/forms.py:210
+#: registryform/templates/registryform/measurement_list.html:25
+msgid "Height (cm)"
+msgstr "Înălțime (cm)"
+
+#: registryform/forms.py:211
+msgid "Total Cholesterol (mmol/L)"
+msgstr "Colesterol total (mmol/L)"
+
+#: registryform/forms.py:212
+msgid "LDL Cholesterol (mmol/L)"
+msgstr "Colesterol LDL (mmol/L)"
+
+#: registryform/forms.py:213
+msgid "HDL Cholesterol (mmol/L)"
+msgstr "Colesterol HDL (mmol/L)"
+
+#: registryform/forms.py:214
+msgid "Triglycerides (mmol/L)"
+msgstr "Trigliceride (mmol/L)"
+
+#: registryform/forms.py:215
+msgid "Blood Glucose (mmol/L)"
+msgstr "Glicemie (mmol/L)"
+
+#: registryform/forms.py:216
+msgid "LVEF (%)"
+msgstr "LVEF (%)"
+
+#: registryform/forms.py:217
+#: registryform/templates/registryform/measurement_list.html:33
+msgid "NT-proBNP (pg/mL)"
+msgstr "NT-proBNP (pg/mL)"
+
+#: registryform/forms.py:218
+msgid "QTc Interval (ms)"
+msgstr "Interval QTc (ms)"
+
+#: registryform/forms.py:219
+msgid "PR Interval (ms)"
+msgstr "Interval PR (ms)"
+
+#: registryform/forms.py:220
+msgid "QRS Duration (ms)"
+msgstr "Durată QRS (ms)"
+
+#: registryform/models.py:41
 msgid "General"
 msgstr "General"
 
-#: registryform/models.py:40
+#: registryform/models.py:42
 msgid "Cardiologist"
 msgstr "Cardiolog"
 
-#: registryform/models.py:56
+#: registryform/models.py:58
 msgid "Examination"
 msgstr "Examinare"
 
-#: registryform/models.py:57
+#: registryform/models.py:59
 msgid "Ward"
 msgstr "Salon"
 
-#: registryform/models.py:87
+#: registryform/models.py:89
 msgid "Duration in minutes"
 msgstr "Durată în minute"
 
-#: registryform/models.py:119
+#: registryform/models.py:165
+msgid "Select either a visit or an admission for the bill."
+msgstr ""
+
+#: registryform/models.py:200
+msgid "Systolic Blood Pressure"
+msgstr "Tensiune arterială sistolică"
+
+#: registryform/models.py:201
+msgid "Diastolic Blood Pressure"
+msgstr "Tensiune arterială diastolică"
+
+#: registryform/models.py:202
+msgid "Heart Rate"
+msgstr "Frecvență cardiacă"
+
+#: registryform/models.py:203
+msgid "Respiratory Rate"
+msgstr "Frecvență respiratorie"
+
+#: registryform/models.py:204
+msgid "Oxygen Saturation (SpO₂)"
+msgstr "Saturație oxigen (SpO₂)"
+
+#: registryform/models.py:205
+msgid "Body Temperature"
+msgstr "Temperatură corporală"
+
+#: registryform/models.py:207
+msgid "Weight"
+msgstr "Greutate"
+
+#: registryform/models.py:208
+msgid "Height"
+msgstr "Înălțime"
+
+#: registryform/models.py:210
+msgid "Total Cholesterol"
+msgstr "Colesterol total"
+
+#: registryform/models.py:211
+msgid "LDL Cholesterol"
+msgstr "Colesterol LDL"
+
+#: registryform/models.py:212
+msgid "HDL Cholesterol"
+msgstr "Colesterol HDL"
+
+#: registryform/models.py:213
+msgid "Triglycerides"
+msgstr "Trigliceride"
+
+#: registryform/models.py:215
+msgid "Blood Glucose"
+msgstr "Glicemie"
+
+#: registryform/models.py:217
+msgid "Left Ventricular Ejection Fraction (LVEF)"
+msgstr "Fracție de ejecție VS (LVEF)"
+
+#: registryform/models.py:218
+msgid "NT-proBNP"
+msgstr "NT-proBNP"
+
+#: registryform/models.py:220
+msgid "QTc Interval"
+msgstr "Interval QTc"
+
+#: registryform/models.py:221
+msgid "PR Interval"
+msgstr "Interval PR"
+
+#: registryform/models.py:222
+#, fuzzy
+#| msgid "Duration"
+msgid "QRS Duration"
+msgstr "Durată"
+
+#: registryform/models.py:230
+msgid "Clinical Measurement"
+msgstr "Măsurătoare clinică"
+
+#: registryform/models.py:231
+#: registryform/templates/registryform/measurement_list.html:6
+#: registryform/templates/registryform/patient_form.html:72
+msgid "Clinical Measurements"
+msgstr "Măsurători clinice"
+
+#: registryform/models.py:255
 msgid "Read"
 msgstr "Citire"
 
-#: registryform/models.py:120
+#: registryform/models.py:256
 msgid "Create"
 msgstr "Creare"
 
-#: registryform/models.py:121
+#: registryform/models.py:257
 msgid "Update"
 msgstr "Actualizare"
 
-#: registryform/models.py:122
-#: registryform/templates/registryform/admission_form.html:36
+#: registryform/models.py:258
+#: registryform/templates/registryform/admission_form.html:38
+#: registryform/templates/registryform/bill_form.html:30
 #: registryform/templates/registryform/confirm_delete.html:12
+#: registryform/templates/registryform/measurement_form.html:161
+#: registryform/templates/registryform/measurement_list.html:65
+#: registryform/templates/registryform/medication_entry_form.html:15
+#: registryform/templates/registryform/medication_plan.html:34
 #: registryform/templates/registryform/patient_form.html:13
-#: registryform/templates/registryform/visit_form.html:36
+#: registryform/templates/registryform/visit_form.html:38
 msgid "Delete"
 msgstr "Ștergere"
 
-#: registryform/models.py:123
+#: registryform/models.py:259
 msgid "Partial Update"
 msgstr "Actualizare parțială"
 
-#: registryform/templates/base.html:23
+#: registryform/templates/base.html:24
 msgid "Toggle navigation"
 msgstr "Comutare navigare"
 
-#: registryform/templates/base.html:30
+#: registryform/templates/base.html:51
 msgid "Desk"
 msgstr "Birou"
 
-#: registryform/templates/base.html:35
+#: registryform/templates/base.html:56
 msgid "Registry"
 msgstr "Registru"
 
-#: registryform/templates/base.html:38
+#: registryform/templates/base.html:59
 #: registryform/templates/registryform/list_patients.html:8
 msgid "Patients"
 msgstr "Pacienți"
 
-#: registryform/templates/base.html:39
+#: registryform/templates/base.html:60
 #: registryform/templates/registryform/list_visits.html:8
 msgid "Visits"
 msgstr "Vizite"
 
-#: registryform/templates/base.html:40
+#: registryform/templates/base.html:61
 #: registryform/templates/registryform/list_admissions.html:8
 msgid "Admissions"
 msgstr "Internări"
 
-#: registryform/templates/base.html:45
+#: registryform/templates/base.html:62
+#: registryform/templates/registryform/admission_form.html:36
+#: registryform/templates/registryform/list_bills.html:16
+#: registryform/templates/registryform/list_patients.html:41
+#: registryform/templates/registryform/visit_form.html:36
+msgid "Bills"
+msgstr ""
+
+#: registryform/templates/base.html:67
+#: registryform/templates/registryform/about.html:5
 msgid "About"
 msgstr "Despre"
 
-#: registryform/templates/base.html:71
+#: registryform/templates/base.html:73
 msgid "Signed in as"
 msgstr "Autentificat ca"
 
-#: registryform/templates/base.html:89
+#: registryform/templates/base.html:91
 msgid "Close"
 msgstr "Închide"
 
-#: registryform/templates/registryform/about.html:7
-msgid ""
-"CardiologyDesk is a web application designed to manage patient records and "
-"visits for cardiology clinics."
-msgstr ""
-"CardiologyDesk este o aplicație web concepută pentru gestionarea fișelor "
-"pacienților și a vizitelor în clinicile de cardiologie."
+#: registryform/templates/registryform/about.html:10
+#, fuzzy
+#| msgid "Cardiologist"
+msgid "About CardiologyDesk"
+msgstr "Cardiolog"
 
-#: registryform/templates/registryform/about.html:8
+#: registryform/templates/registryform/about.html:11
 msgid ""
-"It provides an intuitive interface for healthcare professionals to create, "
-"view, and edit patient information and visit details."
+"CardiologyDesk is a HIPAA-aware patient registry built specifically for "
+"cardiology clinics, giving clinical teams a single, secure place to manage "
+"patients, visits, and admissions."
 msgstr ""
-"Oferă o interfață intuitivă pentru profesioniștii din domeniul sănătății "
-"pentru a crea, vizualiza și edita informațiile pacienților și detaliile vizitelor."
 
-#: registryform/templates/registryform/about.html:9
+#: registryform/templates/registryform/about.html:12
 msgid ""
-"The application is built using Django, a powerful Python web framework, and "
-"incorporates user authentication to ensure data security."
+"Designed with the cardiology workflow in mind, CardiologyDesk reduces "
+"administrative overhead so your team can focus on what matters most — "
+"patient care."
 msgstr ""
-"Aplicația este construită folosind Django, un framework web Python puternic, "
-"și include autentificarea utilizatorilor pentru a asigura securitatea datelor."
+
+#: registryform/templates/registryform/about.html:13
+msgid "Get Started"
+msgstr ""
+
+#: registryform/templates/registryform/about.html:16
+#, fuzzy
+#| msgid "Cardiologist"
+msgid "Cardiology clinic"
+msgstr "Cardiolog"
+
+#: registryform/templates/registryform/about.html:24
+msgid "Our Mission"
+msgstr ""
+
+#: registryform/templates/registryform/about.html:28
+msgid "Privacy First"
+msgstr ""
+
+#: registryform/templates/registryform/about.html:29
+msgid ""
+"All sensitive patient data is encrypted at rest. We follow HIPAA guidelines "
+"to protect every record."
+msgstr ""
+
+#: registryform/templates/registryform/about.html:33
+msgid "Clinical Efficiency"
+msgstr "Eficiență clinică"
+
+#: registryform/templates/registryform/about.html:34
+msgid ""
+"Streamlined workflows for registering patients, scheduling visits, and "
+"managing ward admissions — all in one place."
+msgstr ""
+
+#: registryform/templates/registryform/about.html:38
+msgid "Full Audit Trail"
+msgstr ""
+
+#: registryform/templates/registryform/about.html:39
+msgid ""
+"Every action is logged with a tamper-proof audit trail, ensuring "
+"accountability and regulatory compliance."
+msgstr ""
+
+#: registryform/templates/registryform/about.html:47
+#, fuzzy
+#| msgid "Medical history"
+msgid "Medical team"
+msgstr "Istoric medical"
+
+#: registryform/templates/registryform/about.html:50
+msgid "Built for Cardiology Teams"
+msgstr ""
+
+#: registryform/templates/registryform/about.html:52
+msgid "Patient records with encrypted medical history"
+msgstr "Înregistrări pacienți cu istoric medical criptat"
+
+#: registryform/templates/registryform/about.html:53
+msgid "Visit tracking linked to doctors and rooms"
+msgstr ""
+
+#: registryform/templates/registryform/about.html:54
+msgid "Inpatient admission management with bed allocation"
+msgstr ""
+
+#: registryform/templates/registryform/about.html:55
+msgid "Role-based access and full change history"
+msgstr ""
+
+#: registryform/templates/registryform/about.html:56
+msgid "Multi-language support"
+msgstr ""
 
 #: registryform/templates/registryform/admission_form.html:5
 msgid "Edit Admission"
@@ -356,17 +758,42 @@ msgid "Type a name or patient number…"
 msgstr "Introduceți un nume sau număr de pacient…"
 
 #: registryform/templates/registryform/admission_form.html:33
+#: registryform/templates/registryform/bill_form.html:27
+#: registryform/templates/registryform/measurement_form.html:156
+#: registryform/templates/registryform/medication_entry_form.html:10
 #: registryform/templates/registryform/patient_form.html:10
 #: registryform/templates/registryform/visit_form.html:33
 msgid "Save"
 msgstr "Salvează"
 
 #: registryform/templates/registryform/admission_form.html:34
+#: registryform/templates/registryform/bill_form.html:28
 #: registryform/templates/registryform/confirm_delete.html:13
+#: registryform/templates/registryform/measurement_form.html:158
+#: registryform/templates/registryform/medication_entry_form.html:12
 #: registryform/templates/registryform/patient_form.html:11
 #: registryform/templates/registryform/visit_form.html:34
 msgid "Cancel"
 msgstr "Anulează"
+
+#: registryform/templates/registryform/admission_form.html:37
+#: registryform/templates/registryform/list_bills.html:21
+#: registryform/templates/registryform/patient_form.html:24
+#: registryform/templates/registryform/visit_form.html:37
+msgid "New bill"
+msgstr ""
+
+#: registryform/templates/registryform/bill_form.html:5
+#, fuzzy
+#| msgid "Edit Visit"
+msgid "Edit Bill"
+msgstr "Editare vizită"
+
+#: registryform/templates/registryform/bill_form.html:5
+#, fuzzy
+#| msgid "Add New Visit"
+msgid "Add New Bill"
+msgstr "Adaugă vizită nouă"
 
 #: registryform/templates/registryform/confirm_delete.html:6
 msgid "Confirm Delete"
@@ -385,9 +812,55 @@ msgstr "Pagina Birou"
 msgid "should display an overview of the patients and visits"
 msgstr "ar trebui să afișeze o prezentare generală a pacienților și vizitelor"
 
-#: registryform/templates/registryform/home.html:7
-msgid "Home Page"
-msgstr "Pagina principală"
+#: registryform/templates/registryform/home.html:27
+msgid "Previous"
+msgstr ""
+
+#: registryform/templates/registryform/home.html:31
+msgid "Next"
+msgstr ""
+
+#: registryform/templates/registryform/home.html:42
+msgid "Cardiac Diagnostics"
+msgstr "Diagnostic cardiac"
+
+#: registryform/templates/registryform/home.html:43
+msgid ""
+"Comprehensive ECG, echocardiography, and stress testing to assess heart "
+"function and detect conditions early."
+msgstr ""
+
+#: registryform/templates/registryform/home.html:51
+#, fuzzy
+#| msgid "Edit Admission"
+msgid "Inpatient Admissions"
+msgstr "Editare internare"
+
+#: registryform/templates/registryform/home.html:52
+msgid ""
+"Seamless management of cardiac admissions with real-time bed availability "
+"and specialist coordination."
+msgstr ""
+
+#: registryform/templates/registryform/home.html:60
+#, fuzzy
+#| msgid "Patient Nr."
+msgid "Patient Registry"
+msgstr "Nr. pacient"
+
+#: registryform/templates/registryform/home.html:61
+msgid ""
+"Secure, encrypted records for every patient — accessible only to authorised "
+"clinical staff."
+msgstr ""
+
+#: registryform/templates/registryform/home.html:69
+msgid "Ready to streamline your cardiology practice?"
+msgstr ""
+
+#: registryform/templates/registryform/home.html:70
+msgid "Sign in or create an account to access the full patient registry."
+msgstr ""
 
 #: registryform/templates/registryform/list_admissions.html:9
 msgid "New admission"
@@ -399,12 +872,14 @@ msgid "Search by patient name…"
 msgstr "Căutare după numele pacientului…"
 
 #: registryform/templates/registryform/list_admissions.html:16
+#: registryform/templates/registryform/list_bills.html:32
 #: registryform/templates/registryform/list_patients.html:16
 #: registryform/templates/registryform/list_visits.html:16
 msgid "Search"
 msgstr "Caută"
 
 #: registryform/templates/registryform/list_admissions.html:17
+#: registryform/templates/registryform/list_bills.html:33
 #: registryform/templates/registryform/list_patients.html:17
 #: registryform/templates/registryform/list_visits.html:17
 msgid "Clear"
@@ -423,8 +898,13 @@ msgid "Discharge Date"
 msgstr "Data externării"
 
 #: registryform/templates/registryform/list_admissions.html:32
+#: registryform/templates/registryform/list_bills.html:47
 #: registryform/templates/registryform/list_patients.html:29
 #: registryform/templates/registryform/list_visits.html:30
+#: registryform/templates/registryform/measurement_list.html:37
+#: registryform/templates/registryform/medication_plan.html:22
+#: registryform/templates/registryform/patient_form.html:34
+#: registryform/templates/registryform/patient_form.html:88
 msgid "Actions"
 msgstr "Acțiuni"
 
@@ -433,14 +913,59 @@ msgid "Dr."
 msgstr "Dr."
 
 #: registryform/templates/registryform/list_admissions.html:46
+#: registryform/templates/registryform/list_bills.html:65
 #: registryform/templates/registryform/list_patients.html:40
 #: registryform/templates/registryform/list_visits.html:42
+#: registryform/templates/registryform/measurement_list.html:64
+#: registryform/templates/registryform/medication_plan.html:33
+#: registryform/templates/registryform/patient_form.html:49
+#: registryform/templates/registryform/patient_form.html:105
 msgid "Edit"
 msgstr "Editează"
 
 #: registryform/templates/registryform/list_admissions.html:51
 msgid "No admissions found."
 msgstr "Nu s-au găsit internări."
+
+#: registryform/templates/registryform/list_bills.html:10
+msgid "Bills for Visit"
+msgstr ""
+
+#: registryform/templates/registryform/list_bills.html:12
+#, fuzzy
+#| msgid "Edit Admission"
+msgid "Bills for Admission"
+msgstr "Editare internare"
+
+#: registryform/templates/registryform/list_bills.html:14
+msgid "Bills for"
+msgstr ""
+
+#: registryform/templates/registryform/list_bills.html:28
+#, fuzzy
+#| msgid "Search by patient name…"
+msgid "Search by patient or code…"
+msgstr "Căutare după numele pacientului…"
+
+#: registryform/templates/registryform/list_bills.html:43
+#: registryform/templates/registryform/patient_form.html:32
+msgid "Encounter"
+msgstr ""
+
+#: registryform/templates/registryform/list_bills.html:44
+msgid "Fixed cost"
+msgstr ""
+
+#: registryform/templates/registryform/list_bills.html:46
+#: registryform/templates/registryform/patient_form.html:33
+msgid "Total"
+msgstr ""
+
+#: registryform/templates/registryform/list_bills.html:69
+#, fuzzy
+#| msgid "No visits found."
+msgid "No bills found."
+msgstr "Nu s-au găsit vizite."
 
 #: registryform/templates/registryform/list_patients.html:9
 msgid "New patient"
@@ -458,7 +983,7 @@ msgstr "Data nașterii"
 msgid "Age"
 msgstr "Vârstă"
 
-#: registryform/templates/registryform/list_patients.html:45
+#: registryform/templates/registryform/list_patients.html:46
 msgid "No patients found."
 msgstr "Nu s-au găsit pacienți."
 
@@ -482,6 +1007,170 @@ msgstr "min"
 msgid "No visits found."
 msgstr "Nu s-au găsit vizite."
 
+#: registryform/templates/registryform/measurement_form.html:5
+#, python-format
+msgid "Edit Measurement #%(seq)s"
+msgstr "Editare măsurătoare #%(seq)s"
+
+#: registryform/templates/registryform/measurement_form.html:5
+#, fuzzy
+#| msgid "New patient"
+msgid "New Measurement"
+msgstr "Pacient nou"
+
+#: registryform/templates/registryform/measurement_form.html:12
+msgid "Record"
+msgstr "Înregistrare"
+
+#: registryform/templates/registryform/measurement_form.html:32
+msgid "Vital Signs"
+msgstr "Semne vitale"
+
+#: registryform/templates/registryform/measurement_form.html:64
+msgid "Anthropometric"
+msgstr "Antropometric"
+
+#: registryform/templates/registryform/measurement_form.html:76
+msgid "BMI (kg/m²)"
+msgstr "IMC (kg/m²)"
+
+#: registryform/templates/registryform/measurement_form.html:84
+msgid "Lipid Panel"
+msgstr "Panel lipidic"
+
+#: registryform/templates/registryform/measurement_form.html:108
+msgid "Metabolic"
+msgstr "Metabolic"
+
+#: registryform/templates/registryform/measurement_form.html:120
+msgid "Cardiac Function"
+msgstr "Funcție cardiacă"
+
+#: registryform/templates/registryform/measurement_form.html:136
+msgid "ECG Parameters"
+msgstr "Parametri ECG"
+
+#: registryform/templates/registryform/measurement_list.html:8
+#, fuzzy
+#| msgid "Back to login"
+msgid "Back to patient"
+msgstr "Înapoi la autentificare"
+
+#: registryform/templates/registryform/measurement_list.html:9
+#, fuzzy
+#| msgid "Add New Patient"
+msgid "Add Measurement"
+msgstr "Adaugă pacient nou"
+
+#: registryform/templates/registryform/measurement_list.html:18
+#: registryform/templates/registryform/patient_form.html:83
+msgid "Date"
+msgstr ""
+
+#: registryform/templates/registryform/measurement_list.html:19
+#: registryform/templates/registryform/patient_form.html:84
+msgid "BP (mmHg)"
+msgstr "TA (mmHg)"
+
+#: registryform/templates/registryform/measurement_list.html:20
+#: registryform/templates/registryform/patient_form.html:85
+msgid "HR (bpm)"
+msgstr "FC (bpm)"
+
+#: registryform/templates/registryform/measurement_list.html:21
+msgid "RR"
+msgstr "FR"
+
+#: registryform/templates/registryform/measurement_list.html:22
+#: registryform/templates/registryform/patient_form.html:86
+#, python-format
+msgid "SpO₂ (%%)"
+msgstr ""
+
+#: registryform/templates/registryform/measurement_list.html:23
+msgid "Temp (°C)"
+msgstr "Temp (°C)"
+
+#: registryform/templates/registryform/measurement_list.html:26
+msgid "BMI"
+msgstr "IMC"
+
+#: registryform/templates/registryform/measurement_list.html:27
+msgid "T. Chol (mmol/L)"
+msgstr "Col. total (mmol/L)"
+
+#: registryform/templates/registryform/measurement_list.html:28
+msgid "LDL (mmol/L)"
+msgstr "LDL (mmol/L)"
+
+#: registryform/templates/registryform/measurement_list.html:29
+msgid "HDL (mmol/L)"
+msgstr "HDL (mmol/L)"
+
+#: registryform/templates/registryform/measurement_list.html:30
+msgid "TG (mmol/L)"
+msgstr "TG (mmol/L)"
+
+#: registryform/templates/registryform/measurement_list.html:31
+msgid "Glucose (mmol/L)"
+msgstr "Glicemie (mmol/L)"
+
+#: registryform/templates/registryform/measurement_list.html:32
+#, python-format
+msgid "LVEF (%%)"
+msgstr ""
+
+#: registryform/templates/registryform/measurement_list.html:34
+msgid "QTc (ms)"
+msgstr "QTc (ms)"
+
+#: registryform/templates/registryform/measurement_list.html:35
+msgid "PR (ms)"
+msgstr "PR (ms)"
+
+#: registryform/templates/registryform/measurement_list.html:36
+msgid "QRS (ms)"
+msgstr "QRS (ms)"
+
+#: registryform/templates/registryform/measurement_list.html:69
+#: registryform/templates/registryform/patient_form.html:109
+msgid "No measurements recorded yet."
+msgstr "Nu există măsurători înregistrate."
+
+#: registryform/templates/registryform/medication_entry_form.html:5
+#, fuzzy
+#| msgid "Edit Admission"
+msgid "Edit Medication"
+msgstr "Editare internare"
+
+#: registryform/templates/registryform/medication_entry_form.html:5
+#: registryform/templates/registryform/medication_plan.html:11
+#, fuzzy
+#| msgid "Add New Admission"
+msgid "Add Medication"
+msgstr "Adaugă internare nouă"
+
+#: registryform/templates/registryform/medication_plan.html:6
+#: registryform/templates/registryform/patient_form.html:64
+msgid "Medication Plan"
+msgstr ""
+
+#: registryform/templates/registryform/medication_plan.html:7
+#, fuzzy
+#| msgid "Back to login"
+msgid "Back to Patient"
+msgstr "Înapoi la autentificare"
+
+#: registryform/templates/registryform/medication_plan.html:18
+#, fuzzy
+#| msgid "Medical history"
+msgid "Medication"
+msgstr "Istoric medical"
+
+#: registryform/templates/registryform/medication_plan.html:39
+msgid "No medications in this plan yet."
+msgstr ""
+
 #: registryform/templates/registryform/patient_form.html:5
 msgid "Edit Patient"
 msgstr "Editare pacient"
@@ -489,6 +1178,32 @@ msgstr "Editare pacient"
 #: registryform/templates/registryform/patient_form.html:5
 msgid "Add New Patient"
 msgstr "Adaugă pacient nou"
+
+#: registryform/templates/registryform/patient_form.html:21
+msgid "Billing"
+msgstr ""
+
+#: registryform/templates/registryform/patient_form.html:23
+msgid "View bills"
+msgstr ""
+
+#: registryform/templates/registryform/patient_form.html:53
+msgid "No bills for this patient yet."
+msgstr ""
+
+#: registryform/templates/registryform/patient_form.html:65
+msgid "View / edit plan"
+msgstr ""
+
+#: registryform/templates/registryform/patient_form.html:74
+msgid "View all"
+msgstr "Vezi toate"
+
+#: registryform/templates/registryform/patient_form.html:75
+#, fuzzy
+#| msgid "New patient"
+msgid "New measurement"
+msgstr "Pacient nou"
 
 #: registryform/templates/registryform/visit_form.html:5
 msgid "Edit Visit"
@@ -502,26 +1217,100 @@ msgstr "Adaugă vizită nouă"
 msgid "Patient Nr.:"
 msgstr "Nr. pacient:"
 
-#: registryform/views.py:35 registryform/views.py:87
+#: registryform/views.py:36 registryform/views.py:88
 msgid "Patient saved successfully."
 msgstr "Pacientul a fost salvat cu succes."
 
-#: registryform/views.py:42 registryform/views.py:94
+#: registryform/views.py:43 registryform/views.py:104
 msgid "Visit saved successfully."
 msgstr "Vizita a fost salvată cu succes."
 
-#: registryform/views.py:103
+#: registryform/views.py:113
 msgid "Patient deleted successfully."
 msgstr "Pacientul a fost șters cu succes."
 
-#: registryform/views.py:113
+#: registryform/views.py:123
 msgid "Visit deleted successfully."
 msgstr "Vizita a fost ștearsă cu succes."
 
-#: registryform/views.py:122 registryform/views.py:151
+#: registryform/views.py:132 registryform/views.py:161
 msgid "Admission saved successfully."
 msgstr "Internarea a fost salvată cu succes."
 
-#: registryform/views.py:160
+#: registryform/views.py:170
 msgid "Admission deleted successfully."
 msgstr "Internarea a fost ștearsă cu succes."
+
+#: registryform/views.py:220 registryform/views.py:253
+#, fuzzy
+#| msgid "Visit saved successfully."
+msgid "Bill saved successfully."
+msgstr "Vizita a fost salvată cu succes."
+
+#: registryform/views.py:262
+#, fuzzy
+#| msgid "Visit deleted successfully."
+msgid "Bill deleted successfully."
+msgstr "Vizita a fost ștearsă cu succes."
+
+#: registryform/views.py:283
+#, fuzzy
+#| msgid "Admission saved successfully."
+msgid "Medication added successfully."
+msgstr "Internarea a fost salvată cu succes."
+
+#: registryform/views.py:309
+#, fuzzy
+#| msgid "Admission deleted successfully."
+msgid "Medication updated successfully."
+msgstr "Internarea a fost ștearsă cu succes."
+
+#: registryform/views.py:325
+#, fuzzy
+#| msgid "Admission saved successfully."
+msgid "Medication removed successfully."
+msgstr "Internarea a fost salvată cu succes."
+
+#: registryform/views.py:351
+#, fuzzy
+#| msgid "Patient saved successfully."
+msgid "Measurement saved successfully."
+msgstr "Pacientul a fost salvat cu succes."
+
+#: registryform/views.py:376
+#, fuzzy
+#| msgid "Patient deleted successfully."
+msgid "Measurement updated successfully."
+msgstr "Pacientul a fost șters cu succes."
+
+#: registryform/views.py:392
+#, fuzzy
+#| msgid "Patient deleted successfully."
+msgid "Measurement deleted successfully."
+msgstr "Pacientul a fost șters cu succes."
+
+#~ msgid ""
+#~ "CardiologyDesk is a web application designed to manage patient records "
+#~ "and visits for cardiology clinics."
+#~ msgstr ""
+#~ "CardiologyDesk este o aplicație web concepută pentru gestionarea fișelor "
+#~ "pacienților și a vizitelor în clinicile de cardiologie."
+
+#~ msgid ""
+#~ "It provides an intuitive interface for healthcare professionals to "
+#~ "create, view, and edit patient information and visit details."
+#~ msgstr ""
+#~ "Oferă o interfață intuitivă pentru profesioniștii din domeniul sănătății "
+#~ "pentru a crea, vizualiza și edita informațiile pacienților și detaliile "
+#~ "vizitelor."
+
+#~ msgid ""
+#~ "The application is built using Django, a powerful Python web framework, "
+#~ "and incorporates user authentication to ensure data security."
+#~ msgstr ""
+#~ "Aplicația este construită folosind Django, un framework web Python "
+#~ "puternic, și include autentificarea utilizatorilor pentru a asigura "
+#~ "securitatea datelor."
+
+#~ msgid "Home Page"
+#~ msgstr "Pagina principală"

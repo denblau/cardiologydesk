@@ -172,6 +172,7 @@ class Bill(models.Model):
 
 
 class MedicationPlan(models.Model):
+    
     patient = models.OneToOneField(Patient, on_delete=models.CASCADE, related_name='medication_plan')
     created_at = models.DateTimeField(default=timezone.now)
     history = HistoricalRecords()
@@ -181,6 +182,7 @@ class MedicationPlan(models.Model):
 
 
 class MedicationEntry(models.Model):
+    
     plan = models.ForeignKey(MedicationPlan, on_delete=models.CASCADE, related_name='entries')
     name = EncryptedTextField(max_length=255)
     quantity = EncryptedTextField(max_length=255)
@@ -190,6 +192,61 @@ class MedicationEntry(models.Model):
 
     def __str__(self):
         return f'{self.name} ({self.plan.patient})'
+
+
+class ClinicalMeasurement(models.Model):
+
+    patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='measurements')
+    measured_at = models.DateField(verbose_name=_('Measurement Date'))
+    sequence = models.PositiveIntegerField(verbose_name=_('Sequence'))
+
+    systolic_bp = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name=_('Systolic Blood Pressure'))
+    diastolic_bp = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name=_('Diastolic Blood Pressure'))
+    heart_rate = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name=_('Heart Rate'))
+    respiratory_rate = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name=_('Respiratory Rate'))
+    spo2 = models.DecimalField(max_digits=4, decimal_places=1, null=True, blank=True, verbose_name=_('Oxygen Saturation (SpO₂)'))
+    body_temperature = models.DecimalField(max_digits=4, decimal_places=1, null=True, blank=True, verbose_name=_('Body Temperature'))
+
+    weight_kg = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True, verbose_name=_('Weight'))
+    height_cm = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True, verbose_name=_('Height'))
+
+    total_cholesterol = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True, verbose_name=_('Total Cholesterol'))
+    ldl_cholesterol = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True, verbose_name=_('LDL Cholesterol'))
+    hdl_cholesterol = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True, verbose_name=_('HDL Cholesterol'))
+    triglycerides = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True, verbose_name=_('Triglycerides'))
+
+    blood_glucose = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True, verbose_name=_('Blood Glucose'))
+
+    lvef = models.DecimalField(max_digits=4, decimal_places=1, null=True, blank=True, verbose_name=_('Left Ventricular Ejection Fraction (LVEF)'))
+    nt_probnp = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, verbose_name=_('NT-proBNP'))
+
+    qtc_interval = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name=_('QTc Interval'))
+    pr_interval = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name=_('PR Interval'))
+    qrs_duration = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name=_('QRS Duration'))
+
+    notes = models.TextField(null=True, blank=True, verbose_name=_('Notes'))
+    history = HistoricalRecords()
+
+    class Meta:
+        ordering = ['-measured_at', '-sequence']
+        unique_together = [('patient', 'sequence')]
+        verbose_name = _('Clinical Measurement')
+        verbose_name_plural = _('Clinical Measurements')
+
+    def save(self, *args, **kwargs):
+        if not self.pk and not self.sequence:
+            count = ClinicalMeasurement.objects.filter(patient=self.patient).count()
+            self.sequence = count + 1
+        super().save(*args, **kwargs)
+
+    @property
+    def computed_bmi(self):
+        if self.weight_kg and self.height_cm and self.height_cm > 0:
+            return round(float(self.weight_kg) / (float(self.height_cm) / 100) ** 2, 1)
+        return None
+
+    def __str__(self):
+        return f'Measurement #{self.sequence} – {self.patient} ({self.measured_at})'
 
 
 class AuditLog(models.Model):

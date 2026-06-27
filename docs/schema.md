@@ -125,6 +125,32 @@ erDiagram
         encrypted extra_indications
     }
 
+    ClinicalMeasurement {
+        int id PK
+        int patient_id FK
+        date measured_at
+        int sequence
+        int systolic_bp "mmHg"
+        int diastolic_bp "mmHg"
+        int heart_rate "bpm"
+        int respiratory_rate "breaths/min"
+        decimal spo2 "%"
+        decimal body_temperature "°C"
+        decimal weight_kg "kg"
+        decimal height_cm "cm"
+        decimal total_cholesterol "mmol/L"
+        decimal ldl_cholesterol "mmol/L"
+        decimal hdl_cholesterol "mmol/L"
+        decimal triglycerides "mmol/L"
+        decimal blood_glucose "mmol/L"
+        decimal lvef "%"
+        decimal nt_probnp "pg/mL"
+        int qtc_interval "ms"
+        int pr_interval "ms"
+        int qrs_duration "ms"
+        text notes
+    }
+
     %% ── relationships ─────────────────────────────────────────────
 
     CustomUser ||--o{ RegistrationToken : "created_by"
@@ -143,6 +169,7 @@ erDiagram
     CustomUser ||--o{ AuditLog        : "user"
     Patient   ||--o| MedicationPlan   : "medication_plan"
     MedicationPlan ||--o{ MedicationEntry : "entries"
+    Patient ||--o{ ClinicalMeasurement : "measurements"
 ```
 
 ## Notes
@@ -151,5 +178,6 @@ erDiagram
 - `Bill` has a database-level `CheckConstraint` (`bill_requires_single_encounter`) that enforces exactly one of `visit` or `admission` to be set (the XOR relationship shown above).
 - `Bed.room` is limited to rooms with `room_type = 'ward'` via `limit_choices_to`.
 - `MedicationPlan` is a one-to-one extension of `Patient` — created on demand, at most one per patient.
+- `ClinicalMeasurement` stores key cardiology-relevant clinical and biometric parameters per patient. All measurement value fields are optional (nullable) except `patient` and `measured_at`. `sequence` is auto-assigned per patient on first save.
 - All core domain models carry `HistoricalRecords()` from `django-simple-history` for full change history.
 - `AuditLog` is immutable — no update or delete operations are permitted through any interface.
