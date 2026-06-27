@@ -21,6 +21,12 @@ The following fields must remain encrypted (`django-encrypted-model-fields`):
 - `Admission`: `reason`, `notes`
 - `MedicationEntry`: `name`, `quantity`, `frequency`, `extra_indications`
 
+## Model Schema Reference
+
+`docs/schema.md` contains the authoritative Mermaid ER diagram for all models and their relationships. Read it when you need to understand model structure or relationships before writing queries, views, or forms.
+
+**Keep `docs/schema.md` in sync with every model change.** After adding, removing, or modifying any model or field in `registryform/models.py` or `accounts/models.py`, update the ER diagram and the Notes section in `docs/schema.md` to reflect the new state before considering the task complete.
+
 ## Model History
 
 Every domain model (`Patient`, `Doctor`, `Room`, `Bed`, `Visit`, `Admission`, `ConsultationCode`, `Bill`, `MedicationPlan`, `MedicationEntry`) must keep `history = HistoricalRecords()`. Register new models with `SimpleHistoryAdmin`.
