@@ -11,11 +11,10 @@ This document outlines HIPAA (Health Insurance Portability and Accountability Ac
 ## Table of Contents
 
 1. [HIPAA Requirements](#hipaa-requirements)
-2. [Current Implementation](#current-implementation)
-3. [Required Controls](#required-controls)
-4. [Implementation Checklist](#implementation-checklist)
-5. [Security Best Practices](#security-best-practices)
-6. [Data Handling Guidelines](#data-handling-guidelines)
+2. [Required Controls](#required-controls)
+3. [Implementation Checklist](#implementation-checklist)
+4. [Security Best Practices](#security-best-practices)
+5. [Data Handling Guidelines](#data-handling-guidelines)
 
 ---
 
@@ -34,53 +33,6 @@ This document outlines HIPAA (Health Insurance Portability and Accountability Ac
 ### The Breach Notification Rule
 - Entities must notify individuals when their PHI is breached
 - Requires notification to affected individuals, HHS, and media (if >500 individuals affected)
-
----
-
-## Current Implementation
-
-### ✅ What's Already in Place
-
-#### 1. **Encrypted Fields** (`registryform/models.py`)
-```python
-from encrypted_model_fields.fields import EncryptedDateField, EncryptedIntegerField
-
-class Patient(models.Model):
-    firstname = models.CharField(max_length=100)
-    lastname = models.CharField(max_length=100)
-    dateofbirth = EncryptedDateField()  # ✅ Encrypted
-    age = EncryptedIntegerField()       # ✅ Encrypted
-```
-- **Status**: Sensitive data encrypted at rest using `django-encrypted-model-fields`
-- **Benefit**: Protects against database exposure
-
-#### 2. **Audit Logging** (`registryform/models.py`)
-```python
-class AuditLog(models.Model):
-    user = models.ForeignKey(get_user_model(), on_delete=models.PROTECT)
-    action = models.CharField(max_length=10, choices=ACTION_CHOICES)
-    path = models.CharField(max_length=255)
-    status_code = models.IntegerField()
-    timestamp = models.DateTimeField(auto_now_add=True, db_index=True)
-```
-- **Status**: Tracks all access to patient data
-- **Benefit**: Provides accountability and breach detection
-
-#### 3. **Historical Records** (via `django-simple-history`)
-```python
-class Patient(models.Model):
-    history = HistoricalRecords()
-
-class Visit(models.Model):
-    history = HistoricalRecords()
-```
-- **Status**: Automatic change tracking for all model modifications
-- **Benefit**: Complete audit trail of data modifications
-
-#### 4. **Authentication** (`accounts/views.py`)
-- Custom user model with email-based login
-- Password hashing via Django's built-in system
-- Login required for all patient/visit views via `LoginRequiredMixin`
 
 ---
 
@@ -226,27 +178,6 @@ Needed:
   - [ ] Implement automatic data deletion
   - [ ] Create archival procedures
   - [ ] Document retention schedule
-
-### Priority 3: Ongoing (Quarterly/Annually)
-
-- [ ] **Security Audit**
-  - [ ] Penetration testing
-  - [ ] Code review for vulnerabilities
-  - [ ] Dependency vulnerability scanning
-
-- [ ] **Compliance Review**
-  - [ ] Access review (who has what permissions)
-  - [ ] Audit log analysis
-  - [ ] Incident log review
-
-- [ ] **Training & Documentation**
-  - [ ] Annual HIPAA training for all users
-  - [ ] Security policy updates
-  - [ ] Incident response drills
-
-- [ ] **Disaster Recovery Testing**
-  - [ ] Test backup restoration
-  - [ ] Document RTO/RPO targets
 
 ---
 
