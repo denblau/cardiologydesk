@@ -33,9 +33,8 @@ Every domain model (`Patient`, `Doctor`, `Room`, `Bed`, `Visit`, `Admission`, `C
 - **`Bed.room`** is limited to ward-type rooms via `limit_choices_to={'room_type': 'ward'}`. Don't relax this.
 - **`MedicationPlanView`** uses `get_or_create` so a plan is auto-created on first access — there is intentionally no separate "create plan" flow.
 
-## Audit Logging Scope Gap
-
-`AuditLoggingMiddleware` logs authenticated requests where `'patient'`, `'visit'`, or `'admission'` appears in the URL path. `/bills/` and `/medication/` paths are **not** currently logged. When adding new sensitive endpoints, update the middleware path condition.
+> **Note:**
+> `AuditLoggingMiddleware` logs authenticated requests where `'patient'`, `'visit'`, or `'admission'` appears in the URL path. `/bills/` and `/medication/` paths are **not** currently logged. When adding new sensitive endpoints, update the middleware path condition.
 
 ## Authentication Quirks
 
