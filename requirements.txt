@@ -5,9 +5,14 @@ dj-database-url==3.0.1
 Django==5.2.9
 django-encrypted-model-fields==0.6.5
 django-simple-history==3.11.0
+django-stubs==6.0.6
+django-stubs-ext==6.0.6
 gunicorn==23.0.0
+packaging==26.2
 psycopg2-binary==2.9.11
 pycparser==3.0
 setuptools==80.10.2
 sqlparse==0.5.5
+types-PyYAML==6.0.12.20260518
+typing_extensions==4.16.0
 whitenoise==6.9.0
