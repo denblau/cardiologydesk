@@ -8,7 +8,6 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from encrypted_model_fields.fields import (
     EncryptedDateField,
-    EncryptedIntegerField,
     EncryptedTextField,
 )
 from simple_history.models import HistoricalRecords

@@ -1,60 +1,91 @@
-{% extends 'base.html' %}
-{% load i18n %}
-{% load static %}
-
-{% block title %}{% trans "About" %} — CardiologyDesk{% endblock %}
-
-{% block content %}
+{% extends 'base.html' %} {% load i18n %} {% load static %} {% block title %}{%
+trans "About" %} — CardiologyDesk{% endblock %} {% block content %}
 <div class="row align-items-center g-5 py-4">
-  <div class="col-md-6">
-    <h1 class="display-5 fw-bold">{% trans "About CardiologyDesk" %}</h1>
-    <p class="lead">{% trans "CardiologyDesk is a HIPAA-aware patient registry built specifically for cardiology clinics, giving clinical teams a single, secure place to manage patients, visits, and admissions." %}</p>
-    <p>{% trans "Designed with the cardiology workflow in mind, CardiologyDesk reduces administrative overhead so your team can focus on what matters most — patient care." %}</p>
-    <a class="btn btn-primary" href="{% url 'accounts:register' %}">{% trans "Get Started" %}</a>
-  </div>
-  <div class="col-md-6">
-    <img src="{% static 'images/hospital-building-notext.svg' %}" class="img-fluid rounded shadow" alt="{% trans 'Cardiology clinic' %}">
-  </div>
+    <div class="col-md-6">
+        <h1 class="display-5 fw-bold">{% trans "About CardiologyDesk" %}</h1>
+        <p class="lead">
+            {% trans "CardiologyDesk is a HIPAA-aware patient registry built
+            specifically for cardiology clinics, giving clinical teams a single,
+            secure place to manage patients, visits, and admissions." %}
+        </p>
+        <p>
+            {% trans "Designed with the cardiology workflow in mind,
+            CardiologyDesk reduces administrative overhead so your team can
+            focus on what matters most — patient care." %}
+        </p>
+        <a class="btn btn-primary" href="{% url 'accounts:register' %}"
+            >{% trans "Get Started" %}</a
+        >
+    </div>
+    <div class="col-md-6">
+        <img
+            src="{% static 'images/hospital-building-notext.svg' %}"
+            class="img-fluid rounded shadow"
+            alt="{% trans 'Cardiology clinic' %}"
+        />
+    </div>
 </div>
 
-<hr class="my-5">
+<hr class="my-5" />
 
 <div class="row g-4 py-3">
-  <div class="col-12">
-    <h2 class="text-center mb-4">{% trans "Our Mission" %}</h2>
-  </div>
-  <div class="col-md-4 text-center">
-    <span class="fs-1">🔒</span>
-    <h5 class="mt-3">{% trans "Privacy First" %}</h5>
-    <p>{% trans "All sensitive patient data is encrypted at rest. We follow HIPAA guidelines to protect every record." %}</p>
-  </div>
-  <div class="col-md-4 text-center">
-    <span class="fs-1">⚡</span>
-    <h5 class="mt-3">{% trans "Clinical Efficiency" %}</h5>
-    <p>{% trans "Streamlined workflows for registering patients, scheduling visits, and managing ward admissions — all in one place." %}</p>
-  </div>
-  <div class="col-md-4 text-center">
-    <span class="fs-1">📊</span>
-    <h5 class="mt-3">{% trans "Full Audit Trail" %}</h5>
-    <p>{% trans "Every action is logged with a tamper-proof audit trail, ensuring accountability and regulatory compliance." %}</p>
-  </div>
+    <div class="col-12">
+        <h2 class="text-center mb-4">{% trans "Our Mission" %}</h2>
+    </div>
+    <div class="col-md-4 text-center">
+        <span class="fs-1">🔒</span>
+        <h5 class="mt-3">{% trans "Privacy First" %}</h5>
+        <p>
+            {% trans "All sensitive patient data is encrypted at rest. We follow
+            HIPAA guidelines to protect every record." %}
+        </p>
+    </div>
+    <div class="col-md-4 text-center">
+        <span class="fs-1">⚡</span>
+        <h5 class="mt-3">{% trans "Clinical Efficiency" %}</h5>
+        <p>
+            {% trans "Streamlined workflows for registering patients, scheduling
+            visits, and managing ward admissions — all in one place." %}
+        </p>
+    </div>
+    <div class="col-md-4 text-center">
+        <span class="fs-1">📊</span>
+        <h5 class="mt-3">{% trans "Full Audit Trail" %}</h5>
+        <p>
+            {% trans "Every action is logged with a tamper-proof audit trail,
+            ensuring accountability and regulatory compliance." %}
+        </p>
+    </div>
 </div>
 
-<hr class="my-5">
+<hr class="my-5" />
 
 <div class="row align-items-center g-5 py-3">
-  <div class="col-md-6">
-    <img src="{% static 'images/waiting-room-notext.svg' %}" class="img-fluid rounded shadow" alt="{% trans 'Medical team' %}">
-  </div>
-  <div class="col-md-6">
-    <h2>{% trans "Built for Cardiology Teams" %}</h2>
-    <ul class="list-unstyled mt-3">
-      <li class="mb-2">✅ {% trans "Patient records with encrypted medical history" %}</li>
-      <li class="mb-2">✅ {% trans "Visit tracking linked to doctors and rooms" %}</li>
-      <li class="mb-2">✅ {% trans "Inpatient admission management with bed allocation" %}</li>
-      <li class="mb-2">✅ {% trans "Role-based access and full change history" %}</li>
-      <li class="mb-2">✅ {% trans "Multi-language support" %}</li>
-    </ul>
-  </div>
+    <div class="col-md-6">
+        <img
+            src="{% static 'images/waiting-room-notext.svg' %}"
+            class="img-fluid rounded shadow"
+            alt="{% trans 'Medical team' %}"
+        />
+    </div>
+    <div class="col-md-6">
+        <h2>{% trans "Built for Cardiology Teams" %}</h2>
+        <ul class="list-unstyled mt-3">
+            <li class="mb-2">
+                ✅ {% trans "Patient records with encrypted medical history" %}
+            </li>
+            <li class="mb-2">
+                ✅ {% trans "Visit tracking linked to doctors and rooms" %}
+            </li>
+            <li class="mb-2">
+                ✅ {% trans "Inpatient admission management with bed allocation"
+                %}
+            </li>
+            <li class="mb-2">
+                ✅ {% trans "Role-based access and full change history" %}
+            </li>
+            <li class="mb-2">✅ {% trans "Multi-language support" %}</li>
+        </ul>
+    </div>
 </div>
 {% endblock %}

@@ -1,6 +1,17 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
-from .models import Admission, Bed, Bill, ClinicalMeasurement, ConsultationCode, MedicationEntry, MedicationPlan, Patient, Visit
+
+from .models import (
+    Admission,
+    Bed,
+    Bill,
+    ClinicalMeasurement,
+    ConsultationCode,
+    MedicationEntry,
+    MedicationPlan,
+    Patient,
+    Visit,
+)
 
 DATETIME_LOCAL_FORMAT = '%Y-%m-%dT%H:%M'
 
@@ -21,7 +32,7 @@ class PatientForm(forms.ModelForm):
             'lastname': _('Last Name'),
             'medicalhistory': _('Medical history'),
             'dateofbirth': _('Date of Birth'),
-      
+
         }
         widgets = {
             'firstname': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('First name')}),

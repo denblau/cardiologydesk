@@ -29,7 +29,7 @@ The following fields must remain encrypted (`django-encrypted-model-fields`):
 
 ## Model History
 
-Every domain model (`Patient`, `Doctor`, `Room`, `Bed`, `Visit`, `Admission`, `ConsultationCode`, `Bill`, `MedicationPlan`, `MedicationEntry`) must keep `history = HistoricalRecords()`. Register new models with `SimpleHistoryAdmin`.
+Every domain model (`Patient`, `Doctor`, `Room`, `Bed`, `Visit`, `Admission`, `ConsultationCode`, `Bill`, `MedicationPlan`, `MedicationEntry`, `ClinicalMeasurement`) must keep `history = HistoricalRecords()`. Register new models with `SimpleHistoryAdmin`.
 
 ## Non-Obvious Domain Constraints
 
@@ -40,7 +40,7 @@ Every domain model (`Patient`, `Doctor`, `Room`, `Bed`, `Visit`, `Admission`, `C
 - **`MedicationPlanView`** uses `get_or_create` so a plan is auto-created on first access — there is intentionally no separate "create plan" flow.
 
 > **Note:**
-> `AuditLoggingMiddleware` logs authenticated requests where `'patient'`, `'visit'`, or `'admission'` appears in the URL path. `/bills/` and `/medication/` paths are **not** currently logged. When adding new sensitive endpoints, update the middleware path condition.
+> `AuditLoggingMiddleware` logs authenticated requests where `'patient'`, `'visit'`, `'admission'`, or `'measurement'` appears in the URL path. `/bills/` and `/medication/` paths are **not** currently logged. When adding new sensitive endpoints, update the middleware path condition.
 
 ## Authentication Quirks
 
@@ -54,6 +54,7 @@ Every domain model (`Patient`, `Doctor`, `Room`, `Bed`, `Visit`, `Admission`, `C
 - Apply `PatientDatalistMixin` (defined in `views.py`) to any view whose template needs a patient autocomplete datalist.
 - Apply `SuccessMessageMixin` to all create/edit views and set `success_message`.
 - `BillCreateView` pre-populates `patient`, `visit`, and `admission` from `?patient=`, `?visit=`, `?admission=` query params — preserve this so billing links from other pages work.
+- `ClinicalMeasurement` views (`ListView`, `CreateView`, `EditView`, `DeleteView`) follow the same CBV patterns with `LoginRequiredMixin` and `SuccessMessageMixin`. The list view is nested at `/patient/<pk>/measurements/`. The create view accepts `?patient=` query param pre-population.
 
 ## Django Commands
 

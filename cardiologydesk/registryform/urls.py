@@ -1,13 +1,34 @@
 from django.urls import path
-from .views import (AboutPageView, AdmissionCreateView, AdmissionDeleteView, AdmissionEditView,
-                    AdmissionListView, BillCreateView, BillDeleteView, BillEditView, BillListView,
-                    ClinicalMeasurementCreateView, ClinicalMeasurementDeleteView, ClinicalMeasurementEditView,
-                    ClinicalMeasurementListView, DeskView, HomePageView, MedicationEntryCreateView,
-                    MedicationEntryDeleteView,
-                    MedicationEntryEditView, MedicationPlanView, PatientCreateView, PatientDeleteView,
-                    PatientEditView, PatientListView, VisitCreateView, VisitDeleteView, VisitEditView,
-                    VisitListView)
 
+from .views import (
+                    AboutPageView,
+                    AdmissionCreateView,
+                    AdmissionDeleteView,
+                    AdmissionEditView,
+                    AdmissionListView,
+                    BillCreateView,
+                    BillDeleteView,
+                    BillEditView,
+                    BillListView,
+                    ClinicalMeasurementCreateView,
+                    ClinicalMeasurementDeleteView,
+                    ClinicalMeasurementEditView,
+                    ClinicalMeasurementListView,
+                    DeskView,
+                    HomePageView,
+                    MedicationEntryCreateView,
+                    MedicationEntryDeleteView,
+                    MedicationEntryEditView,
+                    MedicationPlanView,
+                    PatientCreateView,
+                    PatientDeleteView,
+                    PatientEditView,
+                    PatientListView,
+                    VisitCreateView,
+                    VisitDeleteView,
+                    VisitEditView,
+                    VisitListView,
+)
 
 urlpatterns = [
     path('', HomePageView.as_view(), name='home'),

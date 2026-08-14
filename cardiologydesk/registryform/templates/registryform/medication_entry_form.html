@@ -1,19 +1,27 @@
-{% extends 'base.html' %}
-{% load i18n %}
-
-{% block content %}
-  <h1>{% if form.instance.pk %}{% trans "Edit Medication" %}{% else %}{% trans "Add Medication" %}{% endif %}</h1>
-  <form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
+{% extends 'base.html' %} {% load i18n %} {% block content %}
+<h1>
+    {% if form.instance.pk %}{% trans "Edit Medication" %}{% else %}{% trans
+    "Add Medication" %}{% endif %}
+</h1>
+<form method="post">
+    {% csrf_token %} {{ form.as_p }}
     <div class="d-flex gap-2 align-items-center">
-      <button type="submit" class="btn btn-primary">{% trans "Save" %}</button>
-      {% if plan %}
-        <a class="btn btn-outline-secondary" href="{% url 'medication_plan' plan.patient_id %}">{% trans "Cancel" %}</a>
-      {% endif %}
-      {% if form.instance.pk %}
-        <a class="btn btn-outline-danger ms-auto" href="{% url 'medication_entry_delete' form.instance.pk %}">{% trans "Delete" %}</a>
-      {% endif %}
+        <button type="submit" class="btn btn-primary">
+            {% trans "Save" %}
+        </button>
+        {% if plan %}
+        <a
+            class="btn btn-outline-secondary"
+            href="{% url 'medication_plan' plan.patient_id %}"
+            >{% trans "Cancel" %}</a
+        >
+        {% endif %} {% if form.instance.pk %}
+        <a
+            class="btn btn-outline-danger ms-auto"
+            href="{% url 'medication_entry_delete' form.instance.pk %}"
+            >{% trans "Delete" %}</a
+        >
+        {% endif %}
     </div>
-  </form>
+</form>
 {% endblock %}

@@ -1,417 +1,438 @@
 from datetime import date, timedelta
 
-from django.test import TestCase
 from django.core.exceptions import ValidationError
+from django.test import TestCase
 
-from .forms import PatientForm, VisitForm, AdmissionForm
-from .models import Admission, Bed, Bill, ClinicalMeasurement, ConsultationCode, Doctor, Patient, Room, Visit
+from .forms import AdmissionForm, PatientForm, VisitForm
+from .models import (
+    Admission,
+    Bed,
+    Bill,
+    ClinicalMeasurement,
+    ConsultationCode,
+    Doctor,
+    Patient,
+    Room,
+    Visit,
+)
 
 
 class PatientComputedAgeTest(TestCase):
-
     def test_no_dob_returns_none(self):
-        patient = Patient(firstname='Jane', lastname='Doe', dateofbirth=None)
+        patient = Patient(firstname="Jane", lastname="Doe", dateofbirth=None)
         self.assertIsNone(patient.computed_age)
 
     def test_age_is_correct(self):
         # Someone born exactly 30 years ago today should be 30.
         dob = date.today().replace(year=date.today().year - 30)
-        patient = Patient(firstname='John', lastname='Smith', dateofbirth=dob)
+        patient = Patient(firstname="John", lastname="Smith", dateofbirth=dob)
         self.assertEqual(patient.computed_age, 30)
 
     def test_birthday_not_yet_this_year(self):
         # Birthday is tomorrow → still one year younger.
         tomorrow = date.today() + timedelta(days=1)
         dob = tomorrow.replace(year=tomorrow.year - 25)
-        patient = Patient(firstname='Alice', lastname='Brown', dateofbirth=dob)
+        patient = Patient(firstname="Alice", lastname="Brown", dateofbirth=dob)
         self.assertEqual(patient.computed_age, 24)
 
     def test_birthday_was_yesterday(self):
         # Birthday was yesterday → already had the birthday this year.
         yesterday = date.today() - timedelta(days=1)
         dob = yesterday.replace(year=yesterday.year - 25)
-        patient = Patient(firstname='Bob', lastname='Green', dateofbirth=dob)
+        patient = Patient(firstname="Bob", lastname="Green", dateofbirth=dob)
         self.assertEqual(patient.computed_age, 25)
 
 
 class PatientListViewTest(TestCase):
-
     def setUp(self):
         from django.contrib.auth import get_user_model
+
         User = get_user_model()
-        self.user = User.objects.create_user(username='nurse', password='pass1234')
+        self.user = User.objects.create_user(username="nurse", password="pass1234")
 
     def _login(self):
-        self.client.login(username='nurse', password='pass1234')
+        self.client.login(username="nurse", password="pass1234")
 
     def test_age_displayed_for_patient_with_dob(self):
         dob = date.today().replace(year=date.today().year - 40)
-        Patient.objects.create(firstname='Carol', lastname='White', dateofbirth=dob)
+        Patient.objects.create(firstname="Carol", lastname="White", dateofbirth=dob)
         self._login()
-        response = self.client.get('/patients/')
+        response = self.client.get("/patients/")
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, '40')
+        self.assertContains(response, "40")
 
     def test_dash_displayed_for_patient_without_dob(self):
-        Patient.objects.create(firstname='Dave', lastname='Black', dateofbirth=None)
+        Patient.objects.create(firstname="Dave", lastname="Black", dateofbirth=None)
         self._login()
-        response = self.client.get('/patients/')
+        response = self.client.get("/patients/")
         self.assertEqual(response.status_code, 200)
         # Template renders &ndash; when age is None.
-        self.assertContains(response, '&ndash;')
+        self.assertContains(response, "&ndash;")
 
     def test_list_requires_login(self):
-        response = self.client.get('/patients/')
+        response = self.client.get("/patients/")
         # Unauthenticated users are redirected to login.
         self.assertEqual(response.status_code, 302)
-        self.assertIn('/accounts/login/', response['Location'])
+        self.assertIn("/accounts/login/", response["Location"])
 
     def test_search_by_firstname_returns_match(self):
-        Patient.objects.create(firstname='Alice', lastname='Smith', dateofbirth=None)
-        Patient.objects.create(firstname='Bob', lastname='Jones', dateofbirth=None)
+        Patient.objects.create(firstname="Alice", lastname="Smith", dateofbirth=None)
+        Patient.objects.create(firstname="Bob", lastname="Jones", dateofbirth=None)
         self._login()
-        response = self.client.get('/patients/', {'q': 'alice'})
+        response = self.client.get("/patients/", {"q": "alice"})
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Alice')
-        self.assertNotContains(response, 'Bob')
+        self.assertContains(response, "Alice")
+        self.assertNotContains(response, "Bob")
 
     def test_search_by_lastname_returns_match(self):
-        Patient.objects.create(firstname='Carol', lastname='Taylor', dateofbirth=None)
-        Patient.objects.create(firstname='Dan', lastname='Walker', dateofbirth=None)
+        Patient.objects.create(firstname="Carol", lastname="Taylor", dateofbirth=None)
+        Patient.objects.create(firstname="Dan", lastname="Walker", dateofbirth=None)
         self._login()
-        response = self.client.get('/patients/', {'q': 'Taylor'})
+        response = self.client.get("/patients/", {"q": "Taylor"})
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Carol')
-        self.assertNotContains(response, 'Dan')
+        self.assertContains(response, "Carol")
+        self.assertNotContains(response, "Dan")
 
     def test_search_no_results_shows_empty_message(self):
-        Patient.objects.create(firstname='Grace', lastname='Hill', dateofbirth=None)
+        Patient.objects.create(firstname="Grace", lastname="Hill", dateofbirth=None)
         self._login()
-        response = self.client.get('/patients/', {'q': 'zzznomatch'})
+        response = self.client.get("/patients/", {"q": "zzznomatch"})
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'No patients found.')
+        self.assertContains(response, "No patients found.")
 
     def test_delete_button_absent_in_list(self):
-        Patient.objects.create(firstname='Hank', lastname='Moore', dateofbirth=None)
+        Patient.objects.create(firstname="Hank", lastname="Moore", dateofbirth=None)
         self._login()
-        response = self.client.get('/patients/')
+        response = self.client.get("/patients/")
         self.assertEqual(response.status_code, 200)
-        self.assertNotContains(response, '/patient/delete/')
+        self.assertNotContains(response, "/patient/delete/")
 
     def test_delete_button_present_on_edit_form(self):
-        patient = Patient.objects.create(firstname='Ivy', lastname='Lee', dateofbirth=None)
+        patient = Patient.objects.create(
+            firstname="Ivy", lastname="Lee", dateofbirth=None
+        )
         self._login()
-        response = self.client.get(f'/patient/edit/{patient.pk}/')
+        response = self.client.get(f"/patient/edit/{patient.pk}/")
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, f'/patient/delete/{patient.pk}/')
+        self.assertContains(response, f"/patient/delete/{patient.pk}/")
 
 
 class VisitFormTest(TestCase):
-
     def test_patient_choice_label_includes_pk_and_full_name(self):
-        patient = Patient.objects.create(firstname='Jane', lastname='Doe', dateofbirth=None)
+        patient = Patient.objects.create(
+            firstname="Jane", lastname="Doe", dateofbirth=None
+        )
 
         form = VisitForm()
-        label = form.fields['patientnumber'].label_from_instance(patient)
-        self.assertEqual(label, f'{patient.pk} - Jane Doe')
+        label = form.fields["patientnumber"].label_from_instance(patient)
+        self.assertEqual(label, f"{patient.pk} - Jane Doe")
 
     def test_visit_form_template_renders_patient_datalist(self):
         from django.contrib.auth import get_user_model
-        User = get_user_model()
-        User.objects.create_user(username='doctor', password='pass1234')
-        Patient.objects.create(firstname='Jane', lastname='Doe', dateofbirth=None)
 
-        self.client.login(username='doctor', password='pass1234')
-        response = self.client.get('/visit/new/')
+        User = get_user_model()
+        User.objects.create_user(username="doctor", password="pass1234")
+        Patient.objects.create(firstname="Jane", lastname="Doe", dateofbirth=None)
+
+        self.client.login(username="doctor", password="pass1234")
+        response = self.client.get("/visit/new/")
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'id="id_patientnumber"')
-        self.assertContains(response, 'patient-list')
-        self.assertContains(response, 'Jane Doe')
+        self.assertContains(response, "patient-list")
+        self.assertContains(response, "Jane Doe")
 
     def test_visit_form_renders_room_dropdown(self):
         from django.contrib.auth import get_user_model
-        User = get_user_model()
-        User.objects.create_user(username='nurse2', password='pass1234')
-        Room.objects.create(name='101', location='Floor 2')
 
-        self.client.login(username='nurse2', password='pass1234')
-        response = self.client.get('/visit/new/')
+        User = get_user_model()
+        User.objects.create_user(username="nurse2", password="pass1234")
+        Room.objects.create(name="101", location="Floor 2")
+
+        self.client.login(username="nurse2", password="pass1234")
+        response = self.client.get("/visit/new/")
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'id="id_room"')
-        self.assertContains(response, '101')
+        self.assertContains(response, "101")
 
 
 class VisitListSearchTest(TestCase):
-
     def setUp(self):
         from django.contrib.auth import get_user_model
+
         User = get_user_model()
-        self.user = User.objects.create_user(username='searcher', password='pass1234')
-        self.doctor = Doctor.objects.create(firstname='Doc', lastname='Smith')
-        self.patient_a = Patient.objects.create(firstname='Alice', lastname='Brown', dateofbirth=None)
-        self.patient_b = Patient.objects.create(firstname='Bob', lastname='Clark', dateofbirth=None)
+        self.user = User.objects.create_user(username="searcher", password="pass1234")
+        self.doctor = Doctor.objects.create(firstname="Doc", lastname="Smith")
+        self.patient_a = Patient.objects.create(
+            firstname="Alice", lastname="Brown", dateofbirth=None
+        )
+        self.patient_b = Patient.objects.create(
+            firstname="Bob", lastname="Clark", dateofbirth=None
+        )
         self.visit_a = Visit.objects.create(
             patientnumber=self.patient_a,
-            visitdatetime='2026-01-10T10:00Z',
+            visitdatetime="2026-01-10T10:00Z",
             duration=20,
-            details='Alice visit',
+            details="Alice visit",
             doctor=self.doctor,
         )
         self.visit_b = Visit.objects.create(
             patientnumber=self.patient_b,
-            visitdatetime='2026-01-11T11:00Z',
+            visitdatetime="2026-01-11T11:00Z",
             duration=30,
-            details='Bob visit',
+            details="Bob visit",
             doctor=self.doctor,
         )
-        self.client.login(username='searcher', password='pass1234')
+        self.client.login(username="searcher", password="pass1234")
 
     def test_search_by_patient_firstname_returns_match(self):
-        response = self.client.get('/visits/', {'q': 'alice'})
+        response = self.client.get("/visits/", {"q": "alice"})
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Alice')
-        self.assertNotContains(response, 'Bob')
+        self.assertContains(response, "Alice")
+        self.assertNotContains(response, "Bob")
 
     def test_search_by_patient_lastname_returns_match(self):
-        response = self.client.get('/visits/', {'q': 'Clark'})
+        response = self.client.get("/visits/", {"q": "Clark"})
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Bob')
-        self.assertNotContains(response, 'Alice')
+        self.assertContains(response, "Bob")
+        self.assertNotContains(response, "Alice")
 
     def test_search_no_results_shows_empty_message(self):
-        response = self.client.get('/visits/', {'q': 'zzznomatch'})
+        response = self.client.get("/visits/", {"q": "zzznomatch"})
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'No visits found.')
+        self.assertContains(response, "No visits found.")
 
     def test_delete_button_absent_in_visit_list(self):
-        response = self.client.get('/visits/')
+        response = self.client.get("/visits/")
         self.assertEqual(response.status_code, 200)
-        self.assertNotContains(response, '/visit/delete/')
+        self.assertNotContains(response, "/visit/delete/")
 
     def test_delete_button_present_on_visit_edit_form(self):
-        response = self.client.get(f'/visit/edit/{self.visit_a.pk}/')
+        response = self.client.get(f"/visit/edit/{self.visit_a.pk}/")
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, f'/visit/delete/{self.visit_a.pk}/')
+        self.assertContains(response, f"/visit/delete/{self.visit_a.pk}/")
 
 
 class SaveRedirectAndMessageTest(TestCase):
-
     def setUp(self):
         from django.contrib.auth import get_user_model
+
         User = get_user_model()
-        self.user = User.objects.create_user(username='clinician', password='pass1234')
-        self.client.login(username='clinician', password='pass1234')
+        self.user = User.objects.create_user(username="clinician", password="pass1234")
+        self.client.login(username="clinician", password="pass1234")
 
     def test_patient_create_redirects_to_list_with_success_message(self):
         response = self.client.post(
-            '/patient/new/',
+            "/patient/new/",
             {
-                'firstname': 'Anna',
-                'lastname': 'Blue',
-                'medicalhistory': 'No known conditions',
-                'dateofbirth': '1990-01-01',
+                "firstname": "Anna",
+                "lastname": "Blue",
+                "medicalhistory": "No known conditions",
+                "dateofbirth": "1990-01-01",
             },
             follow=True,
         )
 
-        self.assertRedirects(response, '/patients/')
-        self.assertContains(response, 'Patient saved successfully.')
+        self.assertRedirects(response, "/patients/")
+        self.assertContains(response, "Patient saved successfully.")
 
     def test_patient_edit_redirects_to_list_with_success_message(self):
         patient = Patient.objects.create(
-            firstname='Lina',
-            lastname='Gray',
-            medicalhistory='Initial',
-            dateofbirth='1985-05-05',
+            firstname="Lina",
+            lastname="Gray",
+            medicalhistory="Initial",
+            dateofbirth="1985-05-05",
         )
 
         response = self.client.post(
-            f'/patient/edit/{patient.pk}/',
+            f"/patient/edit/{patient.pk}/",
             {
-                'firstname': 'Lina',
-                'lastname': 'Green',
-                'medicalhistory': 'Updated',
-                'dateofbirth': '1985-05-05',
+                "firstname": "Lina",
+                "lastname": "Green",
+                "medicalhistory": "Updated",
+                "dateofbirth": "1985-05-05",
             },
             follow=True,
         )
 
-        self.assertRedirects(response, '/patients/')
-        self.assertContains(response, 'Patient saved successfully.')
+        self.assertRedirects(response, "/patients/")
+        self.assertContains(response, "Patient saved successfully.")
 
     def test_visit_create_redirects_to_list_with_success_message(self):
         patient = Patient.objects.create(
-            firstname='Evan',
-            lastname='White',
-            medicalhistory='None',
-            dateofbirth='1988-09-09',
+            firstname="Evan",
+            lastname="White",
+            medicalhistory="None",
+            dateofbirth="1988-09-09",
         )
-        doctor = Doctor.objects.create(firstname='Maya', lastname='Stone')
+        doctor = Doctor.objects.create(firstname="Maya", lastname="Stone")
 
         response = self.client.post(
-            '/visit/new/',
+            "/visit/new/",
             {
-                'patientnumber': patient.pk,
-                'visitdatetime': '2026-03-20T10:30',
-                'duration': 30,
-                'details': 'Routine follow-up',
-                'doctor': doctor.pk,
+                "patientnumber": patient.pk,
+                "visitdatetime": "2026-03-20T10:30",
+                "duration": 30,
+                "details": "Routine follow-up",
+                "doctor": doctor.pk,
             },
             follow=True,
         )
 
-        self.assertRedirects(response, '/visits/')
-        self.assertContains(response, 'Visit saved successfully.')
+        self.assertRedirects(response, "/visits/")
+        self.assertContains(response, "Visit saved successfully.")
 
     def test_visit_edit_redirects_to_list_with_success_message(self):
         patient = Patient.objects.create(
-            firstname='Nora',
-            lastname='Black',
-            medicalhistory='Mild hypertension',
-            dateofbirth='1979-12-12',
+            firstname="Nora",
+            lastname="Black",
+            medicalhistory="Mild hypertension",
+            dateofbirth="1979-12-12",
         )
-        doctor = Doctor.objects.create(firstname='Iris', lastname='Shaw')
+        doctor = Doctor.objects.create(firstname="Iris", lastname="Shaw")
         visit = Visit.objects.create(
             patientnumber=patient,
-            visitdatetime='2026-03-20T09:00Z',
+            visitdatetime="2026-03-20T09:00Z",
             duration=20,
-            details='Initial note',
+            details="Initial note",
             doctor=doctor,
         )
 
         response = self.client.post(
-            f'/visit/edit/{visit.pk}/',
+            f"/visit/edit/{visit.pk}/",
             {
-                'patientnumber': patient.pk,
-                'visitdatetime': '2026-03-20T11:00',
-                'duration': 45,
-                'details': 'Updated note',
-                'doctor': doctor.pk,
+                "patientnumber": patient.pk,
+                "visitdatetime": "2026-03-20T11:00",
+                "duration": 45,
+                "details": "Updated note",
+                "doctor": doctor.pk,
             },
             follow=True,
         )
 
-        self.assertRedirects(response, '/visits/')
-        self.assertContains(response, 'Visit saved successfully.')
+        self.assertRedirects(response, "/visits/")
+        self.assertContains(response, "Visit saved successfully.")
 
     def test_visit_edit_form_prefills_visit_datetime(self):
         patient = Patient.objects.create(
-            firstname='Luca',
-            lastname='Stone',
-            medicalhistory='N/A',
-            dateofbirth='1991-04-04',
+            firstname="Luca",
+            lastname="Stone",
+            medicalhistory="N/A",
+            dateofbirth="1991-04-04",
         )
-        doctor = Doctor.objects.create(firstname='Emma', lastname='Hill')
+        doctor = Doctor.objects.create(firstname="Emma", lastname="Hill")
         visit = Visit.objects.create(
             patientnumber=patient,
-            visitdatetime='2026-03-20T09:00Z',
+            visitdatetime="2026-03-20T09:00Z",
             duration=20,
-            details='Initial note',
+            details="Initial note",
             doctor=doctor,
         )
 
-        response = self.client.get(f'/visit/edit/{visit.pk}/')
+        response = self.client.get(f"/visit/edit/{visit.pk}/")
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'value="2026-03-20T09:00"')
 
     def test_patient_delete_redirects_to_list_with_success_message(self):
         patient = Patient.objects.create(
-            firstname='Delete',
-            lastname='Patient',
-            medicalhistory='Initial',
-            dateofbirth='1980-01-01',
+            firstname="Delete",
+            lastname="Patient",
+            medicalhistory="Initial",
+            dateofbirth="1980-01-01",
         )
 
         response = self.client.post(
-            f'/patient/delete/{patient.pk}/',
+            f"/patient/delete/{patient.pk}/",
             follow=True,
         )
 
-        self.assertRedirects(response, '/patients/')
-        self.assertContains(response, 'Patient deleted successfully.')
+        self.assertRedirects(response, "/patients/")
+        self.assertContains(response, "Patient deleted successfully.")
         self.assertFalse(Patient.objects.filter(pk=patient.pk).exists())
 
     def test_visit_delete_redirects_to_list_with_success_message(self):
         patient = Patient.objects.create(
-            firstname='Delete',
-            lastname='Visit',
-            medicalhistory='Initial',
-            dateofbirth='1980-01-01',
+            firstname="Delete",
+            lastname="Visit",
+            medicalhistory="Initial",
+            dateofbirth="1980-01-01",
         )
-        doctor = Doctor.objects.create(firstname='Noah', lastname='Lake')
+        doctor = Doctor.objects.create(firstname="Noah", lastname="Lake")
         visit = Visit.objects.create(
             patientnumber=patient,
-            visitdatetime='2026-03-20T09:00Z',
+            visitdatetime="2026-03-20T09:00Z",
             duration=20,
-            details='Delete me',
+            details="Delete me",
             doctor=doctor,
         )
 
         response = self.client.post(
-            f'/visit/delete/{visit.pk}/',
+            f"/visit/delete/{visit.pk}/",
             follow=True,
         )
 
-        self.assertRedirects(response, '/visits/')
-        self.assertContains(response, 'Visit deleted successfully.')
+        self.assertRedirects(response, "/visits/")
+        self.assertContains(response, "Visit deleted successfully.")
         self.assertFalse(Visit.objects.filter(pk=visit.pk).exists())
 
 
 class RoomModelTest(TestCase):
-
     def test_room_str_returns_name_with_type(self):
-        room = Room(name='Cardiology A', location='Floor 3')
-        self.assertEqual(str(room), 'examination Cardiology A')
+        room = Room(name="Cardiology A", location="Floor 3")
+        self.assertEqual(str(room), "examination Cardiology A")
 
     def test_room_location_optional(self):
-        room = Room.objects.create(name='102')
+        room = Room.objects.create(name="102")
         self.assertIsNone(room.location)
 
     def test_visit_can_be_created_with_room(self):
-        patient = Patient.objects.create(firstname='Tom', lastname='Hill', dateofbirth=None)
-        doctor = Doctor.objects.create(firstname='Sara', lastname='Reed')
-        room = Room.objects.create(name='101', location='Wing B')
+        patient = Patient.objects.create(
+            firstname="Tom", lastname="Hill", dateofbirth=None
+        )
+        doctor = Doctor.objects.create(firstname="Sara", lastname="Reed")
+        room = Room.objects.create(name="101", location="Wing B")
         visit = Visit.objects.create(
             patientnumber=patient,
-            visitdatetime='2026-03-21T09:00Z',
+            visitdatetime="2026-03-21T09:00Z",
             duration=15,
-            details='Check-up',
+            details="Check-up",
             doctor=doctor,
             room=room,
         )
         self.assertEqual(visit.room, room)
 
     def test_visit_room_nullable(self):
-        patient = Patient.objects.create(firstname='Sue', lastname='Cole', dateofbirth=None)
-        doctor = Doctor.objects.create(firstname='Ben', lastname='Ford')
+        patient = Patient.objects.create(
+            firstname="Sue", lastname="Cole", dateofbirth=None
+        )
+        doctor = Doctor.objects.create(firstname="Ben", lastname="Ford")
         visit = Visit.objects.create(
             patientnumber=patient,
-            visitdatetime='2026-03-21T10:00Z',
+            visitdatetime="2026-03-21T10:00Z",
             duration=20,
-            details='No room assigned',
+            details="No room assigned",
             doctor=doctor,
         )
         self.assertIsNone(visit.room)
 
 
 class PatientFormTest(TestCase):
-
     def test_patient_form_uses_expected_fields(self):
         form = PatientForm()
         self.assertEqual(
             list(form.fields.keys()),
-            ['firstname', 'lastname', 'medicalhistory', 'dateofbirth'],
+            ["firstname", "lastname", "medicalhistory", "dateofbirth"],
         )
 
     def test_patient_form_template_renders_expected_inputs(self):
         from django.contrib.auth import get_user_model
-        User = get_user_model()
-        User.objects.create_user(username='doctor2', password='pass1234')
 
-        self.client.login(username='doctor2', password='pass1234')
-        response = self.client.get('/patient/new/')
+        User = get_user_model()
+        User.objects.create_user(username="doctor2", password="pass1234")
+
+        self.client.login(username="doctor2", password="pass1234")
+        response = self.client.get("/patient/new/")
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'id="id_firstname"')
@@ -421,213 +442,250 @@ class PatientFormTest(TestCase):
 
 
 class BedModelTest(TestCase):
-
     def test_bed_str_includes_label_and_room(self):
-        room = Room.objects.create(name='Ward A', location='Floor 1', room_type='ward')
-        bed = Bed.objects.create(label='Bed 1', room=room)
-        self.assertEqual(str(bed), 'Bed 1 (Ward A)')
+        room = Room.objects.create(name="Ward A", location="Floor 1", room_type="ward")
+        bed = Bed.objects.create(label="Bed 1", room=room)
+        self.assertEqual(str(bed), "Bed 1 (Ward A)")
 
     def test_bed_linked_to_ward_room(self):
-        room = Room.objects.create(name='Ward B', location='Floor 2', room_type='ward')
-        bed = Bed.objects.create(label='Bed 2', room=room)
+        room = Room.objects.create(name="Ward B", location="Floor 2", room_type="ward")
+        bed = Bed.objects.create(label="Bed 2", room=room)
         self.assertEqual(bed.room, room)
-        self.assertEqual(bed.room.room_type, 'ward')
+        self.assertEqual(bed.room.room_type, "ward")
 
 
 class AdmissionModelTest(TestCase):
-
     def test_admission_str(self):
-        patient = Patient.objects.create(firstname='Zoe', lastname='Adams', dateofbirth=None)
-        doctor = Doctor.objects.create(firstname='Amy', lastname='Tan')
-        room = Room.objects.create(name='Ward C', room_type='ward')
-        bed = Bed.objects.create(label='C-1', room=room)
+        patient = Patient.objects.create(
+            firstname="Zoe", lastname="Adams", dateofbirth=None
+        )
+        doctor = Doctor.objects.create(firstname="Amy", lastname="Tan")
+        room = Room.objects.create(name="Ward C", room_type="ward")
+        bed = Bed.objects.create(label="C-1", room=room)
         admission = Admission.objects.create(
             patient=patient,
             doctor=doctor,
             bed=bed,
-            admission_date='2026-04-01T08:00Z',
-            reason='Observation',
+            admission_date="2026-04-01T08:00Z",
+            reason="Observation",
         )
-        self.assertIn('Zoe', str(admission))
-        self.assertIn('Adams', str(admission))
+        self.assertIn("Zoe", str(admission))
+        self.assertIn("Adams", str(admission))
 
     def test_admission_discharge_nullable(self):
-        patient = Patient.objects.create(firstname='Eve', lastname='King', dateofbirth=None)
+        patient = Patient.objects.create(
+            firstname="Eve", lastname="King", dateofbirth=None
+        )
         admission = Admission.objects.create(
             patient=patient,
-            admission_date='2026-04-02T09:00Z',
+            admission_date="2026-04-02T09:00Z",
         )
         self.assertIsNone(admission.discharge_date)
 
 
 class RoomTypeTest(TestCase):
-
     def test_room_default_type_is_examination(self):
-        room = Room.objects.create(name='E-101')
-        self.assertEqual(room.room_type, 'examination')
+        room = Room.objects.create(name="E-101")
+        self.assertEqual(room.room_type, "examination")
 
     def test_room_type_ward(self):
-        room = Room.objects.create(name='W-201', room_type='ward')
-        self.assertEqual(room.room_type, 'ward')
+        room = Room.objects.create(name="W-201", room_type="ward")
+        self.assertEqual(room.room_type, "ward")
 
 
 class AdmissionFormTest(TestCase):
-
     def test_admission_form_uses_expected_fields(self):
         form = AdmissionForm()
         self.assertEqual(
             list(form.fields.keys()),
-            ['patient', 'doctor', 'bed', 'admission_date', 'discharge_date', 'reason', 'notes'],
+            [
+                "patient",
+                "doctor",
+                "bed",
+                "admission_date",
+                "discharge_date",
+                "reason",
+                "notes",
+            ],
         )
 
     def test_admission_form_bed_queryset_includes_ward_beds(self):
-        ward = Room.objects.create(name='Ward X', room_type='ward')
-        bed = Bed.objects.create(label='X-1', room=ward)
+        ward = Room.objects.create(name="Ward X", room_type="ward")
+        bed = Bed.objects.create(label="X-1", room=ward)
         form = AdmissionForm()
-        self.assertIn(bed, form.fields['bed'].queryset)
+        self.assertIn(bed, form.fields["bed"].queryset)
 
 
 class AdmissionViewTest(TestCase):
-
     def setUp(self):
         from django.contrib.auth import get_user_model
+
         User = get_user_model()
-        self.user = User.objects.create_user(username='ward_nurse', password='pass1234')
-        self.client.login(username='ward_nurse', password='pass1234')
-        self.patient = Patient.objects.create(firstname='Mark', lastname='West', dateofbirth=None)
-        self.doctor = Doctor.objects.create(firstname='Lisa', lastname='Park')
-        self.ward = Room.objects.create(name='Ward D', room_type='ward')
-        self.bed = Bed.objects.create(label='D-1', room=self.ward)
+        self.user = User.objects.create_user(username="ward_nurse", password="pass1234")
+        self.client.login(username="ward_nurse", password="pass1234")
+        self.patient = Patient.objects.create(
+            firstname="Mark", lastname="West", dateofbirth=None
+        )
+        self.doctor = Doctor.objects.create(firstname="Lisa", lastname="Park")
+        self.ward = Room.objects.create(name="Ward D", room_type="ward")
+        self.bed = Bed.objects.create(label="D-1", room=self.ward)
 
     def test_admission_list_requires_login(self):
         self.client.logout()
-        response = self.client.get('/admissions/')
+        response = self.client.get("/admissions/")
         self.assertEqual(response.status_code, 302)
-        self.assertIn('/accounts/login/', response['Location'])
+        self.assertIn("/accounts/login/", response["Location"])
 
     def test_admission_list_renders(self):
         Admission.objects.create(
-            patient=self.patient, doctor=self.doctor, bed=self.bed,
-            admission_date='2026-04-05T10:00Z', reason='Chest pain',
+            patient=self.patient,
+            doctor=self.doctor,
+            bed=self.bed,
+            admission_date="2026-04-05T10:00Z",
+            reason="Chest pain",
         )
-        response = self.client.get('/admissions/')
+        response = self.client.get("/admissions/")
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Mark')
+        self.assertContains(response, "Mark")
 
     def test_admission_create_redirects_with_message(self):
         response = self.client.post(
-            '/admission/new/',
+            "/admission/new/",
             {
-                'patient': self.patient.pk,
-                'doctor': self.doctor.pk,
-                'bed': self.bed.pk,
-                'admission_date': '2026-04-05T10:00',
-                'reason': 'Post-op monitoring',
+                "patient": self.patient.pk,
+                "doctor": self.doctor.pk,
+                "bed": self.bed.pk,
+                "admission_date": "2026-04-05T10:00",
+                "reason": "Post-op monitoring",
             },
             follow=True,
         )
-        self.assertRedirects(response, '/admissions/')
-        self.assertContains(response, 'Admission saved successfully.')
+        self.assertRedirects(response, "/admissions/")
+        self.assertContains(response, "Admission saved successfully.")
 
     def test_admission_edit_redirects_with_message(self):
         admission = Admission.objects.create(
-            patient=self.patient, doctor=self.doctor, bed=self.bed,
-            admission_date='2026-04-05T10:00Z', reason='Initial',
+            patient=self.patient,
+            doctor=self.doctor,
+            bed=self.bed,
+            admission_date="2026-04-05T10:00Z",
+            reason="Initial",
         )
         response = self.client.post(
-            f'/admission/edit/{admission.pk}/',
+            f"/admission/edit/{admission.pk}/",
             {
-                'patient': self.patient.pk,
-                'doctor': self.doctor.pk,
-                'bed': self.bed.pk,
-                'admission_date': '2026-04-05T10:00',
-                'reason': 'Updated reason',
+                "patient": self.patient.pk,
+                "doctor": self.doctor.pk,
+                "bed": self.bed.pk,
+                "admission_date": "2026-04-05T10:00",
+                "reason": "Updated reason",
             },
             follow=True,
         )
-        self.assertRedirects(response, '/admissions/')
-        self.assertContains(response, 'Admission saved successfully.')
+        self.assertRedirects(response, "/admissions/")
+        self.assertContains(response, "Admission saved successfully.")
 
     def test_admission_edit_form_prefills_datetime_fields(self):
         admission = Admission.objects.create(
             patient=self.patient,
             doctor=self.doctor,
             bed=self.bed,
-            admission_date='2026-04-05T10:00Z',
-            discharge_date='2026-04-06T12:30Z',
-            reason='Initial',
+            admission_date="2026-04-05T10:00Z",
+            discharge_date="2026-04-06T12:30Z",
+            reason="Initial",
         )
-        response = self.client.get(f'/admission/edit/{admission.pk}/')
+        response = self.client.get(f"/admission/edit/{admission.pk}/")
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'value="2026-04-05T10:00"')
         self.assertContains(response, 'value="2026-04-06T12:30"')
 
     def test_admission_delete_redirects_with_message(self):
         admission = Admission.objects.create(
-            patient=self.patient, doctor=self.doctor, bed=self.bed,
-            admission_date='2026-04-05T10:00Z', reason='Delete me',
+            patient=self.patient,
+            doctor=self.doctor,
+            bed=self.bed,
+            admission_date="2026-04-05T10:00Z",
+            reason="Delete me",
         )
         response = self.client.post(
-            f'/admission/delete/{admission.pk}/',
+            f"/admission/delete/{admission.pk}/",
             follow=True,
         )
-        self.assertRedirects(response, '/admissions/')
-        self.assertContains(response, 'Admission deleted successfully.')
+        self.assertRedirects(response, "/admissions/")
+        self.assertContains(response, "Admission deleted successfully.")
         self.assertFalse(Admission.objects.filter(pk=admission.pk).exists())
 
     def test_admission_search_by_patient_name(self):
-        other_patient = Patient.objects.create(firstname='Nora', lastname='East', dateofbirth=None)
-        Admission.objects.create(
-            patient=self.patient, doctor=self.doctor, bed=self.bed,
-            admission_date='2026-04-05T10:00Z', reason='A',
+        other_patient = Patient.objects.create(
+            firstname="Nora", lastname="East", dateofbirth=None
         )
         Admission.objects.create(
-            patient=other_patient, doctor=self.doctor, bed=self.bed,
-            admission_date='2026-04-06T10:00Z', reason='B',
+            patient=self.patient,
+            doctor=self.doctor,
+            bed=self.bed,
+            admission_date="2026-04-05T10:00Z",
+            reason="A",
         )
-        response = self.client.get('/admissions/', {'q': 'Mark'})
+        Admission.objects.create(
+            patient=other_patient,
+            doctor=self.doctor,
+            bed=self.bed,
+            admission_date="2026-04-06T10:00Z",
+            reason="B",
+        )
+        response = self.client.get("/admissions/", {"q": "Mark"})
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Mark')
-        self.assertNotContains(response, 'Nora')
+        self.assertContains(response, "Mark")
+        self.assertNotContains(response, "Nora")
 
     def test_delete_button_present_on_admission_edit(self):
         admission = Admission.objects.create(
-            patient=self.patient, doctor=self.doctor, bed=self.bed,
-            admission_date='2026-04-05T10:00Z', reason='Check',
+            patient=self.patient,
+            doctor=self.doctor,
+            bed=self.bed,
+            admission_date="2026-04-05T10:00Z",
+            reason="Check",
         )
-        response = self.client.get(f'/admission/edit/{admission.pk}/')
+        response = self.client.get(f"/admission/edit/{admission.pk}/")
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, f'/admission/delete/{admission.pk}/')
+        self.assertContains(response, f"/admission/delete/{admission.pk}/")
 
 
 class BillModelTest(TestCase):
-
     def test_total_cost_adds_fixed_and_additional_costs(self):
-        patient = Patient.objects.create(firstname='Bill', lastname='Patient', dateofbirth=None)
-        code = ConsultationCode.objects.create(code='CONS-100', description='Consultation', fixed_cost='120.00')
+        patient = Patient.objects.create(
+            firstname="Bill", lastname="Patient", dateofbirth=None
+        )
+        code = ConsultationCode.objects.create(
+            code="CONS-100", description="Consultation", fixed_cost="120.00"
+        )
         visit = Visit.objects.create(
             patientnumber=patient,
-            visitdatetime='2026-04-07T09:00Z',
+            visitdatetime="2026-04-07T09:00Z",
         )
         bill = Bill.objects.create(
             patient=patient,
             visit=visit,
             consultation_code=code,
-            additional_cost='15.50',
+            additional_cost="15.50",
         )
 
-        self.assertEqual(str(bill.total_cost), '135.50')
+        self.assertEqual(str(bill.total_cost), "135.50")
 
     def test_bill_requires_exactly_one_encounter(self):
-        patient = Patient.objects.create(firstname='Bill', lastname='Patient', dateofbirth=None)
-        code = ConsultationCode.objects.create(code='CONS-200', description='Echo', fixed_cost='80.00')
+        patient = Patient.objects.create(
+            firstname="Bill", lastname="Patient", dateofbirth=None
+        )
+        code = ConsultationCode.objects.create(
+            code="CONS-200", description="Echo", fixed_cost="80.00"
+        )
         visit = Visit.objects.create(
             patientnumber=patient,
-            visitdatetime='2026-04-07T09:00Z',
+            visitdatetime="2026-04-07T09:00Z",
         )
         admission = Admission.objects.create(
             patient=patient,
-            admission_date='2026-04-07T10:00Z',
+            admission_date="2026-04-07T10:00Z",
         )
         bill = Bill(
             patient=patient,
@@ -641,224 +699,264 @@ class BillModelTest(TestCase):
 
 
 class BillingViewTest(TestCase):
-
     def setUp(self):
         from django.contrib.auth import get_user_model
+
         User = get_user_model()
-        self.user = User.objects.create_user(username='billing', password='pass1234')
-        self.patient = Patient.objects.create(firstname='Paula', lastname='Price', dateofbirth=None)
-        self.other_patient = Patient.objects.create(firstname='Oscar', lastname='Other', dateofbirth=None)
-        self.doctor = Doctor.objects.create(firstname='Nina', lastname='Hart')
+        self.user = User.objects.create_user(username="billing", password="pass1234")
+        self.patient = Patient.objects.create(
+            firstname="Paula", lastname="Price", dateofbirth=None
+        )
+        self.other_patient = Patient.objects.create(
+            firstname="Oscar", lastname="Other", dateofbirth=None
+        )
+        self.doctor = Doctor.objects.create(firstname="Nina", lastname="Hart")
         self.visit = Visit.objects.create(
             patientnumber=self.patient,
             doctor=self.doctor,
-            visitdatetime='2026-04-07T09:00Z',
+            visitdatetime="2026-04-07T09:00Z",
         )
         self.admission = Admission.objects.create(
             patient=self.patient,
             doctor=self.doctor,
-            admission_date='2026-04-07T12:00Z',
+            admission_date="2026-04-07T12:00Z",
         )
         self.consultation_code = ConsultationCode.objects.create(
-            code='CONS-300',
-            description='Follow-up',
-            fixed_cost='200.00',
+            code="CONS-300",
+            description="Follow-up",
+            fixed_cost="200.00",
         )
-        self.client.login(username='billing', password='pass1234')
+        self.client.login(username="billing", password="pass1234")
 
     def test_bill_list_requires_login(self):
         self.client.logout()
-        response = self.client.get('/bills/')
+        response = self.client.get("/bills/")
         self.assertEqual(response.status_code, 302)
-        self.assertIn('/accounts/login/', response['Location'])
+        self.assertIn("/accounts/login/", response["Location"])
 
     def test_bill_create_for_visit_redirects_with_message(self):
         response = self.client.post(
-            '/bill/new/',
+            "/bill/new/",
             {
-                'patient': self.patient.pk,
-                'visit': self.visit.pk,
-                'consultation_code': self.consultation_code.pk,
-                'additional_cost': '25.00',
+                "patient": self.patient.pk,
+                "visit": self.visit.pk,
+                "consultation_code": self.consultation_code.pk,
+                "additional_cost": "25.00",
             },
             follow=True,
         )
 
-        self.assertRedirects(response, '/bills/')
-        self.assertContains(response, 'Bill saved successfully.')
-        self.assertTrue(Bill.objects.filter(visit=self.visit, patient=self.patient).exists())
+        self.assertRedirects(response, "/bills/")
+        self.assertContains(response, "Bill saved successfully.")
+        self.assertTrue(
+            Bill.objects.filter(visit=self.visit, patient=self.patient).exists()
+        )
 
     def test_bill_list_filters_by_patient(self):
         Bill.objects.create(
             patient=self.patient,
             visit=self.visit,
             consultation_code=self.consultation_code,
-            additional_cost='25.00',
+            additional_cost="25.00",
         )
         other_visit = Visit.objects.create(
             patientnumber=self.other_patient,
-            visitdatetime='2026-04-08T09:00Z',
+            visitdatetime="2026-04-08T09:00Z",
         )
         Bill.objects.create(
             patient=self.other_patient,
             visit=other_visit,
             consultation_code=self.consultation_code,
-            additional_cost='10.00',
+            additional_cost="10.00",
         )
 
-        response = self.client.get('/bills/', {'patient': self.patient.pk})
+        response = self.client.get("/bills/", {"patient": self.patient.pk})
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Paula Price')
-        self.assertNotContains(response, 'Oscar Other')
+        self.assertContains(response, "Paula Price")
+        self.assertNotContains(response, "Oscar Other")
 
     def test_patient_views_link_to_bills_and_show_patient_billing(self):
         bill = Bill.objects.create(
             patient=self.patient,
             admission=self.admission,
             consultation_code=self.consultation_code,
-            additional_cost='50.00',
+            additional_cost="50.00",
         )
 
-        patient_list_response = self.client.get('/patients/')
-        self.assertContains(patient_list_response, f'/bills/?patient={self.patient.pk}')
+        patient_list_response = self.client.get("/patients/")
+        self.assertContains(patient_list_response, f"/bills/?patient={self.patient.pk}")
 
-        patient_edit_response = self.client.get(f'/patient/edit/{self.patient.pk}/')
+        patient_edit_response = self.client.get(f"/patient/edit/{self.patient.pk}/")
         self.assertEqual(patient_edit_response.status_code, 200)
         self.assertContains(patient_edit_response, bill.consultation_code.code)
-        self.assertContains(patient_edit_response, '250.00')
+        self.assertContains(patient_edit_response, "250.00")
 
     def test_encounter_forms_link_to_filtered_bill_pages(self):
-        visit_response = self.client.get(f'/visit/edit/{self.visit.pk}/')
-        self.assertContains(visit_response, f'/bills/?visit={self.visit.pk}')
-        self.assertContains(visit_response, f'/bill/new/?visit={self.visit.pk}')
+        visit_response = self.client.get(f"/visit/edit/{self.visit.pk}/")
+        self.assertContains(visit_response, f"/bills/?visit={self.visit.pk}")
+        self.assertContains(visit_response, f"/bill/new/?visit={self.visit.pk}")
 
-        admission_response = self.client.get(f'/admission/edit/{self.admission.pk}/')
-        self.assertContains(admission_response, f'/bills/?admission={self.admission.pk}')
-        self.assertContains(admission_response, f'/bill/new/?admission={self.admission.pk}')
+        admission_response = self.client.get(f"/admission/edit/{self.admission.pk}/")
+        self.assertContains(
+            admission_response, f"/bills/?admission={self.admission.pk}"
+        )
+        self.assertContains(
+            admission_response, f"/bill/new/?admission={self.admission.pk}"
+        )
 
 
 class ClinicalMeasurementModelTest(TestCase):
-
     def setUp(self):
-        self.patient = Patient.objects.create(firstname='Test', lastname='Patient', dateofbirth=None)
-        self.patient2 = Patient.objects.create(firstname='Test2', lastname='Patient2', dateofbirth=None)
+        self.patient = Patient.objects.create(
+            firstname="Test", lastname="Patient", dateofbirth=None
+        )
+        self.patient2 = Patient.objects.create(
+            firstname="Test2", lastname="Patient2", dateofbirth=None
+        )
 
     def test_sequence_auto_assigned_on_first_save(self):
-        m1 = ClinicalMeasurement.objects.create(patient=self.patient, measured_at='2026-01-01')
-        m2 = ClinicalMeasurement.objects.create(patient=self.patient, measured_at='2026-01-02')
+        m1 = ClinicalMeasurement.objects.create(
+            patient=self.patient, measured_at="2026-01-01"
+        )
+        m2 = ClinicalMeasurement.objects.create(
+            patient=self.patient, measured_at="2026-01-02"
+        )
         self.assertEqual(m1.sequence, 1)
         self.assertEqual(m2.sequence, 2)
 
     def test_sequence_unique_per_patient(self):
-        m1 = ClinicalMeasurement.objects.create(patient=self.patient, measured_at='2026-01-01')
-        m2 = ClinicalMeasurement.objects.create(patient=self.patient2, measured_at='2026-01-01')
+        m1 = ClinicalMeasurement.objects.create(
+            patient=self.patient, measured_at="2026-01-01"
+        )
+        m2 = ClinicalMeasurement.objects.create(
+            patient=self.patient2, measured_at="2026-01-01"
+        )
         self.assertEqual(m1.sequence, 1)
         self.assertEqual(m2.sequence, 1)
 
     def test_computed_bmi_returns_correct_value(self):
         m = ClinicalMeasurement.objects.create(
-            patient=self.patient, measured_at='2026-01-01',
-            weight_kg=80, height_cm=180,
+            patient=self.patient,
+            measured_at="2026-01-01",
+            weight_kg=80,
+            height_cm=180,
         )
         self.assertEqual(m.computed_bmi, 24.7)
 
     def test_computed_bmi_returns_none_when_fields_missing(self):
-        m1 = ClinicalMeasurement.objects.create(patient=self.patient, measured_at='2026-01-01', weight_kg=80)
-        m2 = ClinicalMeasurement.objects.create(patient=self.patient, measured_at='2026-01-02', height_cm=180)
+        m1 = ClinicalMeasurement.objects.create(
+            patient=self.patient, measured_at="2026-01-01", weight_kg=80
+        )
+        m2 = ClinicalMeasurement.objects.create(
+            patient=self.patient, measured_at="2026-01-02", height_cm=180
+        )
         self.assertIsNone(m1.computed_bmi)
         self.assertIsNone(m2.computed_bmi)
 
     def test_string_representation(self):
-        m = ClinicalMeasurement.objects.create(patient=self.patient, measured_at='2026-06-01')
-        self.assertIn('Measurement #1', str(m))
-        self.assertIn('Test Patient', str(m))
-        self.assertIn('2026-06-01', str(m))
+        m = ClinicalMeasurement.objects.create(
+            patient=self.patient, measured_at="2026-06-01"
+        )
+        self.assertIn("Measurement #1", str(m))
+        self.assertIn("Test Patient", str(m))
+        self.assertIn("2026-06-01", str(m))
 
 
 class ClinicalMeasurementViewTest(TestCase):
-
     def setUp(self):
         from django.contrib.auth import get_user_model
+
         User = get_user_model()
-        self.user = User.objects.create_user(username='clinician2', password='pass1234')
-        self.patient = Patient.objects.create(firstname='Meas', lastname='Patient', dateofbirth=None)
+        self.user = User.objects.create_user(username="clinician2", password="pass1234")
+        self.patient = Patient.objects.create(
+            firstname="Meas", lastname="Patient", dateofbirth=None
+        )
         self.measurement = ClinicalMeasurement.objects.create(
-            patient=self.patient, measured_at='2026-01-15',
-            systolic_bp=120, diastolic_bp=80, heart_rate=72,
+            patient=self.patient,
+            measured_at="2026-01-15",
+            systolic_bp=120,
+            diastolic_bp=80,
+            heart_rate=72,
         )
 
     def _login(self):
-        self.client.login(username='clinician2', password='pass1234')
+        self.client.login(username="clinician2", password="pass1234")
 
     def test_measurement_list_requires_login(self):
-        response = self.client.get(f'/patient/{self.patient.pk}/measurements/')
+        response = self.client.get(f"/patient/{self.patient.pk}/measurements/")
         self.assertEqual(response.status_code, 302)
-        self.assertIn('/accounts/login/', response['Location'])
+        self.assertIn("/accounts/login/", response["Location"])
 
     def test_measurement_list_shows_measurements_for_patient(self):
         self._login()
-        response = self.client.get(f'/patient/{self.patient.pk}/measurements/')
+        response = self.client.get(f"/patient/{self.patient.pk}/measurements/")
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, '1')
-        self.assertContains(response, 'Meas')
+        self.assertContains(response, "1")
+        self.assertContains(response, "Meas")
 
     def test_measurement_create_get(self):
         self._login()
-        response = self.client.get(f'/measurement/new/?patient={self.patient.pk}')
+        response = self.client.get(f"/measurement/new/?patient={self.patient.pk}")
         self.assertEqual(response.status_code, 200)
 
     def test_measurement_create_post(self):
         self._login()
         response = self.client.post(
-            '/measurement/new/',
+            "/measurement/new/",
             {
-                'patient': self.patient.pk,
-                'measured_at': '2026-02-01',
-                'systolic_bp': 130,
-                'diastolic_bp': 85,
-                'heart_rate': 75,
+                "patient": self.patient.pk,
+                "measured_at": "2026-02-01",
+                "systolic_bp": 130,
+                "diastolic_bp": 85,
+                "heart_rate": 75,
             },
             follow=True,
         )
-        self.assertRedirects(response, f'/patient/{self.patient.pk}/measurements/')
-        self.assertContains(response, 'Measurement saved successfully.')
-        self.assertTrue(ClinicalMeasurement.objects.filter(patient=self.patient, systolic_bp=130).exists())
+        self.assertRedirects(response, f"/patient/{self.patient.pk}/measurements/")
+        self.assertContains(response, "Measurement saved successfully.")
+        self.assertTrue(
+            ClinicalMeasurement.objects.filter(
+                patient=self.patient, systolic_bp=130
+            ).exists()
+        )
 
     def test_measurement_edit_get(self):
         self._login()
-        response = self.client.get(f'/measurement/edit/{self.measurement.pk}/')
+        response = self.client.get(f"/measurement/edit/{self.measurement.pk}/")
         self.assertEqual(response.status_code, 200)
 
     def test_measurement_edit_post(self):
         self._login()
         response = self.client.post(
-            f'/measurement/edit/{self.measurement.pk}/',
+            f"/measurement/edit/{self.measurement.pk}/",
             {
-                'patient': self.patient.pk,
-                'measured_at': '2026-01-15',
-                'systolic_bp': 125,
-                'diastolic_bp': 82,
-                'heart_rate': 70,
+                "patient": self.patient.pk,
+                "measured_at": "2026-01-15",
+                "systolic_bp": 125,
+                "diastolic_bp": 82,
+                "heart_rate": 70,
             },
             follow=True,
         )
-        self.assertRedirects(response, f'/patient/{self.patient.pk}/measurements/')
-        self.assertContains(response, 'Measurement updated successfully.')
+        self.assertRedirects(response, f"/patient/{self.patient.pk}/measurements/")
+        self.assertContains(response, "Measurement updated successfully.")
         self.measurement.refresh_from_db()
         self.assertEqual(self.measurement.systolic_bp, 125)
 
     def test_measurement_delete_post(self):
         self._login()
         response = self.client.post(
-            f'/measurement/delete/{self.measurement.pk}/',
+            f"/measurement/delete/{self.measurement.pk}/",
             follow=True,
         )
-        self.assertRedirects(response, f'/patient/{self.patient.pk}/measurements/')
-        self.assertContains(response, 'Measurement deleted successfully.')
-        self.assertFalse(ClinicalMeasurement.objects.filter(pk=self.measurement.pk).exists())
+        self.assertRedirects(response, f"/patient/{self.patient.pk}/measurements/")
+        self.assertContains(response, "Measurement deleted successfully.")
+        self.assertFalse(
+            ClinicalMeasurement.objects.filter(pk=self.measurement.pk).exists()
+        )
 
     def test_patient_edit_includes_measurements_link(self):
         self._login()
-        response = self.client.get(f'/patient/edit/{self.patient.pk}/')
+        response = self.client.get(f"/patient/edit/{self.patient.pk}/")
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, f'/patient/{self.patient.pk}/measurements/')
+        self.assertContains(response, f"/patient/{self.patient.pk}/measurements/")
