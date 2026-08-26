@@ -86,7 +86,7 @@ This document outlines HIPAA (Health Insurance Portability and Accountability Ac
 
 ### Technical Controls
 
-#### 1. **Encryption** ✅ Partially Implemented
+#### 1. **Encryption** [OK] Partially Implemented
 **In Transit (HTTPS)**:
 ```bash
 # production settings
@@ -97,18 +97,18 @@ SECURE_HSTS_SECONDS = 31536000
 ```
 
 **At Rest**:
-- Database field encryption: ✅ Already in place
-- Database backup encryption: ⚠️ Needs implementation
-- Log encryption: ⚠️ Needs implementation
+- Database field encryption: [OK] Already in place
+- Database backup encryption: [WARN] Needs implementation
+- Log encryption: [WARN] Needs implementation
 
-#### 2. **Access Controls** ⚠️ Needs Enhancement
+#### 2. **Access Controls** [WARN] Needs Enhancement
 Current: `LoginRequiredMixin` for all views
 Needed: 
 - Fine-grained permissions (view own patients only, edit restrictions)
 - API token authentication if building APIs
 - Session timeouts
 
-#### 3. **Audit Controls** ✅ Partially Implemented
+#### 3. **Audit Controls** [OK] Partially Implemented
 Current: `AuditLog` model tracks access
 Needed:
 - Implement middleware to auto-populate audit logs
@@ -186,14 +186,14 @@ Needed:
 ### Code & Development
 
 ```python
-# ✅ DO: Encrypt sensitive fields
+# [OK] DO: Encrypt sensitive fields
 from encrypted_model_fields.fields import EncryptedCharField
 
 class Patient(models.Model):
-    ssn = EncryptedCharField(max_length=11)  # ✅ Encrypted
-    phone = models.CharField(max_length=20)   # ⚠️ Consider encrypting
+    ssn = EncryptedCharField(max_length=11)  # [OK] Encrypted
+    phone = models.CharField(max_length=20)   # [WARN] Consider encrypting
 
-# ✅ DO: Use Django's permission system
+# [OK] DO: Use Django's permission system
 from django.contrib.auth.decorators import permission_required
 
 @permission_required('registryform.view_patient')
@@ -201,28 +201,28 @@ def patient_detail(request, pk):
     patient = get_object_or_404(Patient, pk=pk)
     return render(request, 'patient_detail.html', {'patient': patient})
 
-# ✅ DO: Log all access
+# [OK] DO: Log all access
 from registryform.middleware import AuditLoggingMiddleware
 # Middleware auto-captures all requests
 
-# ❌ DON'T: Store PHI in logs
+# [NO] DON'T: Store PHI in logs
 import logging
 logger = logging.getLogger(__name__)
 
-# ❌ DON'T: Log patient data
-logger.info(f"Patient: {patient.firstname}")  # ❌ BAD
+# [NO] DON'T: Log patient data
+logger.info(f"Patient: {patient.firstname}")  # [NO] BAD
 
-# ✅ DO: Log action, not data
-logger.info(f"User {user.id} accessed patient record")  # ✅ GOOD
+# [OK] DO: Log action, not data
+logger.info(f"User {user.id} accessed patient record")  # [OK] GOOD
 
-# ❌ DON'T: Hardcode secrets
-SECRET_KEY = "my-secret-key"  # ❌ BAD
+# [NO] DON'T: Hardcode secrets
+SECRET_KEY = "my-secret-key"  # [NO] BAD
 
-# ✅ DO: Use environment variables
+# [OK] DO: Use environment variables
 import os
-SECRET_KEY = os.environ.get('SECRET_KEY')  # ✅ GOOD
+SECRET_KEY = os.environ.get('SECRET_KEY')  # [OK] GOOD
 
-# ✅ DO: Validate all input
+# [OK] DO: Validate all input
 from django.core.exceptions import ValidationError
 
 def clean_patient_form(data):
@@ -236,25 +236,25 @@ def clean_patient_form(data):
 ```python
 # settings.py - Production HIPAA-compliant config
 
-# ✅ HTTPS & Cookies
+# [OK] HTTPS & Cookies
 SECURE_SSL_REDIRECT = True
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 SECURE_HSTS_SECONDS = 31536000
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 
-# ✅ Session Security
+# [OK] Session Security
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_AGE = 1800  # 30 minutes
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 
-# ✅ Security Headers
+# [OK] Security Headers
 SECURE_CONTENT_SECURITY_POLICY = {
     'default-src': ("'self'",),
     'script-src': ("'self'", "'unsafe-inline'"),  # Consider stricter
 }
 
-# ✅ Logging (don't log PHI)
+# [OK] Logging (don't log PHI)
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
@@ -274,7 +274,7 @@ LOGGING = {
     },
 }
 
-# ✅ Encryption Key Management
+# [OK] Encryption Key Management
 import os
 FIELD_ENCRYPTION_KEY = os.environ.get('FIELD_ENCRYPTION_KEY')
 ```
@@ -282,21 +282,21 @@ FIELD_ENCRYPTION_KEY = os.environ.get('FIELD_ENCRYPTION_KEY')
 ### Query Security
 
 ```python
-# ✅ DO: Use ORM to prevent SQL injection
-patients = Patient.objects.filter(lastname=search_term)  # ✅ SAFE
+# [OK] DO: Use ORM to prevent SQL injection
+patients = Patient.objects.filter(lastname=search_term)  # [OK] SAFE
 
-# ❌ DON'T: Use raw SQL with string formatting
+# [NO] DON'T: Use raw SQL with string formatting
 patients = Patient.objects.raw(
     f"SELECT * FROM registryform_patient WHERE lastname = '{search_term}'"
-)  # ❌ SQL INJECTION RISK
+)  # [NO] SQL INJECTION RISK
 
-# ✅ DO: Restrict to user's own data
+# [OK] DO: Restrict to user's own data
 def get_user_patients(user):
     return Patient.objects.filter(assigned_provider=user)
 
-# ❌ DON'T: Return all patients
+# [NO] DON'T: Return all patients
 def get_patients():
-    return Patient.objects.all()  # ❌ Everyone sees all patients
+    return Patient.objects.all()  # [NO] Everyone sees all patients
 ```
 
 ---
@@ -308,11 +308,11 @@ def get_patients():
 | Data Type | Sensitivity | Encryption | Access Control |
 |-----------|-------------|-----------|-----------------|
 | Name | Medium | Optional | Provider/Admin |
-| DOB | High | ✅ Required | Provider/Admin |
-| Age | Medium | ✅ Required | Provider/Admin |
-| Medical History | High | ✅ Required | Treating Provider |
+| DOB | High | [OK] Required | Provider/Admin |
+| Age | Medium | [OK] Required | Provider/Admin |
+| Medical History | High | [OK] Required | Treating Provider |
 | Contact Info | Medium | Optional | Admin/Provider |
-| SSN (if stored) | Critical | ✅ Required | Admin Only |
+| SSN (if stored) | Critical | [OK] Required | Admin Only |
 
 ### Handling Requests
 
