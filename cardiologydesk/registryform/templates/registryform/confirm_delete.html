@@ -4,8 +4,7 @@
     <div class="card border-danger-subtle">
         <div class="card-body">
             <p class="mb-3">
-                {% blocktrans %}Are you sure you want to delete {{ object }}?{%
-                endblocktrans %}
+                {% blocktrans %}Are you sure you want to delete {{ object }}?{% endblocktrans %}
             </p>
             <form method="post">
                 {% csrf_token %}

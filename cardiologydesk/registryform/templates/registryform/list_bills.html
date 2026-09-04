@@ -43,12 +43,9 @@
         <button type="submit" class="btn btn-outline-secondary">
             {% trans "Search" %}
         </button>
-        {% if search_query or selected_patient or selected_visit or
-        selected_admission %}<a
-            class="btn btn-outline-secondary"
-            href="{% url 'bill_list' %}"
-            >{% trans "Clear" %}</a
-        >{% endif %}
+        {% if search_query or selected_patient or selected_visit or selected_admission %}
+        <a class="btn btn-outline-secondary" href="{% url 'bill_list' %}">{% trans "Clear" %}</a>
+        {% endif %}
     </form>
 </div>
 

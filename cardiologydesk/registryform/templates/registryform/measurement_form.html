@@ -1,8 +1,6 @@
 {% extends 'base.html' %} {% load i18n %} {% block content %}
 <h1>
-    {% if form.instance.pk %}{% blocktrans with seq=form.instance.sequence
-    %}Edit Measurement #{{ seq }}{% endblocktrans %}{% else %}{% trans "New
-    Measurement" %}{% endif %}
+    {% if form.instance.pk %}{% blocktrans with seq=form.instance.sequence %}Edit Measurement #{{ seq }}{% endblocktrans %}{% else %}{% trans "New Measurement" %}{% endif %}
 </h1>
 
 <form method="post">

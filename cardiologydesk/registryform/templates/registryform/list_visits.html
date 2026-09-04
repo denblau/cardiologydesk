@@ -50,17 +50,13 @@
                     visit.patientnumber.lastname }}
                 </td>
                 <td>
-                    {% if visit.visitdatetime %}{{
-                    visit.visitdatetime|date:"Y-m-d H:i" }}{% else %}&ndash;{%
-                    endif %}
+                    {% if visit.visitdatetime %}{{ visit.visitdatetime|date:"Y-m-d H:i" }}{% else %}&ndash;{% endif %}
                 </td>
                 <td>
-                    {% if visit.duration %}{{ visit.duration }} {% trans "min"
-                    %}{% else %}&ndash;{% endif %}
+                    {% if visit.duration %}{{ visit.duration }} {% trans "min" %}{% else %}&ndash;{% endif %}
                 </td>
                 <td>
-                    {% if visit.details %}{{ visit.details }}{% else %}&ndash;{%
-                    endif %}
+                    {% if visit.details %}{{ visit.details }}{% else %}&ndash;{% endif %}
                 </td>
                 <td>
                     <a

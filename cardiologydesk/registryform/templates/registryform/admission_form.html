@@ -65,4 +65,54 @@
     </div>
 </form>
 
+<script>
+(function() {
+    var admissionInput = document.getElementById('id_admission_date');
+    var durationInput = document.getElementById('id_duration');
+    var dischargeInput = document.getElementById('id_discharge_date');
+
+    if (!admissionInput || !durationInput || !dischargeInput) return;
+
+    function parseDate(val) {
+        if (!val) return null;
+        var d = new Date(val);
+        return isNaN(d.getTime()) ? null : d;
+    }
+
+    function formatDateTimeLocal(d) {
+        var pad = function(n) { return String(n).padStart(2, '0'); };
+        return d.getFullYear() + '-' +
+            pad(d.getMonth() + 1) + '-' +
+            pad(d.getDate()) + 'T' +
+            pad(d.getHours()) + ':' +
+            pad(d.getMinutes());
+    }
+
+    dischargeInput.addEventListener('change', function() {
+        var start = parseDate(admissionInput.value);
+        var end = parseDate(dischargeInput.value);
+        if (start && end && end > start) {
+            var diffHours = Math.round((end.getTime() - start.getTime()) / (1000 * 60 * 60));
+            durationInput.value = Math.max(1, diffHours);
+        }
+    });
+
+    function updateDischargeFromDuration() {
+        var start = parseDate(admissionInput.value);
+        var hours = parseFloat(durationInput.value);
+        if (start && !isNaN(hours) && hours > 0) {
+            var end = new Date(start.getTime() + hours * 60 * 60 * 1000);
+            dischargeInput.value = formatDateTimeLocal(end);
+        }
+    }
+
+    durationInput.addEventListener('input', updateDischargeFromDuration);
+    admissionInput.addEventListener('change', function() {
+        if (!dischargeInput.value || durationInput.value) {
+            updateDischargeFromDuration();
+        }
+    });
+})();
+</script>
+
 {% endblock %}

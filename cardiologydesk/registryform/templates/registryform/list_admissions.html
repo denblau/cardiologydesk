@@ -64,13 +64,10 @@
                 </td>
                 <td>{{ admission.admission_date|date:"Y-m-d H:i" }}</td>
                 <td>
-                    {% if admission.discharge_date %}{{
-                    admission.discharge_date|date:"Y-m-d H:i" }}{% else
-                    %}&ndash;{% endif %}
+                    {% if admission.discharge_date %}{{ admission.discharge_date|date:"Y-m-d H:i" }}{% else %}&ndash;{% endif %}
                 </td>
                 <td>
-                    {% if admission.reason %}{{ admission.reason }}{% else
-                    %}&ndash;{% endif %}
+                    {% if admission.reason %}{{ admission.reason }}{% else %}&ndash;{% endif %}
                 </td>
                 <td>
                     <a

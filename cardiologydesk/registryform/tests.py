@@ -1,6 +1,9 @@
 from datetime import date, timedelta
+from io import StringIO
 
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from django.core.management import call_command
 from django.test import TestCase
 
 from .forms import AdmissionForm, PatientForm, VisitForm
@@ -11,6 +14,7 @@ from .models import (
     ClinicalMeasurement,
     ConsultationCode,
     Doctor,
+    Encounter,
     Patient,
     Room,
     Visit,
@@ -164,6 +168,7 @@ class VisitListSearchTest(TestCase):
         User = get_user_model()
         self.user = User.objects.create_user(username="searcher", password="pass1234")
         self.doctor = Doctor.objects.create(firstname="Doc", lastname="Smith")
+        self.room = Room.objects.create(name="Exam Room Search", room_type="examination")
         self.patient_a = Patient.objects.create(
             firstname="Alice", lastname="Brown", dateofbirth=None
         )
@@ -176,6 +181,7 @@ class VisitListSearchTest(TestCase):
             duration=20,
             details="Alice visit",
             doctor=self.doctor,
+            room=self.room,
         )
         self.visit_b = Visit.objects.create(
             patientnumber=self.patient_b,
@@ -183,6 +189,7 @@ class VisitListSearchTest(TestCase):
             duration=30,
             details="Bob visit",
             doctor=self.doctor,
+            room=self.room,
         )
         self.client.login(username="searcher", password="pass1234")
 
@@ -267,6 +274,7 @@ class SaveRedirectAndMessageTest(TestCase):
             dateofbirth="1988-09-09",
         )
         doctor = Doctor.objects.create(firstname="Maya", lastname="Stone")
+        room = Room.objects.create(name="Exam Room A", room_type="examination")
 
         response = self.client.post(
             "/visit/new/",
@@ -276,6 +284,7 @@ class SaveRedirectAndMessageTest(TestCase):
                 "duration": 30,
                 "details": "Routine follow-up",
                 "doctor": doctor.pk,
+                "room": room.pk,
             },
             follow=True,
         )
@@ -291,12 +300,14 @@ class SaveRedirectAndMessageTest(TestCase):
             dateofbirth="1979-12-12",
         )
         doctor = Doctor.objects.create(firstname="Iris", lastname="Shaw")
+        room = Room.objects.create(name="Exam Room B", room_type="examination")
         visit = Visit.objects.create(
             patientnumber=patient,
             visitdatetime="2026-03-20T09:00Z",
             duration=20,
             details="Initial note",
             doctor=doctor,
+            room=room,
         )
 
         response = self.client.post(
@@ -307,6 +318,7 @@ class SaveRedirectAndMessageTest(TestCase):
                 "duration": 45,
                 "details": "Updated note",
                 "doctor": doctor.pk,
+                "room": room.pk,
             },
             follow=True,
         )
@@ -322,12 +334,14 @@ class SaveRedirectAndMessageTest(TestCase):
             dateofbirth="1991-04-04",
         )
         doctor = Doctor.objects.create(firstname="Emma", lastname="Hill")
+        room = Room.objects.create(name="Exam Room C", room_type="examination")
         visit = Visit.objects.create(
             patientnumber=patient,
             visitdatetime="2026-03-20T09:00Z",
             duration=20,
             details="Initial note",
             doctor=doctor,
+            room=room,
         )
 
         response = self.client.get(f"/visit/edit/{visit.pk}/")
@@ -359,12 +373,14 @@ class SaveRedirectAndMessageTest(TestCase):
             dateofbirth="1980-01-01",
         )
         doctor = Doctor.objects.create(firstname="Noah", lastname="Lake")
+        room = Room.objects.create(name="Exam Room D", room_type="examination")
         visit = Visit.objects.create(
             patientnumber=patient,
             visitdatetime="2026-03-20T09:00Z",
             duration=20,
             details="Delete me",
             doctor=doctor,
+            room=room,
         )
 
         response = self.client.post(
@@ -402,19 +418,21 @@ class RoomModelTest(TestCase):
         )
         self.assertEqual(visit.room, room)
 
-    def test_visit_room_nullable(self):
+    def test_visit_room_mandatory(self):
+        from django.db.utils import IntegrityError
+
         patient = Patient.objects.create(
             firstname="Sue", lastname="Cole", dateofbirth=None
         )
         doctor = Doctor.objects.create(firstname="Ben", lastname="Ford")
-        visit = Visit.objects.create(
-            patientnumber=patient,
-            visitdatetime="2026-03-21T10:00Z",
-            duration=20,
-            details="No room assigned",
-            doctor=doctor,
-        )
-        self.assertIsNone(visit.room)
+        with self.assertRaises(IntegrityError):
+            Visit.objects.create(
+                patientnumber=patient,
+                visitdatetime="2026-03-21T10:00Z",
+                duration=20,
+                details="No room assigned",
+                doctor=doctor,
+            )
 
 
 class PatientFormTest(TestCase):
@@ -472,15 +490,19 @@ class AdmissionModelTest(TestCase):
         self.assertIn("Zoe", str(admission))
         self.assertIn("Adams", str(admission))
 
-    def test_admission_discharge_nullable(self):
+    def test_admission_discharge_and_duration_auto_computed(self):
         patient = Patient.objects.create(
             firstname="Eve", lastname="King", dateofbirth=None
         )
+        ward = Room.objects.create(name="Ward E", room_type="ward")
+        bed = Bed.objects.create(label="E-1", room=ward)
         admission = Admission.objects.create(
             patient=patient,
+            bed=bed,
             admission_date="2026-04-02T09:00Z",
         )
-        self.assertIsNone(admission.discharge_date)
+        self.assertEqual(admission.duration, 12)
+        self.assertIsNotNone(admission.discharge_date)
 
 
 class RoomTypeTest(TestCase):
@@ -503,6 +525,7 @@ class AdmissionFormTest(TestCase):
                 "doctor",
                 "bed",
                 "admission_date",
+                "duration",
                 "discharge_date",
                 "reason",
                 "notes",
@@ -659,9 +682,11 @@ class BillModelTest(TestCase):
         code = ConsultationCode.objects.create(
             code="CONS-100", description="Consultation", fixed_cost="120.00"
         )
+        room = Room.objects.create(name="Exam Bill 1", room_type="examination")
         visit = Visit.objects.create(
             patientnumber=patient,
             visitdatetime="2026-04-07T09:00Z",
+            room=room,
         )
         bill = Bill.objects.create(
             patient=patient,
@@ -679,12 +704,17 @@ class BillModelTest(TestCase):
         code = ConsultationCode.objects.create(
             code="CONS-200", description="Echo", fixed_cost="80.00"
         )
+        room = Room.objects.create(name="Exam Bill 2", room_type="examination")
         visit = Visit.objects.create(
             patientnumber=patient,
             visitdatetime="2026-04-07T09:00Z",
+            room=room,
         )
+        ward = Room.objects.create(name="Ward Bill 1", room_type="ward")
+        bed = Bed.objects.create(label="B-Bill-1", room=ward)
         admission = Admission.objects.create(
             patient=patient,
+            bed=bed,
             admission_date="2026-04-07T10:00Z",
         )
         bill = Bill(
@@ -711,14 +741,19 @@ class BillingViewTest(TestCase):
             firstname="Oscar", lastname="Other", dateofbirth=None
         )
         self.doctor = Doctor.objects.create(firstname="Nina", lastname="Hart")
+        self.room = Room.objects.create(name="Exam Billing", room_type="examination")
+        self.ward = Room.objects.create(name="Ward Billing", room_type="ward")
+        self.bed = Bed.objects.create(label="WB-1", room=self.ward)
         self.visit = Visit.objects.create(
             patientnumber=self.patient,
             doctor=self.doctor,
+            room=self.room,
             visitdatetime="2026-04-07T09:00Z",
         )
         self.admission = Admission.objects.create(
             patient=self.patient,
             doctor=self.doctor,
+            bed=self.bed,
             admission_date="2026-04-07T12:00Z",
         )
         self.consultation_code = ConsultationCode.objects.create(
@@ -759,8 +794,10 @@ class BillingViewTest(TestCase):
             consultation_code=self.consultation_code,
             additional_cost="25.00",
         )
+        other_room = Room.objects.create(name="Exam Other", room_type="examination")
         other_visit = Visit.objects.create(
             patientnumber=self.other_patient,
+            room=other_room,
             visitdatetime="2026-04-08T09:00Z",
         )
         Bill.objects.create(
@@ -960,3 +997,352 @@ class ClinicalMeasurementViewTest(TestCase):
         response = self.client.get(f"/patient/edit/{self.patient.pk}/")
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, f"/patient/{self.patient.pk}/measurements/")
+
+
+class EncounterSchedulingModelTest(TestCase):
+    def setUp(self):
+        self.patient1 = Patient.objects.create(
+            firstname="John", lastname="Doe", dateofbirth=None
+        )
+        self.patient2 = Patient.objects.create(
+            firstname="Jane", lastname="Smith", dateofbirth=None
+        )
+        self.doctor1 = Doctor.objects.create(firstname="Doctor", lastname="One")
+        self.doctor2 = Doctor.objects.create(firstname="Doctor", lastname="Two")
+        self.exam_room1 = Room.objects.create(name="Exam 1", room_type="examination")
+        self.exam_room2 = Room.objects.create(name="Exam 2", room_type="examination")
+        self.ward = Room.objects.create(name="Ward A", room_type="ward")
+        self.bed1 = Bed.objects.create(label="Bed A-1", room=self.ward)
+        self.bed2 = Bed.objects.create(label="Bed A-2", room=self.ward)
+
+    def test_visit_creation_creates_encounter(self):
+        visit = Visit.objects.create(
+            patientnumber=self.patient1,
+            doctor=self.doctor1,
+            room=self.exam_room1,
+            visitdatetime="2026-06-01T10:00Z",
+            duration=30,
+        )
+        self.assertTrue(hasattr(visit, "encounter"))
+        self.assertEqual(visit.encounter.room, self.exam_room1)
+        self.assertEqual(visit.encounter.encounter_type, "visit")
+        self.assertEqual(visit.encounter.patient, self.patient1)
+        self.assertEqual(visit.encounter.doctor, self.doctor1)
+        self.assertIn(visit.encounter, self.exam_room1.encounters.all())
+
+    def test_admission_creation_creates_encounter(self):
+        admission = Admission.objects.create(
+            patient=self.patient1,
+            doctor=self.doctor1,
+            bed=self.bed1,
+            admission_date="2026-06-01T08:00Z",
+            duration=12,
+        )
+        self.assertTrue(hasattr(admission, "encounter"))
+        self.assertEqual(admission.encounter.room, self.ward)
+        self.assertEqual(admission.encounter.bed, self.bed1)
+        self.assertEqual(admission.encounter.encounter_type, "admission")
+        self.assertEqual(admission.duration, 12)
+        self.assertIn(admission.encounter, self.ward.encounters.all())
+
+    def test_cascade_delete_visit_deletes_encounter(self):
+        visit = Visit.objects.create(
+            patientnumber=self.patient1,
+            doctor=self.doctor1,
+            room=self.exam_room1,
+            visitdatetime="2026-06-01T10:00Z",
+            duration=30,
+        )
+        encounter_pk = visit.encounter.pk
+        visit.delete()
+        self.assertFalse(Encounter.objects.filter(pk=encounter_pk).exists())
+
+    def test_cascade_delete_admission_deletes_encounter(self):
+        admission = Admission.objects.create(
+            patient=self.patient1,
+            doctor=self.doctor1,
+            bed=self.bed1,
+            admission_date="2026-06-01T08:00Z",
+        )
+        encounter_pk = admission.encounter.pk
+        admission.delete()
+        self.assertFalse(Encounter.objects.filter(pk=encounter_pk).exists())
+
+    def test_examination_room_overlap_prevention(self):
+        Visit.objects.create(
+            patientnumber=self.patient1,
+            doctor=self.doctor1,
+            room=self.exam_room1,
+            visitdatetime="2026-06-01T10:00Z",
+            duration=30,
+            details="First visit",
+        )
+        overlapping_visit = Visit(
+            patientnumber=self.patient2,
+            doctor=self.doctor2,
+            room=self.exam_room1,
+            visitdatetime="2026-06-01T10:15Z",
+            duration=30,
+            details="Overlapping visit",
+        )
+        with self.assertRaises(ValidationError) as cm:
+            overlapping_visit.full_clean()
+        self.assertIn("room", cm.exception.message_dict)
+
+    def test_different_examination_rooms_allowed_simultaneously(self):
+        Visit.objects.create(
+            patientnumber=self.patient1,
+            doctor=self.doctor1,
+            room=self.exam_room1,
+            visitdatetime="2026-06-01T10:00Z",
+            duration=30,
+            details="First visit",
+        )
+        second_visit = Visit(
+            patientnumber=self.patient2,
+            doctor=self.doctor2,
+            room=self.exam_room2,
+            visitdatetime="2026-06-01T10:00Z",
+            duration=30,
+            details="Second visit",
+        )
+        second_visit.full_clean()
+        second_visit.save()
+        self.assertEqual(Encounter.objects.count(), 2)
+
+    def test_ward_bed_overlap_prevention(self):
+        Admission.objects.create(
+            patient=self.patient1,
+            doctor=self.doctor1,
+            bed=self.bed1,
+            admission_date="2026-06-01T08:00Z",
+            duration=12,
+            reason="Observation",
+        )
+        overlapping_adm = Admission(
+            patient=self.patient2,
+            doctor=self.doctor2,
+            bed=self.bed1,
+            admission_date="2026-06-01T12:00Z",
+            duration=12,
+            reason="Observation",
+        )
+        with self.assertRaises(ValidationError) as cm:
+            overlapping_adm.full_clean()
+        self.assertIn("bed", cm.exception.message_dict)
+
+    def test_ward_different_beds_allowed_simultaneously(self):
+        Admission.objects.create(
+            patient=self.patient1,
+            doctor=self.doctor1,
+            bed=self.bed1,
+            admission_date="2026-06-01T08:00Z",
+            duration=12,
+            reason="Observation",
+        )
+        second_adm = Admission(
+            patient=self.patient2,
+            doctor=self.doctor2,
+            bed=self.bed2,
+            admission_date="2026-06-01T08:00Z",
+            duration=12,
+            reason="Observation",
+        )
+        second_adm.full_clean()
+        second_adm.save()
+        self.assertEqual(self.ward.encounters.count(), 2)
+
+    def test_doctor_overlap_prevention_across_visits(self):
+        Visit.objects.create(
+            patientnumber=self.patient1,
+            doctor=self.doctor1,
+            room=self.exam_room1,
+            visitdatetime="2026-06-01T10:00Z",
+            duration=30,
+            details="First visit",
+        )
+        conflicting_visit = Visit(
+            patientnumber=self.patient2,
+            doctor=self.doctor1,
+            room=self.exam_room2,
+            visitdatetime="2026-06-01T10:15Z",
+            duration=30,
+            details="Conflicting visit",
+        )
+        with self.assertRaises(ValidationError) as cm:
+            conflicting_visit.full_clean()
+        self.assertIn("doctor", cm.exception.message_dict)
+
+    def test_doctor_overlap_prevention_across_visit_and_admission(self):
+        Visit.objects.create(
+            patientnumber=self.patient1,
+            doctor=self.doctor1,
+            room=self.exam_room1,
+            visitdatetime="2026-06-01T10:00Z",
+            duration=60,
+            details="First visit",
+        )
+        conflicting_adm = Admission(
+            patient=self.patient2,
+            doctor=self.doctor1,
+            bed=self.bed1,
+            admission_date="2026-06-01T10:30Z",
+            duration=12,
+            reason="Observation",
+        )
+        with self.assertRaises(ValidationError) as cm:
+            conflicting_adm.full_clean()
+        self.assertIn("doctor", cm.exception.message_dict)
+
+    def test_patient_overlap_prevention(self):
+        Visit.objects.create(
+            patientnumber=self.patient1,
+            doctor=self.doctor1,
+            room=self.exam_room1,
+            visitdatetime="2026-06-01T10:00Z",
+            duration=30,
+            details="First visit",
+        )
+        conflicting_visit = Visit(
+            patientnumber=self.patient1,
+            doctor=self.doctor2,
+            room=self.exam_room2,
+            visitdatetime="2026-06-01T10:15Z",
+            duration=30,
+            details="Conflicting visit",
+        )
+        with self.assertRaises(ValidationError) as cm:
+            conflicting_visit.full_clean()
+        self.assertIn("patientnumber", cm.exception.message_dict)
+
+    def test_editing_own_encounter_no_false_conflict(self):
+        visit = Visit.objects.create(
+            patientnumber=self.patient1,
+            doctor=self.doctor1,
+            room=self.exam_room1,
+            visitdatetime="2026-06-01T10:00Z",
+            duration=30,
+            details="Original",
+        )
+        visit.details = "Updated note"
+        visit.full_clean()
+        visit.save()
+        self.assertEqual(visit.details, "Updated note")
+
+
+class EncounterSchedulingFormViewTest(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+
+        User = get_user_model()
+        self.user = User.objects.create_user(username="scheduler", password="pass1234")
+        self.client.login(username="scheduler", password="pass1234")
+        self.patient = Patient.objects.create(
+            firstname="Mark", lastname="Ruffalo", dateofbirth=None
+        )
+        self.doctor = Doctor.objects.create(firstname="Strange", lastname="Stephen")
+        self.exam_room = Room.objects.create(name="Sanctum Exam", room_type="examination")
+        self.ward = Room.objects.create(name="Sanctum Ward", room_type="ward")
+        self.bed = Bed.objects.create(label="Bed-1", room=self.ward)
+
+    def test_admission_form_computes_discharge_when_omitted(self):
+        response = self.client.post(
+            "/admission/new/",
+            {
+                "patient": self.patient.pk,
+                "doctor": self.doctor.pk,
+                "bed": self.bed.pk,
+                "admission_date": "2026-07-01T10:00",
+                "duration": 24,
+                "reason": "Observation",
+            },
+            follow=True,
+        )
+        self.assertRedirects(response, "/admissions/")
+        admission = Admission.objects.latest("pk")
+        self.assertEqual(admission.duration, 24)
+        self.assertEqual(
+            admission.discharge_date.strftime("%Y-%m-%dT%H:%M"),
+            "2026-07-02T10:00",
+        )
+
+    def test_admission_form_computes_duration_when_discharge_provided(self):
+        response = self.client.post(
+            "/admission/new/",
+            {
+                "patient": self.patient.pk,
+                "doctor": self.doctor.pk,
+                "bed": self.bed.pk,
+                "admission_date": "2026-07-01T10:00",
+                "discharge_date": "2026-07-01T18:00",
+                "reason": "Observation",
+            },
+            follow=True,
+        )
+        self.assertRedirects(response, "/admissions/")
+        admission = Admission.objects.latest("pk")
+        self.assertEqual(admission.duration, 8)
+
+    def test_visit_form_displays_overlap_error(self):
+        Visit.objects.create(
+            patientnumber=self.patient,
+            doctor=self.doctor,
+            room=self.exam_room,
+            visitdatetime="2026-07-01T10:00Z",
+            duration=30,
+        )
+        # Attempt to book another visit in the same room and same time
+        response = self.client.post(
+            "/visit/new/",
+            {
+                "patientnumber": self.patient.pk,
+                "doctor": self.doctor.pk,
+                "room": self.exam_room.pk,
+                "visitdatetime": "2026-07-01T10:15",
+                "duration": 30,
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "already booked")
+
+
+class SeedDataCommandTest(TestCase):
+    def test_seed_data_command_execution(self):
+        out = StringIO()
+        call_command("seed_data", stdout=out)
+        output = out.getvalue()
+
+        self.assertIn("Test data generation completed successfully!", output)
+        self.assertEqual(Patient.objects.count(), 5)
+        self.assertEqual(Doctor.objects.count(), 3)
+        self.assertEqual(Room.objects.count(), 5)
+        self.assertEqual(Bed.objects.count(), 5)
+        self.assertEqual(Visit.objects.count(), 4)
+        self.assertEqual(Admission.objects.count(), 2)
+        self.assertEqual(Encounter.objects.count(), 6)
+        self.assertEqual(ClinicalMeasurement.objects.count(), 5)
+        self.assertEqual(ConsultationCode.objects.count(), 6)
+        self.assertEqual(Bill.objects.count(), 4)
+
+        # Test users created
+        User = get_user_model()
+        self.assertTrue(User.objects.filter(username="doctor1").exists())
+        self.assertTrue(User.objects.filter(username="nurse1").exists())
+
+        # Test encrypted field access
+        patient = Patient.objects.get(firstname="Ion", lastname="Popescu")
+        self.assertIn("Coronary artery disease", patient.medicalhistory)
+        self.assertEqual(patient.dateofbirth, date(1958, 3, 15))
+        self.assertIsNotNone(patient.computed_age)
+
+    def test_seed_data_clear_flag(self):
+        out = StringIO()
+        # Seed first time
+        call_command("seed_data", stdout=out)
+        self.assertEqual(Patient.objects.count(), 5)
+
+        # Seed second time with clear
+        call_command("seed_data", clear=True, stdout=out)
+        self.assertEqual(Patient.objects.count(), 5)
+        self.assertEqual(Encounter.objects.count(), 6)
+

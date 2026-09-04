@@ -9,6 +9,7 @@ from .models import (
     ClinicalMeasurement,
     ConsultationCode,
     Doctor,
+    Encounter,
     MedicationEntry,
     MedicationPlan,
     Patient,
@@ -127,6 +128,23 @@ class MedicationEntryAdmin(SimpleHistoryAdmin):
     list_display = ["id", "plan", "quantity", "frequency"]
     search_fields = ["plan__patient__firstname", "plan__patient__lastname"]
     history_list_display = ["quantity", "frequency"]
+
+
+@admin.register(Encounter)
+class EncounterAdmin(SimpleHistoryAdmin):
+    list_display = [
+        "id",
+        "encounter_type",
+        "room",
+        "bed",
+        "patient",
+        "doctor",
+        "start_time",
+        "end_time",
+    ]
+    list_filter = ["encounter_type", "room", "doctor"]
+    search_fields = ["patient__firstname", "patient__lastname", "room__name"]
+    history_list_display = ["start_time", "end_time", "room"]
 
 
 @admin.register(AuditLog)

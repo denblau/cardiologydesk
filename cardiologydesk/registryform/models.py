@@ -1,16 +1,23 @@
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from django.utils.translation import gettext_lazy as _
 from encrypted_model_fields.fields import (
     EncryptedDateField,
     EncryptedTextField,
 )
 from simple_history.models import HistoricalRecords
+
+
+def _ensure_datetime(val):
+    if isinstance(val, str):
+        return parse_datetime(val)
+    return val
 
 
 class Patient(models.Model):
@@ -94,23 +101,86 @@ class Visit(models.Model):
     creationdate = models.DateField(auto_now_add=True)
     visitdatetime = models.DateTimeField()
     duration = models.PositiveIntegerField(
-        null=True, help_text=_("Duration in minutes")
+        default=30, help_text=_("Duration in minutes")
     )
     doctor = models.ForeignKey(Doctor, on_delete=models.SET_NULL, null=True)
-    room = models.ForeignKey(Room, on_delete=models.SET_NULL, null=True, blank=True)
+    room = models.ForeignKey(
+        Room,
+        on_delete=models.PROTECT,
+        limit_choices_to={"room_type": "examination"},
+    )
 
     history = HistoricalRecords()
 
     def __str__(self):
         return f"Visit {self.pk} for Patient {self.patientnumber.firstname} {self.patientnumber.lastname} on {self.visitdatetime}"
 
+    @property
+    def end_time(self):
+        vdt = _ensure_datetime(self.visitdatetime)
+        if vdt and self.duration:
+            return vdt + timedelta(minutes=self.duration)
+        return None
+
+    def clean(self):
+        super().clean()
+        vdt = _ensure_datetime(self.visitdatetime)
+        if vdt and self.duration and self.room_id:
+            end_time = vdt + timedelta(minutes=self.duration)
+            exclude_id = None
+            if self.pk:
+                enc = Encounter.objects.filter(visit=self).first()
+                if enc:
+                    exclude_id = enc.pk
+            conflicts = Encounter.check_conflicts(
+                room=self.room,
+                start_time=vdt,
+                end_time=end_time,
+                doctor=self.doctor,
+                patient=self.patientnumber,
+                exclude_encounter_id=exclude_id,
+            )
+            if conflicts:
+                errors = {}
+                if "room" in conflicts:
+                    errors["room"] = conflicts["room"]
+                if "doctor" in conflicts:
+                    errors["doctor"] = conflicts["doctor"]
+                if "patient" in conflicts:
+                    errors["patientnumber"] = conflicts["patient"]
+                raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        if not self.duration:
+            self.duration = 30
+        if isinstance(self.visitdatetime, str):
+            self.visitdatetime = parse_datetime(self.visitdatetime)
+        super().save(*args, **kwargs)
+        if self.room_id and self.visitdatetime:
+            end_time = self.visitdatetime + timedelta(minutes=self.duration)
+            Encounter.objects.update_or_create(
+                visit=self,
+                defaults={
+                    "room": self.room,
+                    "bed": None,
+                    "patient": self.patientnumber,
+                    "doctor": self.doctor,
+                    "start_time": self.visitdatetime,
+                    "end_time": end_time,
+                    "encounter_type": "visit",
+                },
+            )
+
 
 class Admission(models.Model):
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE)
     doctor = models.ForeignKey(Doctor, on_delete=models.SET_NULL, null=True)
-    bed = models.ForeignKey(Bed, on_delete=models.SET_NULL, null=True)
+    bed = models.ForeignKey(Bed, on_delete=models.PROTECT)
     admission_date = models.DateTimeField()
-    discharge_date = models.DateTimeField(null=True, blank=True)
+    duration = models.PositiveIntegerField(
+        default=12, help_text=_("Duration in hours")
+    )
+    discharge_date = models.DateTimeField(blank=True)
     reason = EncryptedTextField(max_length=1000, null=True)
     notes = EncryptedTextField(max_length=2000, null=True, blank=True)
 
@@ -118,6 +188,227 @@ class Admission(models.Model):
 
     def __str__(self):
         return f"Admission {self.pk} - {self.patient.firstname} {self.patient.lastname}"
+
+    def clean(self):
+        super().clean()
+        adm_date = _ensure_datetime(self.admission_date)
+        dis_date = _ensure_datetime(self.discharge_date)
+        if adm_date:
+            if not dis_date and self.duration:
+                dis_date = adm_date + timedelta(hours=self.duration)
+            elif dis_date and not self.duration:
+                diff = (dis_date - adm_date).total_seconds() / 3600
+                self.duration = max(1, round(diff))
+            elif not dis_date and not self.duration:
+                self.duration = 12
+                dis_date = adm_date + timedelta(hours=12)
+
+            self.discharge_date = dis_date
+            if dis_date and dis_date <= adm_date:
+                raise ValidationError(
+                    {"discharge_date": _("Discharge date must be after admission date.")}
+                )
+
+            if self.bed_id and dis_date:
+                exclude_id = None
+                if self.pk:
+                    enc = Encounter.objects.filter(admission=self).first()
+                    if enc:
+                        exclude_id = enc.pk
+                conflicts = Encounter.check_conflicts(
+                    room=self.bed.room,
+                    bed=self.bed,
+                    start_time=adm_date,
+                    end_time=dis_date,
+                    doctor=self.doctor,
+                    patient=self.patient,
+                    exclude_encounter_id=exclude_id,
+                )
+                if conflicts:
+                    errors = {}
+                    if "bed" in conflicts:
+                        errors["bed"] = conflicts["bed"]
+                    if "doctor" in conflicts:
+                        errors["doctor"] = conflicts["doctor"]
+                    if "patient" in conflicts:
+                        errors["patient"] = conflicts["patient"]
+                    raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        if isinstance(self.admission_date, str):
+            self.admission_date = parse_datetime(self.admission_date)
+        if isinstance(self.discharge_date, str):
+            self.discharge_date = parse_datetime(self.discharge_date)
+
+        if self.admission_date:
+            if not self.discharge_date and self.duration:
+                self.discharge_date = self.admission_date + timedelta(hours=self.duration)
+            elif self.discharge_date and not self.duration:
+                diff = (self.discharge_date - self.admission_date).total_seconds() / 3600
+                self.duration = max(1, round(diff))
+            elif not self.discharge_date and not self.duration:
+                self.duration = 12
+                self.discharge_date = self.admission_date + timedelta(hours=12)
+        super().save(*args, **kwargs)
+        if self.bed_id and self.admission_date and self.discharge_date:
+            Encounter.objects.update_or_create(
+                admission=self,
+                defaults={
+                    "room": self.bed.room,
+                    "bed": self.bed,
+                    "patient": self.patient,
+                    "doctor": self.doctor,
+                    "start_time": self.admission_date,
+                    "end_time": self.discharge_date,
+                    "encounter_type": "admission",
+                },
+            )
+
+
+class Encounter(models.Model):
+    ENCOUNTER_TYPE_CHOICES = [
+        ("visit", _("Visit")),
+        ("admission", _("Admission")),
+    ]
+
+    room = models.ForeignKey(
+        Room, on_delete=models.CASCADE, related_name="encounters"
+    )
+    bed = models.ForeignKey(
+        Bed,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="encounters",
+    )
+    patient = models.ForeignKey(
+        Patient, on_delete=models.CASCADE, related_name="encounters"
+    )
+    doctor = models.ForeignKey(
+        Doctor,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="encounters",
+    )
+    start_time = models.DateTimeField()
+    end_time = models.DateTimeField()
+    encounter_type = models.CharField(max_length=20, choices=ENCOUNTER_TYPE_CHOICES)
+
+    visit = models.OneToOneField(
+        Visit,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="encounter",
+    )
+    admission = models.OneToOneField(
+        Admission,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="encounter",
+    )
+
+    history = HistoricalRecords()
+
+    class Meta:
+        ordering = ["start_time", "-pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(start_time__lt=models.F("end_time")),
+                name="encounter_start_before_end",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    (models.Q(visit__isnull=False) & models.Q(admission__isnull=True))
+                    | (models.Q(visit__isnull=True) & models.Q(admission__isnull=False))
+                ),
+                name="encounter_requires_single_source",
+            ),
+        ]
+
+    def __str__(self):
+        type_display = self.get_encounter_type_display()
+        return (
+            f"{type_display} - {self.patient} in {self.room} "
+            f"({self.start_time.strftime('%Y-%m-%d %H:%M')} to {self.end_time.strftime('%H:%M')})"
+        )
+
+    @classmethod
+    def check_conflicts(
+        cls,
+        room,
+        start_time,
+        end_time,
+        bed=None,
+        doctor=None,
+        patient=None,
+        exclude_encounter_id=None,
+    ):
+        """
+        Check for scheduling conflicts for the given time slot and resources.
+        Returns a dict mapping conflicting field/resource names to error messages.
+        """
+        if not start_time or not end_time or start_time >= end_time:
+            return {}
+
+        conflicts = {}
+        base_qs = cls.objects.filter(
+            start_time__lt=end_time, end_time__gt=start_time
+        )
+        if exclude_encounter_id:
+            base_qs = base_qs.exclude(pk=exclude_encounter_id)
+
+        # 1. Examination room conflict
+        if room and room.room_type == "examination":
+            room_conflict = base_qs.filter(room=room).first()
+            if room_conflict:
+                conflicts["room"] = _(
+                    "Room '%(room)s' is already booked from %(start)s to %(end)s."
+                ) % {
+                    "room": room.name,
+                    "start": room_conflict.start_time.strftime("%Y-%m-%d %H:%M"),
+                    "end": room_conflict.end_time.strftime("%H:%M"),
+                }
+
+        # 2. Ward bed conflict
+        if bed:
+            bed_conflict = base_qs.filter(bed=bed).first()
+            if bed_conflict:
+                conflicts["bed"] = _(
+                    "Bed '%(bed)s' is already occupied from %(start)s to %(end)s."
+                ) % {
+                    "bed": bed.label,
+                    "start": bed_conflict.start_time.strftime("%Y-%m-%d %H:%M"),
+                    "end": bed_conflict.end_time.strftime("%H:%M"),
+                }
+
+        # 3. Doctor conflict
+        if doctor:
+            doctor_conflict = base_qs.filter(doctor=doctor).first()
+            if doctor_conflict:
+                conflicts["doctor"] = _(
+                    "Dr. %(doctor)s already has an encounter scheduled from %(start)s to %(end)s."
+                ) % {
+                    "doctor": f"{doctor.firstname} {doctor.lastname}",
+                    "start": doctor_conflict.start_time.strftime("%Y-%m-%d %H:%M"),
+                    "end": doctor_conflict.end_time.strftime("%H:%M"),
+                }
+
+        # 4. Patient conflict
+        if patient:
+            patient_conflict = base_qs.filter(patient=patient).first()
+            if patient_conflict:
+                conflicts["patient"] = _(
+                    "Patient '%(patient)s' already has an encounter scheduled from %(start)s to %(end)s."
+                ) % {
+                    "patient": f"{patient.firstname} {patient.lastname}",
+                    "start": patient_conflict.start_time.strftime("%Y-%m-%d %H:%M"),
+                    "end": patient_conflict.end_time.strftime("%H:%M"),
+                }
+
+        return conflicts
 
 
 class ConsultationCode(models.Model):

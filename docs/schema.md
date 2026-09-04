@@ -68,20 +68,34 @@ erDiagram
         encrypted details
         date creationdate
         datetime visitdatetime
-        int duration "minutes"
+        int duration "minutes, default 30"
         int doctor_id FK
-        int room_id FK
+        int room_id FK "examination rooms only"
     }
 
     Admission {
         int id PK
         int patient_id FK
         int doctor_id FK
-        int bed_id FK
+        int bed_id FK "ward rooms only"
         datetime admission_date
+        int duration "hours, default 12"
         datetime discharge_date
         encrypted reason
         encrypted notes
+    }
+
+    Encounter {
+        int id PK
+        int room_id FK
+        int bed_id FK "nullable, ward admissions only"
+        int patient_id FK
+        int doctor_id FK "nullable"
+        datetime start_time
+        datetime end_time
+        string encounter_type "visit | admission"
+        int visit_id FK "one-to-one, XOR admission_id"
+        int admission_id FK "one-to-one, XOR visit_id"
     }
 
     ConsultationCode {
@@ -156,12 +170,18 @@ erDiagram
     CustomUser ||--o{ RegistrationToken : "created_by"
 
     Room      ||--o{ Bed              : "beds"
+    Room      ||--o{ Encounter        : "encounters"
+    Bed       |o--o{ Encounter        : "encounters"
+    Patient   ||--o{ Encounter        : "encounters"
+    Doctor    |o--o{ Encounter        : "encounters"
+    Visit     ||--o| Encounter        : "encounter"
+    Admission ||--o| Encounter        : "encounter"
     Patient   ||--o{ Visit            : "patientnumber"
     Doctor    |o--o{ Visit            : "doctor"
-    Room      |o--o{ Visit            : "room"
+    Room      ||--o{ Visit            : "room"
     Patient   ||--o{ Admission        : "patient"
     Doctor    |o--o{ Admission        : "doctor"
-    Bed       |o--o{ Admission        : "bed"
+    Bed       ||--o{ Admission        : "bed"
     Patient   ||--o{ Bill             : "bills"
     Visit     |o--o{ Bill             : "bills"
     Admission |o--o{ Bill             : "bills"
@@ -175,6 +195,9 @@ erDiagram
 ## Notes
 
 - Fields marked **`encrypted`** use `django-encrypted-model-fields` and are stored ciphertext-only in the database (`Patient.medicalhistory`, `Patient.dateofbirth`, `Visit.details`, `Admission.reason`, `Admission.notes`, `MedicationEntry.name`, `MedicationEntry.quantity`, `MedicationEntry.frequency`, `MedicationEntry.extra_indications`).
+- `Encounter` represents a scheduled booking in a `Room` (examination room for visits, bed in ward room for admissions). Every `Room` tracks its scheduled bookings via `room.encounters`. `Encounter` enforces non-overlapping bookings via validation logic and constraints (`start_time < end_time` and XOR on `visit`/`admission`).
+- `Visit.room` is limited to examination rooms (`room_type = 'examination'`) and is mandatory. `Visit.duration` is mandatory with a default of 30 minutes.
+- `Admission.bed` is mandatory and limited to ward rooms. `Admission.duration` is mandatory with a default of 12 hours. `discharge_date` is mandatory and auto-computed if omitted on the form.
 - `Bill` has a database-level `CheckConstraint` (`bill_requires_single_encounter`) that enforces exactly one of `visit` or `admission` to be set (the XOR relationship shown above).
 - `Bed.room` is limited to rooms with `room_type = 'ward'` via `limit_choices_to`.
 - `MedicationPlan` is a one-to-one extension of `Patient` — created on demand, at most one per patient.

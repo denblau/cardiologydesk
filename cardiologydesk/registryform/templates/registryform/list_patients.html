@@ -46,13 +46,10 @@
                 <td>{{ patient.firstname }}</td>
                 <td>{{ patient.lastname }}</td>
                 <td>
-                    {% if patient.dateofbirth %}{{
-                    patient.dateofbirth|date:"Y-m-d" }}{% else %}&ndash;{% endif
-                    %}
+                    {% if patient.dateofbirth %}{{ patient.dateofbirth|date:"Y-m-d" }}{% else %}&ndash;{% endif %}
                 </td>
                 <td>
-                    {% if patient.computed_age is not None %}{{
-                    patient.computed_age }}{% else %}&ndash;{% endif %}
+                    {% if patient.computed_age is not None %}{{ patient.computed_age }}{% else %}&ndash;{% endif %}
                 </td>
                 <td>
                     <a

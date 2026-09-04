@@ -98,6 +98,20 @@ python manage.py migrate --check
 python manage.py runserver
 ```
 
+### Seed Test Data
+
+Generate realistic cardiology test data (patients, doctors, rooms, beds, visits, admissions, measurements, medication, billing, and login accounts) for development and manual testing:
+
+```bash
+python manage.py seed_data
+```
+
+Optionally clear existing clinical test data before re-seeding:
+
+```bash
+python manage.py seed_data --clear
+```
+
 ### Django Shell
 
 Useful for inspecting encrypted field values, testing queries, or verifying model behaviour:

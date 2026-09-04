@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
@@ -7,9 +9,11 @@ from .models import (
     Bill,
     ClinicalMeasurement,
     ConsultationCode,
+    Doctor,
     MedicationEntry,
     MedicationPlan,
     Patient,
+    Room,
     Visit,
 )
 
@@ -54,6 +58,9 @@ class VisitForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['patientnumber'].queryset = Patient.objects.order_by('lastname', 'firstname', 'pk')
+        self.fields['room'].queryset = Room.objects.filter(room_type="examination").order_by('name')
+        if not self.instance.pk and 'duration' not in self.initial:
+            self.fields['duration'].initial = 30
 
     class Meta:
         model = Visit
@@ -90,15 +97,20 @@ class AdmissionForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['patient'].queryset = Patient.objects.order_by('lastname', 'firstname', 'pk')
         self.fields['bed'].queryset = Bed.objects.select_related('room').order_by('room__name', 'label')
+        self.fields['duration'].required = False
+        self.fields['discharge_date'].required = False
+        if not self.instance.pk and 'duration' not in self.initial:
+            self.fields['duration'].initial = 12
 
     class Meta:
         model = Admission
-        fields = ['patient', 'doctor', 'bed', 'admission_date', 'discharge_date', 'reason', 'notes']
+        fields = ['patient', 'doctor', 'bed', 'admission_date', 'duration', 'discharge_date', 'reason', 'notes']
         labels = {
             'patient': _('Patient'),
             'doctor': _('Doctor'),
             'bed': _('Bed'),
             'admission_date': _('Admission Date & Time'),
+            'duration': _('Duration (hours)'),
             'discharge_date': _('Discharge Date & Time'),
             'reason': _('Reason'),
             'notes': _('Notes'),
@@ -110,6 +122,9 @@ class AdmissionForm(forms.ModelForm):
                 format=DATETIME_LOCAL_FORMAT,
                 attrs={'class': 'form-control', 'type': 'datetime-local'},
             ),
+            'duration': forms.NumberInput(
+                attrs={'class': 'form-control', 'min': 1, 'step': 1, 'placeholder': 'e.g. 12'},
+            ),
             'discharge_date': forms.DateTimeInput(
                 format=DATETIME_LOCAL_FORMAT,
                 attrs={'class': 'form-control', 'type': 'datetime-local'},
@@ -117,6 +132,33 @@ class AdmissionForm(forms.ModelForm):
             'reason': forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),
             'notes': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': _('Additional notes (optional)')}),
         }
+
+    def clean(self):
+        cleaned_data = super().clean()
+        admission_date = cleaned_data.get('admission_date')
+        discharge_date = cleaned_data.get('discharge_date')
+        duration = cleaned_data.get('duration')
+
+        if admission_date:
+            if discharge_date and not duration:
+                duration = max(1, round((discharge_date - admission_date).total_seconds() / 3600))
+                cleaned_data['duration'] = duration
+            elif duration and not discharge_date:
+                discharge_date = admission_date + timedelta(hours=duration)
+                cleaned_data['discharge_date'] = discharge_date
+            elif not duration and not discharge_date:
+                duration = 12
+                discharge_date = admission_date + timedelta(hours=12)
+                cleaned_data['duration'] = duration
+                cleaned_data['discharge_date'] = discharge_date
+            elif duration and discharge_date:
+                duration = max(1, round((discharge_date - admission_date).total_seconds() / 3600))
+                cleaned_data['duration'] = duration
+
+            if discharge_date and discharge_date <= admission_date:
+                self.add_error('discharge_date', _('Discharge date must be after admission date.'))
+
+        return cleaned_data
 
 
 class BillForm(forms.ModelForm):
