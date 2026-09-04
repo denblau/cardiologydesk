@@ -1,39 +1,50 @@
-{% extends 'base.html' %} {% load i18n %} {% block content %}
-<h1>
-    {% if form.instance.pk %}{% trans "Edit Bill" %}{% else %}{% trans "Add New
-    Bill" %}{% endif %}
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}
+    {% if form.instance.pk %}{% trans "Edit Bill" %}{% else %}{% trans "Add New Bill" %}{% endif %} — CardiologyDesk
+{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">
+    {% if form.instance.pk %}{% trans "Edit Bill" %}{% else %}{% trans "Add New Bill" %}{% endif %}
 </h1>
+
 <form method="post">
-    {% csrf_token %} {% if form.non_field_errors %}
-    <div class="alert alert-danger">
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger" role="alert">
         {% for error in form.non_field_errors %}
         <div>{{ error }}</div>
         {% endfor %}
     </div>
-    {% endif %} {% for field in form %}
+    {% endif %}
+
+    {% for field in form %}
     <p>
-        {{ field.label_tag }} {{ field }} {% if field.help_text %}<small
-            class="form-text text-muted"
-            >{{ field.help_text }}</small
-        >{% endif %} {% for error in field.errors %}
+        {{ field.label_tag }}
+        {{ field }}
+        {% if field.help_text %}
+        <small class="form-text text-muted">{{ field.help_text }}</small>
+        {% endif %}
+        {% for error in field.errors %}
         <span class="text-danger">{{ error }}</span>
         {% endfor %}
     </p>
     {% endfor %}
 
-    <div class="d-flex gap-2 align-items-center">
+    <div class="d-flex gap-2 align-items-center mt-3">
         <button type="submit" class="btn btn-primary">
             {% trans "Save" %}
         </button>
-        <a class="btn btn-outline-secondary" href="{% url 'bill_list' %}"
-            >{% trans "Cancel" %}</a
-        >
+        <a class="btn btn-outline-secondary" href="{% url 'bill_list' %}">
+            {% trans "Cancel" %}
+        </a>
         {% if form.instance.pk %}
-        <a
-            class="btn btn-outline-danger ms-auto"
-            href="{% url 'bill_delete' form.instance.pk %}"
-            >{% trans "Delete" %}</a
-        >
+        <a class="btn btn-outline-danger ms-auto" href="{% url 'bill_delete' form.instance.pk %}">
+            {% trans "Delete" %}
+        </a>
         {% endif %}
     </div>
 </form>

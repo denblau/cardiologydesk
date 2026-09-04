@@ -1,11 +1,15 @@
-{% extends "base.html" %} {% load i18n %} {% block content %}
+{% extends "base.html" %}
+{% load i18n %}
 
+{% block title %}{% trans "Visits" %} — CardiologyDesk{% endblock %}
+
+{% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h3 mb-0">{% trans "Visits" %}</h1>
     <div class="d-flex gap-2">
-        <a class="btn btn-sm btn-outline-primary" href="{% url 'visit_new' %}"
-            >{% trans "New visit" %}</a
-        >
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'visit_new' %}">
+            {% trans "New visit" %}
+        </a>
     </div>
 </div>
 
@@ -17,15 +21,15 @@
             class="form-control"
             placeholder="{% trans 'Search by patient name…' %}"
             value="{{ search_query }}"
-        />
+        >
         <button type="submit" class="btn btn-outline-secondary">
             {% trans "Search" %}
         </button>
-        {% if search_query %}<a
-            class="btn btn-outline-secondary"
-            href="{% url 'visit_list' %}"
-            >{% trans "Clear" %}</a
-        >{% endif %}
+        {% if search_query %}
+        <a class="btn btn-outline-secondary" href="{% url 'visit_list' %}">
+            {% trans "Clear" %}
+        </a>
+        {% endif %}
     </form>
 </div>
 
@@ -46,8 +50,7 @@
             <tr>
                 <td>{{ visit.pk }}</td>
                 <td>
-                    {{ visit.patientnumber.firstname }} {{
-                    visit.patientnumber.lastname }}
+                    {{ visit.patientnumber.firstname }} {{ visit.patientnumber.lastname }}
                 </td>
                 <td>
                     {% if visit.visitdatetime %}{{ visit.visitdatetime|date:"Y-m-d H:i" }}{% else %}&ndash;{% endif %}
@@ -59,11 +62,9 @@
                     {% if visit.details %}{{ visit.details }}{% else %}&ndash;{% endif %}
                 </td>
                 <td>
-                    <a
-                        class="btn btn-sm btn-outline-secondary"
-                        href="{% url 'visit_edit' visit.pk %}"
-                        >{% trans "Edit" %}</a
-                    >
+                    <a class="btn btn-sm btn-outline-secondary" href="{% url 'visit_edit' visit.pk %}">
+                        {% trans "Edit" %}
+                    </a>
                 </td>
             </tr>
             {% empty %}

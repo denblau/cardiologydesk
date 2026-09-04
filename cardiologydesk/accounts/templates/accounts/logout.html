@@ -1,7 +1,14 @@
 {% extends 'base.html' %}
 {% load i18n %}
 
+{% block title %}{% trans "Logout" %} — CardiologyDesk{% endblock %}
+
 {% block content %}
-  <h2>{% trans "Logout" %}</h2>
-  <p>{% trans "You have been logged out." %}</p>
+<div class="row align-items-center g-lg-5 py-5">
+    <div class="col-md-8 mx-auto col-lg-6 text-center">
+        <h2 class="h3 mb-3">{% trans "Logout" %}</h2>
+        <p class="lead text-body-secondary mb-4">{% trans "You have been logged out." %}</p>
+        <a class="btn btn-primary" href="{% url 'accounts:login' %}">{% trans "Login" %}</a>
+    </div>
+</div>
 {% endblock %}

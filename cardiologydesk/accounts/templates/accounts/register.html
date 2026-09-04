@@ -1,65 +1,67 @@
 {% extends 'base.html' %}
 {% load i18n %}
 
+{% block title %}{% trans "Register" %} — CardiologyDesk{% endblock %}
+
 {% block content %}
-  <div class="row align-items-center g-lg-5 py-5">
+<div class="row align-items-center g-lg-5 py-5">
     <div class="col-lg-7 text-center text-lg-start">
-      <h1 class="display-4 fw-bold lh-1 mb-3 text-center">{% trans "RegistryForm User Registration" %}</h1>
+        <h1 class="display-4 fw-bold lh-1 mb-3 text-center">{% trans "RegistryForm User Registration" %}</h1>
     </div>
     <div class="col-md-10 mx-auto col-lg-5">
-      <form method="post" class="p-4 p-md-5 border rounded-3">
-        {% csrf_token %}
-        {% if form.non_field_errors %}
-        <div class="alert alert-danger">
-          {{ form.non_field_errors }}
-        </div>
-        {% endif %}
+        <form method="post" class="p-4 p-md-5 border rounded-3 bg-body-tertiary">
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger" role="alert">
+                {{ form.non_field_errors }}
+            </div>
+            {% endif %}
 
-        <div class="form-floating mb-3">
-          {{ form.username }}
-          <label for="id_username">{% trans "Username" %}</label>
-          {% if form.username.errors %}
-          <div class="invalid-feedback d-block">{{ form.username.errors }}</div>
-          {% endif %}
-        </div>
+            <div class="form-floating mb-3">
+                {{ form.username }}
+                <label for="id_username">{% trans "Username" %}</label>
+                {% if form.username.errors %}
+                <div class="invalid-feedback d-block">{{ form.username.errors }}</div>
+                {% endif %}
+            </div>
 
-        <div class="form-floating mb-3">
-          {{ form.password1 }}
-          <label for="id_password1">{% trans "Password" %}</label>
-          {% if form.password1.errors %}
-          <div class="invalid-feedback d-block">{{ form.password1.errors }}</div>
-          {% endif %}
-        </div>
-        
-        <div class="form-floating mb-3">
-          {{ form.password2 }}
-          <label for="id_password2">{% trans "Confirm password" %}</label>
-          {% if form.password2.errors %}
-          <div class="invalid-feedback d-block">{{ form.password2.errors }}</div>
-          {% endif %}
-        </div>
+            <div class="form-floating mb-3">
+                {{ form.password1 }}
+                <label for="id_password1">{% trans "Password" %}</label>
+                {% if form.password1.errors %}
+                <div class="invalid-feedback d-block">{{ form.password1.errors }}</div>
+                {% endif %}
+            </div>
 
-        <div class="form-floating mb-3">
-          {{ form.email }}
-          <label for="id_email">{% trans "Email" %}</label>
-          {% if form.email.errors %}
-          <div class="invalid-feedback d-block">{{ form.email.errors }}</div>
-          {% endif %}
-        </div>
+            <div class="form-floating mb-3">
+                {{ form.password2 }}
+                <label for="id_password2">{% trans "Confirm password" %}</label>
+                {% if form.password2.errors %}
+                <div class="invalid-feedback d-block">{{ form.password2.errors }}</div>
+                {% endif %}
+            </div>
 
-        <div class="form-floating mb-3">
-          {{ form.token }}
-          <label for="id_token">{% trans "Registration token" %}</label>
-          {% if form.token.errors %}
-          <div class="invalid-feedback d-block">{{ form.token.errors }}</div>
-          {% endif %}
-        </div>
+            <div class="form-floating mb-3">
+                {{ form.email }}
+                <label for="id_email">{% trans "Email" %}</label>
+                {% if form.email.errors %}
+                <div class="invalid-feedback d-block">{{ form.email.errors }}</div>
+                {% endif %}
+            </div>
 
-        <div class="d-grid gap-2">
-          <button class="w-100 btn btn-lg btn-primary" type="submit">{% trans "Register" %}</button>
-          <a href="{% url 'accounts:login' %}" class="btn btn-lg btn-outline-secondary">{% trans "Back to login" %}</a>
-        </div>
-      </form>
+            <div class="form-floating mb-3">
+                {{ form.token }}
+                <label for="id_token">{% trans "Registration token" %}</label>
+                {% if form.token.errors %}
+                <div class="invalid-feedback d-block">{{ form.token.errors }}</div>
+                {% endif %}
+            </div>
+
+            <div class="d-grid gap-2">
+                <button class="w-100 btn btn-lg btn-primary" type="submit">{% trans "Register" %}</button>
+                <a href="{% url 'accounts:login' %}" class="btn btn-lg btn-outline-secondary">{% trans "Back to login" %}</a>
+            </div>
+        </form>
     </div>
-  </div>
+</div>
 {% endblock %}

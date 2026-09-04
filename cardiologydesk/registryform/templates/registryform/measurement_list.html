@@ -1,20 +1,22 @@
-{% extends 'base.html' %} {% load i18n %} {% block content %}
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}
+    {% trans "Clinical Measurements" %} — {{ patient.firstname }} {{ patient.lastname }} — CardiologyDesk
+{% endblock %}
+
+{% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h3 mb-0">
-        {% trans "Clinical Measurements" %} — {{ patient.firstname }} {{
-        patient.lastname }}
+        {% trans "Clinical Measurements" %} — {{ patient.firstname }} {{ patient.lastname }}
     </h1>
     <div class="d-flex gap-2">
-        <a
-            class="btn btn-sm btn-outline-secondary"
-            href="{% url 'patient_edit' patient.pk %}"
-            >{% trans "Back to patient" %}</a
-        >
-        <a
-            class="btn btn-sm btn-outline-primary"
-            href="{% url 'measurement_new' %}?patient={{ patient.pk }}"
-            >{% trans "Add Measurement" %}</a
-        >
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'patient_edit' patient.pk %}">
+            {% trans "Back to patient" %}
+        </a>
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'measurement_new' %}?patient={{ patient.pk }}">
+            {% trans "Add Measurement" %}
+        </a>
     </div>
 </div>
 
@@ -35,16 +37,12 @@
                 <td class="text-nowrap">{{ m.measured_at }}</td>
                 <td>{{ m.notes|default:"—"|truncatechars:100 }}</td>
                 <td class="text-nowrap">
-                    <a
-                        class="btn btn-sm btn-outline-secondary me-1"
-                        href="{% url 'measurement_edit' m.pk %}"
-                        >{% trans "Edit" %}</a
-                    >
-                    <a
-                        class="btn btn-sm btn-outline-danger"
-                        href="{% url 'measurement_delete' m.pk %}"
-                        >{% trans "Delete" %}</a
-                    >
+                    <a class="btn btn-sm btn-outline-secondary me-1" href="{% url 'measurement_edit' m.pk %}">
+                        {% trans "Edit" %}
+                    </a>
+                    <a class="btn btn-sm btn-outline-danger" href="{% url 'measurement_delete' m.pk %}">
+                        {% trans "Delete" %}
+                    </a>
                 </td>
             </tr>
             {% empty %}

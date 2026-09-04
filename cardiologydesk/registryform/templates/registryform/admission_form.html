@@ -1,10 +1,25 @@
-{% extends 'base.html' %} {% load i18n %} {% block content %}
-<h1>
-    {% if form.instance.pk %}{% trans "Edit Admission" %}{% else %}{% trans "Add
-    New Admission" %}{% endif %}
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}
+    {% if form.instance.pk %}{% trans "Edit Admission" %}{% else %}{% trans "Add New Admission" %}{% endif %} — CardiologyDesk
+{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">
+    {% if form.instance.pk %}{% trans "Edit Admission" %}{% else %}{% trans "Add New Admission" %}{% endif %}
 </h1>
+
 <form method="post">
     {% csrf_token %}
+
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger" role="alert">
+        {% for error in form.non_field_errors %}
+        <div>{{ error }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
 
     <p>
         <label for="patient-search">{% trans "Patient:" %}</label>
@@ -15,7 +30,7 @@
             class="form-control"
             data-hidden-id="id_patient"
             placeholder="{% trans 'Type a name or patient number…' %}"
-        />
+        >
         {{ form.patient }}
         <datalist id="patient-list">
             {% for p in patients %}
@@ -32,35 +47,31 @@
 
     {% for field in form.visible_fields %}
     <p>
-        {{ field.label_tag }} {{ field }} {% for error in field.errors %}
+        {{ field.label_tag }}
+        {{ field }}
+        {% for error in field.errors %}
         <span class="text-danger">{{ error }}</span>
         {% endfor %}
     </p>
     {% endfor %}
 
-    <div class="d-flex gap-2 align-items-center">
+    <div class="d-flex gap-2 align-items-center mt-3">
         <button type="submit" class="btn btn-primary">
             {% trans "Save" %}
         </button>
-        <a class="btn btn-outline-secondary" href="{% url 'admission_list' %}"
-            >{% trans "Cancel" %}</a
-        >
+        <a class="btn btn-outline-secondary" href="{% url 'admission_list' %}">
+            {% trans "Cancel" %}
+        </a>
         {% if form.instance.pk %}
-        <a
-            class="btn btn-outline-primary"
-            href="{% url 'bill_list' %}?admission={{ form.instance.pk }}"
-            >{% trans "Bills" %}</a
-        >
-        <a
-            class="btn btn-outline-primary"
-            href="{% url 'bill_new' %}?admission={{ form.instance.pk }}"
-            >{% trans "New bill" %}</a
-        >
-        <a
-            class="btn btn-outline-danger ms-auto"
-            href="{% url 'admission_delete' form.instance.pk %}"
-            >{% trans "Delete" %}</a
-        >
+        <a class="btn btn-outline-primary" href="{% url 'bill_list' %}?admission={{ form.instance.pk }}">
+            {% trans "Bills" %}
+        </a>
+        <a class="btn btn-outline-primary" href="{% url 'bill_new' %}?admission={{ form.instance.pk }}">
+            {% trans "New bill" %}
+        </a>
+        <a class="btn btn-outline-danger ms-auto" href="{% url 'admission_delete' form.instance.pk %}">
+            {% trans "Delete" %}
+        </a>
         {% endif %}
     </div>
 </form>
@@ -114,5 +125,4 @@
     });
 })();
 </script>
-
 {% endblock %}

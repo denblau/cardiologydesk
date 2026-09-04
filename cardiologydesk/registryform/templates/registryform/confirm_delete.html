@@ -1,4 +1,9 @@
-{% extends "base.html" %} {% load i18n %} {% block content %}
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Confirm Delete" %} — CardiologyDesk{% endblock %}
+
+{% block content %}
 <div class="col-lg-6">
     <h1 class="h3 mb-3">{% trans "Confirm Delete" %}</h1>
     <div class="card border-danger-subtle">
@@ -8,14 +13,14 @@
             </p>
             <form method="post">
                 {% csrf_token %}
-                <button type="submit" class="btn btn-danger">
-                    {% trans "Delete" %}
-                </button>
-                <a
-                    class="btn btn-outline-secondary"
-                    href="javascript:history.back()"
-                    >{% trans "Cancel" %}</a
-                >
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-danger">
+                        {% trans "Delete" %}
+                    </button>
+                    <a class="btn btn-outline-secondary" href="javascript:history.back()">
+                        {% trans "Cancel" %}
+                    </a>
+                </div>
             </form>
         </div>
     </div>

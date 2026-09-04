@@ -1,42 +1,53 @@
-{% extends 'base.html' %} {% load i18n %} {% block content %}
-<h1>
-    {% if form.instance.pk %}{% trans "Edit Patient" %}{% else %}{% trans "Add
-    New Patient" %}{% endif %}
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}
+    {% if form.instance.pk %}{% trans "Edit Patient" %}{% else %}{% trans "Add New Patient" %}{% endif %} — CardiologyDesk
+{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">
+    {% if form.instance.pk %}{% trans "Edit Patient" %}{% else %}{% trans "Add New Patient" %}{% endif %}
 </h1>
+
 <form method="post">
-    {% csrf_token %} {{ form.as_p }}
-    <div class="d-flex gap-2 align-items-center">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger" role="alert">
+        {% for error in form.non_field_errors %}
+        <div>{{ error }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {{ form.as_p }}
+
+    <div class="d-flex gap-2 align-items-center mt-3">
         <button type="submit" class="btn btn-primary">
             {% trans "Save" %}
         </button>
-        <a class="btn btn-outline-secondary" href="{% url 'patient_list' %}"
-            >{% trans "Cancel" %}</a
-        >
+        <a class="btn btn-outline-secondary" href="{% url 'patient_list' %}">
+            {% trans "Cancel" %}
+        </a>
         {% if form.instance.pk %}
-        <a
-            class="btn btn-outline-danger ms-auto"
-            href="{% url 'patient_delete' form.instance.pk %}"
-            >{% trans "Delete" %}</a
-        >
+        <a class="btn btn-outline-danger ms-auto" href="{% url 'patient_delete' form.instance.pk %}">
+            {% trans "Delete" %}
+        </a>
         {% endif %}
     </div>
 </form>
 
 {% if form.instance.pk %}
-<hr />
+<hr class="my-4">
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2 class="h4 mb-0">{% trans "Billing" %}</h2>
     <div class="d-flex gap-2">
-        <a
-            class="btn btn-sm btn-outline-secondary"
-            href="{% url 'bill_list' %}?patient={{ form.instance.pk }}"
-            >{% trans "View bills" %}</a
-        >
-        <a
-            class="btn btn-sm btn-outline-primary"
-            href="{% url 'bill_new' %}?patient={{ form.instance.pk }}"
-            >{% trans "New bill" %}</a
-        >
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'bill_list' %}?patient={{ form.instance.pk }}">
+            {% trans "View bills" %}
+        </a>
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'bill_new' %}?patient={{ form.instance.pk }}">
+            {% trans "New bill" %}
+        </a>
     </div>
 </div>
 <div class="table-responsive">
@@ -54,17 +65,17 @@
             <tr>
                 <td>{{ bill.consultation_code.code }}</td>
                 <td>
-                    {% if bill.visit %} {% trans "Visit" %} #{{ bill.visit.pk }}
-                    {% elif bill.admission %} {% trans "Admission" %} #{{
-                    bill.admission.pk }} {% endif %}
+                    {% if bill.visit %}
+                        {% trans "Visit" %} #{{ bill.visit.pk }}
+                    {% elif bill.admission %}
+                        {% trans "Admission" %} #{{ bill.admission.pk }}
+                    {% endif %}
                 </td>
                 <td>{{ bill.total_cost }}</td>
                 <td>
-                    <a
-                        class="btn btn-sm btn-outline-secondary"
-                        href="{% url 'bill_edit' bill.pk %}"
-                        >{% trans "Edit" %}</a
-                    >
+                    <a class="btn btn-sm btn-outline-secondary" href="{% url 'bill_edit' bill.pk %}">
+                        {% trans "Edit" %}
+                    </a>
                 </td>
             </tr>
             {% empty %}
@@ -77,24 +88,21 @@
         </tbody>
     </table>
 </div>
-{% endif %} {% if form.instance.pk %}
-<hr />
+
+<hr class="my-4">
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2 class="h4 mb-0">{% trans "Medication Plan" %}</h2>
-    <a
-        class="btn btn-sm btn-outline-primary"
-        href="{% url 'medication_plan' form.instance.pk %}"
-        >{% trans "View / edit plan" %}</a
-    >
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'medication_plan' form.instance.pk %}">
+        {% trans "View / edit plan" %}
+    </a>
 </div>
-{% endif %} {% if form.instance.pk %}
-<hr />
+
+<hr class="my-4">
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2 class="h4 mb-0">{% trans "Clinical Measurements" %}</h2>
-    <a
-        class="btn btn-sm btn-outline-primary"
-        href="{% url 'measurement_list' form.instance.pk %}"
-        >{% trans "View / edit measurements" %}</a
-    >
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'measurement_list' form.instance.pk %}">
+        {% trans "View / edit measurements" %}
+    </a>
 </div>
-{% endif %} {% endblock %}
+{% endif %}
+{% endblock %}
