@@ -12,51 +12,41 @@ A HIPAA-aware Django patient registry. Server-rendered templates only — no RES
 4. Never remove `LoginRequiredMixin` from any view that touches patient, visit, admission, billing, or medication data. The only unauthenticated views are `HomePageView`, `DeskView`, and `AboutPageView`.
 5. Never allow `AuditLog` records to be edited or deleted through any interface. `AuditLogAdmin` must remain fully read-only.
 
-## PHI Encryption
+## Core Data Principles
 
-The following fields must remain encrypted (`django-encrypted-model-fields`):
+- **PHI encryption**: All sensitive patient fields use `django-encrypted-model-fields` at the model level. Never store plaintext PHI.
+- **Age is derived, never stored**: `Patient.computed_age` computes age at runtime — no age/dob field in the DB stores raw values (dateofbirth is encrypted).
+- **Model history is mandatory**: Every domain model registers `HistoricalRecords` and is registered with `SimpleHistoryAdmin`.
+- **Audit logging covers all sensitive endpoints**: `AuditLoggingMiddleware` logs authenticated requests matching sensitive URL path keywords. Add every new sensitive path keyword to the middleware condition.
 
-- `Patient`: `medicalhistory`, `dateofbirth`
-- `Visit`: `details`
-- `Admission`: `reason`, `notes`
-- `MedicationEntry`: `name`, `quantity`, `frequency`, `extra_indications`
+## Domain Model Principles
 
-## Model Schema Reference
+- **Bill XOR enforcement**: `Bill` requires exactly one of `visit` or `admission` (never both, never neither). Enforce at **both** the DB `CheckConstraint` level and `model.clean()` — never rely on one alone. `Bill.clean()` also cross-validates the linked encounter belongs to the selected patient.
+- **Room-type constraints**: `Visit.room` is limited to examination rooms, `Bed.room` is limited to ward rooms — enforced at the FK level via `limit_choices_to`. Don't relax these.
+- **Visit and Admission have mandatory time defaults**: `Visit.duration`=30min, `Admission.duration`=12h. `Admission.discharge_date` is auto-computed from `admission_date + duration` (and vice versa) in both `AdmissionForm.clean()` and `Admission.save()`.
+- **Encounter is the scheduling backbone**: `Visit.save()` and `Admission.save()` auto-create/update an `Encounter` record with conflict detection (room/bed/doctor/patient overlap). Deleting a visit or admission cascades to delete its encounter. Encounter enforces XOR between visit and admission, and `start_time < end_time`, via `CheckConstraint`.
+- **MedicationPlan is auto-created**: `MedicationPlanView` uses `get_or_create` — there is intentionally no separate "create plan" flow. This pattern applies to any one-to-one patient extension.
 
-`docs/schema.md` contains the authoritative Mermaid ER diagram for all models and their relationships. Read it when you need to understand model structure or relationships before writing queries, views, or forms.
-
-**Keep `docs/schema.md` in sync with every model change.** After adding, removing, or modifying any model or field in `registryform/models.py` or `accounts/models.py`, update the ER diagram and the Notes section in `docs/schema.md` to reflect the new state before considering the task complete.
-
-## Model History
-
-Every domain model (`Patient`, `Doctor`, `Room`, `Bed`, `Visit`, `Admission`, `ConsultationCode`, `Bill`, `MedicationPlan`, `MedicationEntry`, `ClinicalMeasurement`) must keep `history = HistoricalRecords()`. Register new models with `SimpleHistoryAdmin`.
-
-## Non-Obvious Domain Constraints
-
-- **Patient age** must never be stored in the database. It is derived at runtime via the `computed_age` property.
-- **Bill** requires exactly one of `visit` or `admission` (never both, never neither). This is enforced by both a `CheckConstraint` at the DB level and `clean()` at the form level — both are needed because `CheckConstraint` alone doesn't fire on form validation.
-- **`Bill.clean()`** also cross-validates that the linked visit/admission belongs to the selected patient.
-- **`Bed.room`** is limited to ward-type rooms via `limit_choices_to={'room_type': 'ward'}`. Don't relax this.
-- **`MedicationPlanView`** uses `get_or_create` so a plan is auto-created on first access — there is intentionally no separate "create plan" flow.
-
-> **Note:**
-> `AuditLoggingMiddleware` logs authenticated requests where `'patient'`, `'visit'`, `'admission'`, or `'measurement'` appears in the URL path. `/bills/` and `/medication/` paths are **not** currently logged. When adding new sensitive endpoints, update the middleware path condition.
-
-## Authentication Quirks
+## Authentication Principles
 
 - `AUTH_USER_MODEL` is `accounts.CustomUser` — do not change this.
-- Registration is **token-gated**: an admin must create a `RegistrationToken` before a new user can register. The token is marked `is_used=True` on successful registration.
+- Registration is token-gated: an admin must create a `RegistrationToken` before a new user can register. The token is marked `is_used=True` on successful registration.
 - Login accepts username **or** email (handled by `CustomLoginForm`).
 
-## View and Form Conventions
+## View and Form Principles
 
-- Use class-based generic views (`CreateView`, `UpdateView`, `DeleteView`, `ListView`).
-- Apply `PatientDatalistMixin` (defined in `views.py`) to any view whose template needs a patient autocomplete datalist.
-- Apply `SuccessMessageMixin` to all create/edit views and set `success_message`.
-- `BillCreateView` pre-populates `patient`, `visit`, and `admission` from `?patient=`, `?visit=`, `?admission=` query params — preserve this so billing links from other pages work.
-- `ClinicalMeasurement` views (`ListView`, `CreateView`, `EditView`, `DeleteView`) follow the same CBV patterns with `LoginRequiredMixin` and `SuccessMessageMixin`. The list view is nested at `/patient/<pk>/measurements/`. The create view accepts `?patient=` query param pre-population.
+- All data views use class-based generic views (`CreateView`/`UpdateView`/`DeleteView`/`ListView`).
+- Apply `LoginRequiredMixin` and `SuccessMessageMixin` to all create/edit views. Set `success_message`.
+- Apply `PatientDatalistMixin` to any view whose template needs a patient autocomplete datalist.
+- Create/edit views pre-populate `patient`, `visit`, and `admission` from `?query` params to support cross-page linking. Check the view's existing `get_initial` before removing this.
+- `VisitForm` filters room choices to examination rooms; `AdmissionForm` includes a `duration` field (optional, auto-computed alongside discharge_date).
+- `ClinicalMeasurement`, `Visit`, and `Admission` views follow the same CBV patterns with `?patient=` pre-population.
 
-## Django Commands
+## Schema Documentation
+
+`docs/schema.md` contains the authoritative Mermaid ER diagram for all models and their relationships. Read it before writing queries, views, or forms. Keep it in sync with every model change.
+
+## Development Commands
 
 All commands run from `cardiologydesk/` (the inner directory containing `manage.py`).
 
@@ -66,11 +56,6 @@ All commands run from `cardiologydesk/` (the inner directory containing `manage.
 
 ```bash
 python manage.py test
-```
-
-Run a single app or test class:
-
-```bash
 python manage.py test registryform
 python manage.py test registryform.tests.PatientViewTests
 ```
@@ -79,16 +64,9 @@ Always run tests after changing models, views, or forms.
 
 ### Migrations
 
-After any model change:
-
 ```bash
 python manage.py makemigrations
 python manage.py migrate
-```
-
-Check for unapplied migrations without running them:
-
-```bash
 python manage.py migrate --check
 ```
 
@@ -100,21 +78,14 @@ python manage.py runserver
 
 ### Seed Test Data
 
-Generate realistic cardiology test data (patients, doctors, rooms, beds, visits, admissions, measurements, medication, billing, and login accounts) for development and manual testing:
+Generate realistic cardiology test data for development and manual testing:
 
 ```bash
 python manage.py seed_data
-```
-
-Optionally clear existing clinical test data before re-seeding:
-
-```bash
-python manage.py seed_data --clear
+python manage.py seed_data --clear   # reset before re-seeding
 ```
 
 ### Django Shell
-
-Useful for inspecting encrypted field values, testing queries, or verifying model behaviour:
 
 ```bash
 python manage.py shell
@@ -128,11 +99,9 @@ python manage.py createsuperuser
 
 ### Translations
 
-After adding or changing translatable strings:
-
 ```bash
-python manage.py makemessages -l ro   # extract strings into .po file
-python manage.py compilemessages      # compile .po → .mo
+python manage.py makemessages -l ro
+python manage.py compilemessages
 ```
 
 Translation files live in `cardiologydesk/locale/ro/`.
