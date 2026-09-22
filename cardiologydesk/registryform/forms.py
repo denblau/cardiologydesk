@@ -1,5 +1,3 @@
-from datetime import timedelta
-
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
@@ -15,9 +13,20 @@ from .models import (
     Patient,
     Room,
     Visit,
+    _compute_admission_dates,
 )
 
 DATETIME_LOCAL_FORMAT = '%Y-%m-%dT%H:%M'
+
+
+class FormControlMixin:
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            if not isinstance(field.widget, forms.HiddenInput):
+                existing = field.widget.attrs.get("class", "")
+                classes = set(existing.split()) | {"form-control"}
+                field.widget.attrs["class"] = " ".join(sorted(classes))
 
 
 class PatientChoiceField(forms.ModelChoiceField):
@@ -26,7 +35,7 @@ class PatientChoiceField(forms.ModelChoiceField):
         return f'{obj.pk} - {obj.firstname} {obj.lastname}'
 
 
-class PatientForm(forms.ModelForm):
+class PatientForm(FormControlMixin, forms.ModelForm):
 
     class Meta:
         model = Patient
@@ -39,15 +48,15 @@ class PatientForm(forms.ModelForm):
 
         }
         widgets = {
-            'firstname': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('First name')}),
-            'lastname': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('Last name')}),
-            'medicalhistory': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': _('Medical history (optional)')}),
-            'dateofbirth': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+            'firstname': forms.TextInput(attrs={'placeholder': _('First name')}),
+            'lastname': forms.TextInput(attrs={'placeholder': _('Last name')}),
+            'medicalhistory': forms.Textarea(attrs={'rows': 4, 'placeholder': _('Medical history (optional)')}),
+            'dateofbirth': forms.DateInput(attrs={'type': 'date'}),
 
         }
 
 
-class VisitForm(forms.ModelForm):
+class VisitForm(FormControlMixin, forms.ModelForm):
 
     patientnumber = PatientChoiceField(
         queryset=Patient.objects.none(),
@@ -76,16 +85,16 @@ class VisitForm(forms.ModelForm):
         widgets = {
             'visitdatetime': forms.DateTimeInput(
                 format=DATETIME_LOCAL_FORMAT,
-                attrs={'class': 'form-control', 'type': 'datetime-local'},
+                attrs={'type': 'datetime-local'},
             ),
-            'duration': forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'step': 1, 'placeholder': 'e.g. 30'}),
-            'details': forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),
-            'doctor': forms.Select(attrs={'class': 'form-control'}),
-            'room': forms.Select(attrs={'class': 'form-control'}),
+            'duration': forms.NumberInput(attrs={'min': 1, 'step': 1, 'placeholder': 'e.g. 30'}),
+            'details': forms.Textarea(attrs={'rows': 4}),
+            'doctor': forms.Select(attrs={}),
+            'room': forms.Select(attrs={}),
         }
 
 
-class AdmissionForm(forms.ModelForm):
+class AdmissionForm(FormControlMixin, forms.ModelForm):
 
     patient = PatientChoiceField(
         queryset=Patient.objects.none(),
@@ -116,44 +125,35 @@ class AdmissionForm(forms.ModelForm):
             'notes': _('Notes'),
         }
         widgets = {
-            'doctor': forms.Select(attrs={'class': 'form-control'}),
-            'bed': forms.Select(attrs={'class': 'form-control'}),
+            'doctor': forms.Select(attrs={}),
+            'bed': forms.Select(attrs={}),
             'admission_date': forms.DateTimeInput(
                 format=DATETIME_LOCAL_FORMAT,
-                attrs={'class': 'form-control', 'type': 'datetime-local'},
+                attrs={'type': 'datetime-local'},
             ),
             'duration': forms.NumberInput(
-                attrs={'class': 'form-control', 'min': 1, 'step': 1, 'placeholder': 'e.g. 12'},
+                attrs={'min': 1, 'step': 1, 'placeholder': 'e.g. 12'},
             ),
             'discharge_date': forms.DateTimeInput(
                 format=DATETIME_LOCAL_FORMAT,
-                attrs={'class': 'form-control', 'type': 'datetime-local'},
+                attrs={'type': 'datetime-local'},
             ),
-            'reason': forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),
-            'notes': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': _('Additional notes (optional)')}),
+            'reason': forms.Textarea(attrs={'rows': 4}),
+            'notes': forms.Textarea(attrs={'rows': 4, 'placeholder': _('Additional notes (optional)')}),
         }
 
     def clean(self):
-        cleaned_data = super().clean()
+        cleaned_data = super().clean() or {}
         admission_date = cleaned_data.get('admission_date')
         discharge_date = cleaned_data.get('discharge_date')
         duration = cleaned_data.get('duration')
 
         if admission_date:
-            if discharge_date and not duration:
-                duration = max(1, round((discharge_date - admission_date).total_seconds() / 3600))
-                cleaned_data['duration'] = duration
-            elif duration and not discharge_date:
-                discharge_date = admission_date + timedelta(hours=duration)
-                cleaned_data['discharge_date'] = discharge_date
-            elif not duration and not discharge_date:
-                duration = 12
-                discharge_date = admission_date + timedelta(hours=12)
-                cleaned_data['duration'] = duration
-                cleaned_data['discharge_date'] = discharge_date
-            elif duration and discharge_date:
-                duration = max(1, round((discharge_date - admission_date).total_seconds() / 3600))
-                cleaned_data['duration'] = duration
+            discharge_date, duration = _compute_admission_dates(
+                admission_date, discharge_date, duration
+            )
+            cleaned_data['duration'] = duration
+            cleaned_data['discharge_date'] = discharge_date
 
             if discharge_date and discharge_date <= admission_date:
                 self.add_error('discharge_date', _('Discharge date must be after admission date.'))
@@ -161,7 +161,7 @@ class AdmissionForm(forms.ModelForm):
         return cleaned_data
 
 
-class BillForm(forms.ModelForm):
+class BillForm(FormControlMixin, forms.ModelForm):
 
     class Meta:
         model = Bill
@@ -174,22 +174,42 @@ class BillForm(forms.ModelForm):
             'additional_cost': _('Additional cost'),
         }
         widgets = {
-            'patient': forms.Select(attrs={'class': 'form-control'}),
-            'visit': forms.Select(attrs={'class': 'form-control'}),
-            'admission': forms.Select(attrs={'class': 'form-control'}),
-            'consultation_code': forms.Select(attrs={'class': 'form-control'}),
-            'additional_cost': forms.NumberInput(attrs={'class': 'form-control', 'min': 0, 'step': '0.01'}),
+            'patient': forms.Select(attrs={}),
+            'visit': forms.Select(attrs={}),
+            'admission': forms.Select(attrs={}),
+            'consultation_code': forms.Select(attrs={}),
+            'additional_cost': forms.NumberInput(attrs={'min': 0, 'step': '0.01'}),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['patient'].queryset = Patient.objects.order_by('lastname', 'firstname', 'pk')
-        self.fields['visit'].queryset = Visit.objects.select_related('patientnumber').order_by('-visitdatetime')
-        self.fields['admission'].queryset = Admission.objects.select_related('patient').order_by('-admission_date')
         self.fields['consultation_code'].queryset = ConsultationCode.objects.order_by('code')
 
+        patient_id = None
+        if self.instance.pk:
+            patient_id = self.instance.patient_id
+        elif self.initial.get('patient'):
+            patient_id = self.initial['patient']
+        elif self.data.get('patient'):
+            try:
+                patient_id = int(self.data['patient'])
+            except (ValueError, TypeError):
+                pass
+
+        if patient_id:
+            self.fields['visit'].queryset = Visit.objects.filter(
+                patientnumber_id=patient_id
+            ).select_related('patientnumber').order_by('-visitdatetime')
+            self.fields['admission'].queryset = Admission.objects.filter(
+                patient_id=patient_id
+            ).select_related('patient').order_by('-admission_date')
+        else:
+            self.fields['visit'].queryset = Visit.objects.none()
+            self.fields['admission'].queryset = Admission.objects.none()
+
     def clean(self):
-        cleaned_data = super().clean()
+        cleaned_data = super().clean() or {}
         patient = cleaned_data.get('patient')
         visit = cleaned_data.get('visit')
         admission = cleaned_data.get('admission')
@@ -203,7 +223,7 @@ class BillForm(forms.ModelForm):
         return cleaned_data
 
 
-class MedicationEntryForm(forms.ModelForm):
+class MedicationEntryForm(FormControlMixin, forms.ModelForm):
 
     plan = forms.ModelChoiceField(
         queryset=MedicationPlan.objects.none(),
@@ -224,14 +244,14 @@ class MedicationEntryForm(forms.ModelForm):
             'extra_indications': _('Extra Indications'),
         }
         widgets = {
-            'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('Medication name')}),
-            'quantity': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('e.g. 10 mg')}),
-            'frequency': forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('e.g. twice daily')}),
-            'extra_indications': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': _('Additional notes (optional)')}),
+            'name': forms.TextInput(attrs={'placeholder': _('Medication name')}),
+            'quantity': forms.TextInput(attrs={'placeholder': _('e.g. 10 mg')}),
+            'frequency': forms.TextInput(attrs={'placeholder': _('e.g. twice daily')}),
+            'extra_indications': forms.Textarea(attrs={'rows': 3, 'placeholder': _('Additional notes (optional)')}),
         }
 
 
-class ClinicalMeasurementForm(forms.ModelForm):
+class ClinicalMeasurementForm(FormControlMixin, forms.ModelForm):
 
     patient = PatientChoiceField(
         queryset=Patient.objects.none(),
@@ -273,26 +293,26 @@ class ClinicalMeasurementForm(forms.ModelForm):
             'notes': _('Notes'),
         }
         widgets = {
-            'measured_at': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
-            'systolic_bp': forms.NumberInput(attrs={'class': 'form-control'}),
-            'diastolic_bp': forms.NumberInput(attrs={'class': 'form-control'}),
-            'heart_rate': forms.NumberInput(attrs={'class': 'form-control'}),
-            'respiratory_rate': forms.NumberInput(attrs={'class': 'form-control'}),
-            'spo2': forms.NumberInput(attrs={'class': 'form-control'}),
-            'body_temperature': forms.NumberInput(attrs={'class': 'form-control'}),
-            'weight_kg': forms.NumberInput(attrs={'class': 'form-control'}),
-            'height_cm': forms.NumberInput(attrs={'class': 'form-control'}),
-            'total_cholesterol': forms.NumberInput(attrs={'class': 'form-control'}),
-            'ldl_cholesterol': forms.NumberInput(attrs={'class': 'form-control'}),
-            'hdl_cholesterol': forms.NumberInput(attrs={'class': 'form-control'}),
-            'triglycerides': forms.NumberInput(attrs={'class': 'form-control'}),
-            'blood_glucose': forms.NumberInput(attrs={'class': 'form-control'}),
-            'lvef': forms.NumberInput(attrs={'class': 'form-control'}),
-            'nt_probnp': forms.NumberInput(attrs={'class': 'form-control'}),
-            'qtc_interval': forms.NumberInput(attrs={'class': 'form-control'}),
-            'pr_interval': forms.NumberInput(attrs={'class': 'form-control'}),
-            'qrs_duration': forms.NumberInput(attrs={'class': 'form-control'}),
-            'notes': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+            'measured_at': forms.DateInput(attrs={'type': 'date'}),
+            'systolic_bp': forms.NumberInput(attrs={}),
+            'diastolic_bp': forms.NumberInput(attrs={}),
+            'heart_rate': forms.NumberInput(attrs={}),
+            'respiratory_rate': forms.NumberInput(attrs={}),
+            'spo2': forms.NumberInput(attrs={}),
+            'body_temperature': forms.NumberInput(attrs={}),
+            'weight_kg': forms.NumberInput(attrs={}),
+            'height_cm': forms.NumberInput(attrs={}),
+            'total_cholesterol': forms.NumberInput(attrs={}),
+            'ldl_cholesterol': forms.NumberInput(attrs={}),
+            'hdl_cholesterol': forms.NumberInput(attrs={}),
+            'triglycerides': forms.NumberInput(attrs={}),
+            'blood_glucose': forms.NumberInput(attrs={}),
+            'lvef': forms.NumberInput(attrs={}),
+            'nt_probnp': forms.NumberInput(attrs={}),
+            'qtc_interval': forms.NumberInput(attrs={}),
+            'pr_interval': forms.NumberInput(attrs={}),
+            'qrs_duration': forms.NumberInput(attrs={}),
+            'notes': forms.Textarea(attrs={'rows': 3}),
         }
 
     def __init__(self, *args, **kwargs):

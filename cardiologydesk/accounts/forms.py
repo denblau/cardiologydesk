@@ -7,20 +7,26 @@ from .models import RegistrationToken
 
 User = get_user_model()
 
-class CustomLoginForm(AuthenticationForm):
+
+class FormControlMixin:
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            if not isinstance(field.widget, forms.HiddenInput):
+                existing = field.widget.attrs.get("class", "")
+                classes = set(existing.split()) | {"form-control"}
+                field.widget.attrs["class"] = " ".join(sorted(classes))
+
+
+class CustomLoginForm(FormControlMixin, AuthenticationForm):
     def __init__(self, *args, **kwargs):
         super(CustomLoginForm, self).__init__(*args, **kwargs)
-        # Add Bootstrap classes and placeholders
         self.fields['username'].widget.attrs.update({
-            'class': 'form-control',
             'placeholder': _('Username or email'),
             'autofocus': 'autofocus',
-            'id': 'id_username',
         })
         self.fields['password'].widget.attrs.update({
-            'class': 'form-control',
             'placeholder': _('Password'),
-            'id': 'id_password',
         })
 
     def clean(self):
@@ -42,20 +48,20 @@ class CustomLoginForm(AuthenticationForm):
                     self.user_cache = authenticate(self.request, username=user.get_username(), password=password)
 
         if self.user_cache is None:
-            params = {'username': getattr(self, 'username_field', None).verbose_name if getattr(self, 'username_field', None) is not None else 'username'}
+            username_field = getattr(self, 'username_field', None)
+            field_name = username_field.verbose_name if username_field is not None else 'username'
+            params = {'username': field_name}
             raise forms.ValidationError(self.error_messages['invalid_login'], code='invalid_login', params=params)
 
         self.confirm_login_allowed(self.user_cache)
         return self.cleaned_data
 
-class CustomRegisterForm(UserCreationForm):
+class CustomRegisterForm(FormControlMixin, UserCreationForm):
     token = forms.UUIDField(
         label=_('Registration token'),
         help_text=_('Enter the registration token provided by an administrator.'),
         widget=forms.TextInput(attrs={
-            'class': 'form-control',
             'placeholder': _('Registration token'),
-            'id': 'id_token',
         }),
     )
 
@@ -65,34 +71,25 @@ class CustomRegisterForm(UserCreationForm):
     
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Add Bootstrap classes and placeholders
         if 'username' in self.fields:
             self.fields['username'].widget.attrs.update({
-                'class': 'form-control',
                 'placeholder': _('Username'),
-                'id': 'id_username',
             })
         if 'email' in self.fields:
             self.fields['email'].widget.attrs.update({
-                'class': 'form-control',
                 'placeholder': _('Email'),
-                'id': 'id_email',
             })
         if 'password1' in self.fields:
             self.fields['password1'].widget.attrs.update({
-                'class': 'form-control',
                 'placeholder': _('Password'),
-                'id': 'id_password1',
             })
         if 'password2' in self.fields:
             self.fields['password2'].widget.attrs.update({
-                'class': 'form-control',
                 'placeholder': _('Confirm password'),
-                'id': 'id_password2',
             })
 
     def clean(self):
-        cleaned_data = super().clean()
+        cleaned_data = super().clean() or {}
         token_value = cleaned_data.get('token')
         email = cleaned_data.get('email')
 
@@ -120,14 +117,9 @@ class CustomRegisterForm(UserCreationForm):
         return cleaned_data
 
 
-class CustomPasswordResetForm(PasswordResetForm):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields['email'].widget.attrs.update({'class': 'form-control'})
+class CustomPasswordResetForm(FormControlMixin, PasswordResetForm):
+    pass
 
 
-class CustomSetPasswordForm(SetPasswordForm):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields['new_password1'].widget.attrs.update({'class': 'form-control'})
-        self.fields['new_password2'].widget.attrs.update({'class': 'form-control'})
+class CustomSetPasswordForm(FormControlMixin, SetPasswordForm):
+    pass

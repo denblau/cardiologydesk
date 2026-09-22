@@ -1,0 +1,6 @@
+{
+  "typeCheckingMode": "basic",
+  "reportAttributeAccessIssue": "warning",
+  "reportIncompatibleVariableOverride": "warning",
+  "include": ["cardiologydesk"]
+}

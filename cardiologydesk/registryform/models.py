@@ -20,6 +20,24 @@ def _ensure_datetime(val):
     return val
 
 
+def _compute_admission_dates(admission_date, discharge_date, duration, default_hours=12):
+    """Return (discharge_date, duration) with one auto-computed from the other if missing."""
+    if not admission_date:
+        return discharge_date, duration
+    adm = _ensure_datetime(admission_date)
+    dis = _ensure_datetime(discharge_date) if discharge_date else None
+    if not adm:
+        return discharge_date, duration
+    if dis and not duration:
+        duration = max(1, round((dis - adm).total_seconds() / 3600))
+    elif duration and not dis:
+        dis = adm + timedelta(hours=duration)
+    elif not dis and not duration:
+        duration = default_hours
+        dis = adm + timedelta(hours=default_hours)
+    return dis, duration
+
+
 class Patient(models.Model):
     firstname = models.CharField(max_length=100)
     lastname = models.CharField(max_length=100)
@@ -129,26 +147,19 @@ class Visit(models.Model):
             end_time = vdt + timedelta(minutes=self.duration)
             exclude_id = None
             if self.pk:
-                enc = Encounter.objects.filter(visit=self).first()
-                if enc:
-                    exclude_id = enc.pk
-            conflicts = Encounter.check_conflicts(
+                try:
+                    exclude_id = self.encounter.pk
+                except Encounter.DoesNotExist:
+                    pass
+            Encounter.raise_if_conflicts(
+                exclude_encounter_id=exclude_id,
+                field_aliases={"room": "room", "doctor": "doctor", "patient": "patientnumber"},
                 room=self.room,
                 start_time=vdt,
                 end_time=end_time,
                 doctor=self.doctor,
                 patient=self.patientnumber,
-                exclude_encounter_id=exclude_id,
             )
-            if conflicts:
-                errors = {}
-                if "room" in conflicts:
-                    errors["room"] = conflicts["room"]
-                if "doctor" in conflicts:
-                    errors["doctor"] = conflicts["doctor"]
-                if "patient" in conflicts:
-                    errors["patientnumber"] = conflicts["patient"]
-                raise ValidationError(errors)
 
     def save(self, *args, **kwargs):
         if not self.duration:
@@ -191,48 +202,33 @@ class Admission(models.Model):
 
     def clean(self):
         super().clean()
+        self.discharge_date, self.duration = _compute_admission_dates(
+            self.admission_date, self.discharge_date, self.duration
+        )
         adm_date = _ensure_datetime(self.admission_date)
-        dis_date = _ensure_datetime(self.discharge_date)
-        if adm_date:
-            if not dis_date and self.duration:
-                dis_date = adm_date + timedelta(hours=self.duration)
-            elif dis_date and not self.duration:
-                diff = (dis_date - adm_date).total_seconds() / 3600
-                self.duration = max(1, round(diff))
-            elif not dis_date and not self.duration:
-                self.duration = 12
-                dis_date = adm_date + timedelta(hours=12)
+        dis_date = self.discharge_date
+        if dis_date and adm_date and dis_date <= adm_date:
+            raise ValidationError(
+                {"discharge_date": _("Discharge date must be after admission date.")}
+            )
 
-            self.discharge_date = dis_date
-            if dis_date and dis_date <= adm_date:
-                raise ValidationError(
-                    {"discharge_date": _("Discharge date must be after admission date.")}
-                )
-
-            if self.bed_id and dis_date:
-                exclude_id = None
-                if self.pk:
-                    enc = Encounter.objects.filter(admission=self).first()
-                    if enc:
-                        exclude_id = enc.pk
-                conflicts = Encounter.check_conflicts(
-                    room=self.bed.room,
-                    bed=self.bed,
-                    start_time=adm_date,
-                    end_time=dis_date,
-                    doctor=self.doctor,
-                    patient=self.patient,
-                    exclude_encounter_id=exclude_id,
-                )
-                if conflicts:
-                    errors = {}
-                    if "bed" in conflicts:
-                        errors["bed"] = conflicts["bed"]
-                    if "doctor" in conflicts:
-                        errors["doctor"] = conflicts["doctor"]
-                    if "patient" in conflicts:
-                        errors["patient"] = conflicts["patient"]
-                    raise ValidationError(errors)
+        if self.bed_id and dis_date:
+            exclude_id = None
+            if self.pk:
+                try:
+                    exclude_id = self.encounter.pk
+                except Encounter.DoesNotExist:
+                    pass
+            Encounter.raise_if_conflicts(
+                exclude_encounter_id=exclude_id,
+                field_aliases={"bed": "bed", "doctor": "doctor", "patient": "patient"},
+                room=self.bed.room,
+                bed=self.bed,
+                start_time=adm_date,
+                end_time=dis_date,
+                doctor=self.doctor,
+                patient=self.patient,
+            )
 
     def save(self, *args, **kwargs):
         if isinstance(self.admission_date, str):
@@ -240,15 +236,9 @@ class Admission(models.Model):
         if isinstance(self.discharge_date, str):
             self.discharge_date = parse_datetime(self.discharge_date)
 
-        if self.admission_date:
-            if not self.discharge_date and self.duration:
-                self.discharge_date = self.admission_date + timedelta(hours=self.duration)
-            elif self.discharge_date and not self.duration:
-                diff = (self.discharge_date - self.admission_date).total_seconds() / 3600
-                self.duration = max(1, round(diff))
-            elif not self.discharge_date and not self.duration:
-                self.duration = 12
-                self.discharge_date = self.admission_date + timedelta(hours=12)
+        self.discharge_date, self.duration = _compute_admission_dates(
+            self.admission_date, self.discharge_date, self.duration
+        )
         super().save(*args, **kwargs)
         if self.bed_id and self.admission_date and self.discharge_date:
             Encounter.objects.update_or_create(
@@ -409,6 +399,16 @@ class Encounter(models.Model):
                 }
 
         return conflicts
+
+    @classmethod
+    def raise_if_conflicts(cls, *, exclude_encounter_id=None, field_aliases=None, **conflict_kwargs):
+        conflicts = cls.check_conflicts(**conflict_kwargs, exclude_encounter_id=exclude_encounter_id)
+        if conflicts:
+            errors = {}
+            for key, alias in (field_aliases or {}).items():
+                if key in conflicts:
+                    errors[alias] = conflicts[key]
+            raise ValidationError(errors)
 
 
 class ConsultationCode(models.Model):

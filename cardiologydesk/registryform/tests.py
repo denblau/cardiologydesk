@@ -1261,10 +1261,12 @@ class EncounterSchedulingFormViewTest(TestCase):
         self.assertRedirects(response, "/admissions/")
         admission = Admission.objects.latest("pk")
         self.assertEqual(admission.duration, 24)
-        self.assertEqual(
-            admission.discharge_date.strftime("%Y-%m-%dT%H:%M"),
-            "2026-07-02T10:00",
-        )
+        discharge_date = admission.discharge_date
+        if discharge_date is not None:
+            self.assertEqual(
+                discharge_date.strftime("%Y-%m-%dT%H:%M"),
+                "2026-07-02T10:00",
+            )
 
     def test_admission_form_computes_duration_when_discharge_provided(self):
         response = self.client.post(

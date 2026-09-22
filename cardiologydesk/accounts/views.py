@@ -1,3 +1,4 @@
+from typing import cast
 from django.urls import reverse_lazy
 from django.contrib.auth.views import LoginView, LogoutView
 from django.views.generic import CreateView
@@ -13,7 +14,7 @@ class CustomLoginView(LoginView):
 
 class CustomLogoutView(LogoutView):
     template_name = 'accounts/logout.html'
-    next_page = reverse_lazy('home')
+    next_page = cast(str, reverse_lazy('home'))
     
     def get(self, request, *args, **kwargs):
         return self.post(request, *args, **kwargs)

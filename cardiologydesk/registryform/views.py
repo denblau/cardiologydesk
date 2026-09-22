@@ -41,6 +41,25 @@ class PatientDatalistMixin:
         return context
 
 
+class SearchableListMixin:
+    search_fields = []
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        q = self.request.GET.get("q", "").strip()
+        if q and self.search_fields:
+            query = Q()
+            for field in self.search_fields:
+                query |= Q(**{f"{field}__icontains": q})
+            qs = qs.filter(query)
+        return qs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["search_query"] = self.request.GET.get("q", "")
+        return context
+
+
 class HomePageView(TemplateView):
     template_name = "registryform/home.html"
 
@@ -71,43 +90,18 @@ class VisitCreateView(
     success_message = _("Visit saved successfully.")
 
 
-class PatientListView(LoginRequiredMixin, ListView):
+class PatientListView(LoginRequiredMixin, SearchableListMixin, ListView):
     model = Patient
     template_name = "registryform/list_patients.html"
     context_object_name = "patients"
-
-    def get_queryset(self):
-        qs = super().get_queryset()
-        q = self.request.GET.get("q", "").strip()
-        if q:
-            qs = qs.filter(Q(firstname__icontains=q) | Q(lastname__icontains=q))
-        return qs
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context["search_query"] = self.request.GET.get("q", "")
-        return context
+    search_fields = ["firstname", "lastname"]
 
 
-class VisitListView(LoginRequiredMixin, ListView):
+class VisitListView(LoginRequiredMixin, SearchableListMixin, ListView):
     model = Visit
     template_name = "registryform/list_visits.html"
     context_object_name = "visits"
-
-    def get_queryset(self):
-        qs = super().get_queryset()
-        q = self.request.GET.get("q", "").strip()
-        if q:
-            qs = qs.filter(
-                Q(patientnumber__firstname__icontains=q)
-                | Q(patientnumber__lastname__icontains=q)
-            )
-        return qs
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context["search_query"] = self.request.GET.get("q", "")
-        return context
+    search_fields = ["patientnumber__firstname", "patientnumber__lastname"]
 
 
 class PatientEditView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
@@ -165,28 +159,15 @@ class AdmissionCreateView(
     success_message = _("Admission saved successfully.")
 
 
-class AdmissionListView(LoginRequiredMixin, ListView):
+class AdmissionListView(LoginRequiredMixin, SearchableListMixin, ListView):
     model = Admission
     template_name = "registryform/list_admissions.html"
     context_object_name = "admissions"
+    search_fields = ["patient__firstname", "patient__lastname"]
 
     def get_queryset(self):
-        qs = (
-            super()
-            .get_queryset()
-            .select_related("patient", "doctor", "bed", "bed__room")
-        )
-        q = self.request.GET.get("q", "").strip()
-        if q:
-            qs = qs.filter(
-                Q(patient__firstname__icontains=q) | Q(patient__lastname__icontains=q)
-            )
-        return qs
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context["search_query"] = self.request.GET.get("q", "")
-        return context
+        qs = super().get_queryset()
+        return qs.select_related("patient", "doctor", "bed", "bed__room")
 
 
 class AdmissionEditView(
@@ -209,28 +190,17 @@ class AdmissionDeleteView(LoginRequiredMixin, DeleteView):
         return super().form_valid(form)
 
 
-class BillListView(LoginRequiredMixin, ListView):
+class BillListView(LoginRequiredMixin, SearchableListMixin, ListView):
     model = Bill
     template_name = "registryform/list_bills.html"
     context_object_name = "bills"
+    search_fields = ["patient__firstname", "patient__lastname", "consultation_code__code"]
 
     def get_queryset(self):
-        qs = (
-            super()
-            .get_queryset()
-            .select_related("patient", "visit", "admission", "consultation_code")
-        )
-        q = self.request.GET.get("q", "").strip()
+        qs = super().get_queryset().select_related("patient", "visit", "admission", "consultation_code")
         patient_id = self.request.GET.get("patient", "").strip()
         visit_id = self.request.GET.get("visit", "").strip()
         admission_id = self.request.GET.get("admission", "").strip()
-
-        if q:
-            qs = qs.filter(
-                Q(patient__firstname__icontains=q)
-                | Q(patient__lastname__icontains=q)
-                | Q(consultation_code__code__icontains=q)
-            )
 
         if patient_id:
             qs = qs.filter(patient_id=patient_id)
@@ -248,7 +218,6 @@ class BillListView(LoginRequiredMixin, ListView):
         patient_id = self.request.GET.get("patient", "").strip()
         visit_id = self.request.GET.get("visit", "").strip()
         admission_id = self.request.GET.get("admission", "").strip()
-        context["search_query"] = self.request.GET.get("q", "")
         context["selected_patient"] = (
             Patient.objects.filter(pk=patient_id).first() if patient_id else None
         )
@@ -352,8 +321,10 @@ class MedicationEntryCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateV
         return context
 
     def get_success_url(self):
+        assert self.object is not None
+        plan = self.object.plan
         return reverse(
-            "medication_plan", kwargs={"patient_pk": self.object.plan.patient_id}
+            "medication_plan", kwargs={"patient_pk": plan.patient_id}
         )
 
 
@@ -429,8 +400,10 @@ class ClinicalMeasurementCreateView(
         return context
 
     def get_success_url(self):
+        assert self.object is not None
+        patient_id = self.object.patient_id
         return reverse(
-            "measurement_list", kwargs={"patient_pk": self.object.patient_id}
+            "measurement_list", kwargs={"patient_pk": patient_id}
         )
 
 
