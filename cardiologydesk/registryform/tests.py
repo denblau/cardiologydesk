@@ -1308,6 +1308,129 @@ class EncounterSchedulingFormViewTest(TestCase):
         self.assertContains(response, "already booked")
 
 
+class ScheduleViewTest(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.user = User.objects.create_user(username="planner", password="pass1234")
+        self.client.login(username="planner", password="pass1234")
+        self.patient = Patient.objects.create(
+            firstname="Sam", lastname="Day", dateofbirth=None
+        )
+        self.doctor = Doctor.objects.create(firstname="Alice", lastname="Wren")
+        self.room = Room.objects.create(name="Schedule Room", room_type="examination")
+        self.visit = Visit.objects.create(
+            patientnumber=self.patient,
+            doctor=self.doctor,
+            room=self.room,
+            visitdatetime="2026-06-01T10:00Z",
+            duration=30,
+        )
+
+    def test_schedule_view_requires_login(self):
+        self.client.logout()
+        response = self.client.get("/schedule/")
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/accounts/login/", response["Location"])
+
+    def test_schedule_view_renders_calendar(self):
+        response = self.client.get("/schedule/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "schedule-calendar")
+        self.assertContains(response, "/schedule/events/")
+
+    def test_events_view_requires_login(self):
+        self.client.logout()
+        response = self.client.get("/schedule/events/")
+        self.assertEqual(response.status_code, 302)
+
+    def test_events_view_returns_events_in_window(self):
+        response = self.client.get(
+            "/schedule/events/",
+            {"start": "2026-06-01T00:00:00Z", "end": "2026-06-02T00:00:00Z"},
+        )
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(len(data), 1)
+        event = data[0]
+        self.assertEqual(event["id"], f"encounter-{self.visit.encounter.pk}")
+        self.assertEqual(event["extendedProps"]["visit_id"], self.visit.pk)
+        self.assertEqual(event["extendedProps"]["room"], "Schedule Room")
+
+    def test_events_view_filters_outside_window(self):
+        response = self.client.get(
+            "/schedule/events/",
+            {"start": "2026-07-01T00:00:00Z", "end": "2026-07-02T00:00:00Z"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), [])
+
+    def test_events_view_filters_by_doctor_resource(self):
+        other_doctor = Doctor.objects.create(firstname="Bob", lastname="Other")
+        other_room = Room.objects.create(name="Other Room", room_type="examination")
+        Visit.objects.create(
+            patientnumber=self.patient,
+            doctor=other_doctor,
+            room=other_room,
+            visitdatetime="2026-06-01T11:00Z",
+            duration=30,
+        )
+        response = self.client.get(
+            "/schedule/events/",
+            {
+                "start": "2026-06-01T00:00:00Z",
+                "end": "2026-06-02T00:00:00Z",
+                "resource": f"doctor:{self.doctor.pk}",
+            },
+        )
+        data = response.json()
+        self.assertEqual(len(data), 1)
+        self.assertEqual(data[0]["extendedProps"]["visit_id"], self.visit.pk)
+
+
+class SchedulePrefillTest(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.user = User.objects.create_user(username="planner2", password="pass1234")
+        self.client.login(username="planner2", password="pass1234")
+        self.patient = Patient.objects.create(
+            firstname="Pat", lastname="Prefill", dateofbirth=None
+        )
+        self.doctor = Doctor.objects.create(firstname="Doc", lastname="Prefill")
+        self.room = Room.objects.create(name="Prefill Room", room_type="examination")
+        self.ward = Room.objects.create(name="Prefill Ward", room_type="ward")
+        self.bed = Bed.objects.create(label="P-1", room=self.ward)
+
+    def test_visit_create_prefills_datetime_and_resources(self):
+        response = self.client.get(
+            "/visit/new/",
+            {
+                "patient": self.patient.pk,
+                "visitdatetime": "2026-09-22T10:00",
+                "room": self.room.pk,
+                "doctor": self.doctor.pk,
+                "duration": 45,
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'value="2026-09-22T10:00"')
+        self.assertContains(response, 'value="45"')
+
+    def test_admission_create_prefills_datetime_and_resources(self):
+        response = self.client.get(
+            "/admission/new/",
+            {
+                "patient": self.patient.pk,
+                "admission_date": "2026-09-22T08:00",
+                "bed": self.bed.pk,
+                "doctor": self.doctor.pk,
+                "duration": 24,
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'value="2026-09-22T08:00"')
+        self.assertContains(response, 'value="24"')
+
+
 class SeedDataCommandTest(TestCase):
     def test_seed_data_command_execution(self):
         out = StringIO()

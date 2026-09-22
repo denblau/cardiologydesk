@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% load static %}
+
+{% block title %}{% trans "Schedule" %} — CardiologyDesk{% endblock %}
+
+{% block extra_head %}
+<script src="{% static 'vendor/fullcalendar/index.global.min.js' %}"></script>
+<script src="{% static 'vendor/fullcalendar/ro.global.min.js' %}"></script>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">{% trans "Schedule" %}</h1>
+    <div class="d-flex gap-2 align-items-center">
+        <label class="visually-hidden" for="resource-filter">{% trans "Filter by resource" %}</label>
+        <select id="resource-filter" class="form-select form-select-sm w-auto">
+            <option value="">{% trans "All resources" %}</option>
+            <optgroup label="{% trans 'Doctors' %}">
+                {% for d in doctors %}
+                <option value="doctor:{{ d.pk }}">{% trans "Dr." %} {{ d.firstname }} {{ d.lastname }}</option>
+                {% endfor %}
+            </optgroup>
+            <optgroup label="{% trans 'Rooms' %}">
+                {% for r in rooms %}
+                <option value="room:{{ r.pk }}">{{ r.name }}</option>
+                {% endfor %}
+            </optgroup>
+        </select>
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'visit_new' %}">{% trans "New visit" %}</a>
+        <a class="btn btn-sm btn-outline-success" href="{% url 'admission_new' %}">{% trans "New admission" %}</a>
+    </div>
+</div>
+
+<div
+    id="schedule-calendar"
+    data-events-url="{% url 'schedule_events' %}"
+    data-locale="{{ LANGUAGE_CODE }}"
+    data-initial-date="{{ initial_date }}"
+    data-visit-new-url="{% url 'visit_new' %}"
+    data-admission-new-url="{% url 'admission_new' %}"
+></div>
+
+<div class="modal fade" id="selectModal" tabindex="-1" aria-labelledby="selectModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="selectModalLabel">{% trans "New encounter" %}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% trans 'Close' %}"></button>
+            </div>
+            <div class="modal-body">
+                <p id="select-slot-label" class="mb-0"></p>
+            </div>
+            <div class="modal-footer">
+                <a id="select-visit-link" class="btn btn-primary" href="#">{% trans "New visit" %}</a>
+                <a id="select-admission-link" class="btn btn-success" href="#">{% trans "New admission" %}</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/schedule.js' %}"></script>
+{% endblock %}

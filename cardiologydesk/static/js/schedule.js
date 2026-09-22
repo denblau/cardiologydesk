@@ -1,0 +1,87 @@
+(function () {
+  var calendarEl = document.getElementById('schedule-calendar');
+  if (!calendarEl || typeof FullCalendar === 'undefined') { return; }
+
+  var eventsUrl = calendarEl.dataset.eventsUrl;
+  var locale = calendarEl.dataset.locale || 'en';
+  var initialDate = calendarEl.dataset.initialDate || null;
+  var visitNewUrl = calendarEl.dataset.visitNewUrl || '';
+  var admissionNewUrl = calendarEl.dataset.admissionNewUrl || '';
+
+  var filterSelect = document.getElementById('resource-filter');
+  var modalEl = document.getElementById('selectModal');
+  var visitLink = document.getElementById('select-visit-link');
+  var admissionLink = document.getElementById('select-admission-link');
+  var slotLabel = document.getElementById('select-slot-label');
+
+  function resourceParam() {
+    var value = filterSelect ? filterSelect.value : '';
+    return value ? '&resource=' + encodeURIComponent(value) : '';
+  }
+
+  var calendar = new FullCalendar.Calendar(calendarEl, {
+    themeSystem: 'bootstrap5',
+    locale: locale,
+    initialView: 'timeGridWeek',
+    initialDate: initialDate || undefined,
+    timeZone: 'UTC',
+    slotMinTime: '08:00:00',
+    slotMaxTime: '20:00:00',
+    slotDuration: '00:30:00',
+    selectable: true,
+    selectMirror: true,
+    nowIndicator: true,
+    headerToolbar: {
+      left: 'prev,next today',
+      center: 'title',
+      right: 'timeGridWeek,timeGridDay'
+    },
+    events: function (info, successCallback, failureCallback) {
+      var url = eventsUrl +
+        '?start=' + encodeURIComponent(info.startStr) +
+        '&end=' + encodeURIComponent(info.endStr) +
+        resourceParam();
+      fetch(url)
+        .then(function (response) {
+          if (!response.ok) { throw new Error('request failed'); }
+          return response.json();
+        })
+        .then(function (events) { successCallback(events); })
+        .catch(function () { failureCallback(new Error('Failed to load events')); });
+    },
+    eventClick: function (info) {
+      var editUrl = info.event.extendedProps.edit_url;
+      if (editUrl) { window.location.href = editUrl; }
+    },
+    select: function (info) {
+      if (!visitLink || !admissionLink) { return; }
+      var startStr = info.startStr;
+      var diffMin = Math.round((info.end - info.start) / 60000);
+      var visitMinutes = diffMin > 0 ? diffMin : 30;
+      var admissionHours = Math.max(1, Math.round(diffMin / 60));
+
+      visitLink.href = visitNewUrl +
+        '?visitdatetime=' + encodeURIComponent(startStr) +
+        '&duration=' + visitMinutes;
+      admissionLink.href = admissionNewUrl +
+        '?admission_date=' + encodeURIComponent(startStr) +
+        '&duration=' + admissionHours;
+
+      if (slotLabel) {
+        slotLabel.textContent = info.start.toLocaleString() + ' - ' + info.end.toLocaleString();
+      }
+
+      if (modalEl && typeof bootstrap !== 'undefined') {
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      }
+    }
+  });
+
+  calendar.render();
+
+  if (filterSelect) {
+    filterSelect.addEventListener('change', function () {
+      calendar.refetchEvents();
+    });
+  }
+})();

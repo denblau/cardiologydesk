@@ -2,9 +2,12 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.db.models import Q
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
+from django.utils.dateparse import parse_datetime
 from django.utils.translation import gettext_lazy as _
+from django.views import View
 from django.views.generic import (
     CreateView,
     DeleteView,
@@ -25,9 +28,12 @@ from .models import (
     Admission,
     Bill,
     ClinicalMeasurement,
+    Doctor,
+    Encounter,
     MedicationEntry,
     MedicationPlan,
     Patient,
+    Room,
     Visit,
 )
 
@@ -72,6 +78,87 @@ class AboutPageView(TemplateView):
     template_name = "registryform/about.html"
 
 
+def _parse_positive_int(value):
+    if value and value.isdigit():
+        return int(value)
+    return None
+
+
+def _parse_query_datetime(value):
+    if value:
+        return parse_datetime(value)
+    return None
+
+
+def _filter_resource_queryset(qs, resource):
+    if not resource:
+        return qs
+    kind, sep, pk = resource.partition(":")
+    pk = _parse_positive_int(pk) if sep else None
+    if kind == "doctor" and pk:
+        return qs.filter(doctor_id=pk)
+    if kind == "room" and pk:
+        return qs.filter(room_id=pk)
+    return qs
+
+
+def _encounter_event(encounter):
+    patient_name = f"{encounter.patient.firstname} {encounter.patient.lastname}"
+    type_label = str(encounter.get_encounter_type_display())
+    if encounter.visit_id:
+        edit_url = reverse("visit_edit", args=[encounter.visit_id])
+    elif encounter.admission_id:
+        edit_url = reverse("admission_edit", args=[encounter.admission_id])
+    else:
+        edit_url = ""
+    return {
+        "id": f"encounter-{encounter.pk}",
+        "title": f"{patient_name} ({type_label})",
+        "start": encounter.start_time.isoformat(),
+        "end": encounter.end_time.isoformat(),
+        "color": "#0d6efd" if encounter.encounter_type == "visit" else "#198754",
+        "extendedProps": {
+            "patient_id": encounter.patient_id,
+            "doctor": f"{encounter.doctor.firstname} {encounter.doctor.lastname}"
+            if encounter.doctor
+            else "",
+            "room": encounter.room.name if encounter.room else "",
+            "bed": encounter.bed.label if encounter.bed else "",
+            "visit_id": encounter.visit_id,
+            "admission_id": encounter.admission_id,
+            "edit_url": edit_url,
+        },
+    }
+
+
+class ScheduleView(LoginRequiredMixin, TemplateView):
+    template_name = "registryform/schedule.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["rooms"] = Room.objects.filter(room_type="examination").order_by("name")
+        context["doctors"] = Doctor.objects.order_by("lastname", "firstname", "pk")
+        context["initial_date"] = self.request.GET.get("date", "")
+        return context
+
+
+class ScheduleEventsView(LoginRequiredMixin, View):
+    def get(self, request):
+        start = _parse_query_datetime(request.GET.get("start", ""))
+        end = _parse_query_datetime(request.GET.get("end", ""))
+        resource = request.GET.get("resource", "").strip()
+
+        qs = Encounter.objects.select_related("patient", "doctor", "room", "bed")
+        if start:
+            qs = qs.filter(end_time__gte=start)
+        if end:
+            qs = qs.filter(start_time__lt=end)
+        qs = _filter_resource_queryset(qs, resource)
+
+        events = [_encounter_event(encounter) for encounter in qs]
+        return JsonResponse(events, safe=False)
+
+
 class PatientCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
     model = Patient
     form_class = PatientForm
@@ -88,6 +175,25 @@ class VisitCreateView(
     template_name = "registryform/visit_form.html"
     success_url = "/visits"
     success_message = _("Visit saved successfully.")
+
+    def get_initial(self):
+        initial = super().get_initial()
+        patient = _parse_positive_int(self.request.GET.get("patient", ""))
+        if patient:
+            initial["patientnumber"] = patient
+        room = _parse_positive_int(self.request.GET.get("room", ""))
+        if room:
+            initial["room"] = room
+        doctor = _parse_positive_int(self.request.GET.get("doctor", ""))
+        if doctor:
+            initial["doctor"] = doctor
+        duration = _parse_positive_int(self.request.GET.get("duration", ""))
+        if duration:
+            initial["duration"] = duration
+        visitdatetime = _parse_query_datetime(self.request.GET.get("visitdatetime", ""))
+        if visitdatetime:
+            initial["visitdatetime"] = visitdatetime
+        return initial
 
 
 class PatientListView(LoginRequiredMixin, SearchableListMixin, ListView):
@@ -157,6 +263,27 @@ class AdmissionCreateView(
     template_name = "registryform/admission_form.html"
     success_url = "/admissions"
     success_message = _("Admission saved successfully.")
+
+    def get_initial(self):
+        initial = super().get_initial()
+        patient = _parse_positive_int(self.request.GET.get("patient", ""))
+        if patient:
+            initial["patient"] = patient
+        doctor = _parse_positive_int(self.request.GET.get("doctor", ""))
+        if doctor:
+            initial["doctor"] = doctor
+        bed = _parse_positive_int(self.request.GET.get("bed", ""))
+        if bed:
+            initial["bed"] = bed
+        duration = _parse_positive_int(self.request.GET.get("duration", ""))
+        if duration:
+            initial["duration"] = duration
+        admission_date = _parse_query_datetime(
+            self.request.GET.get("admission_date", "")
+        )
+        if admission_date:
+            initial["admission_date"] = admission_date
+        return initial
 
 
 class AdmissionListView(LoginRequiredMixin, SearchableListMixin, ListView):

@@ -131,7 +131,12 @@ class Visit(models.Model):
     history = HistoricalRecords()
 
     def __str__(self):
-        return f"Visit {self.pk} for Patient {self.patientnumber.firstname} {self.patientnumber.lastname} on {self.visitdatetime}"
+        vdt = _ensure_datetime(self.visitdatetime)
+        when = vdt.strftime("%Y-%m-%d %H:%M") if vdt else ""
+        return (
+            f"Visit {self.pk} for Patient {self.patientnumber.firstname} "
+            f"{self.patientnumber.lastname} on {when}"
+        )
 
     @property
     def end_time(self):
