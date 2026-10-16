@@ -33,6 +33,17 @@ A HIPAA-aware Django patient registry. Server-rendered templates only — no RES
 - Registration is token-gated: an admin must create a `RegistrationToken` before a new user can register. The token is marked `is_used=True` on successful registration.
 - Login accepts username **or** email (handled by `CustomLoginForm`).
 
+## Authorization Policy (Deliberate Decision)
+
+By explicit design decision, this application uses a **flat access model**: all authenticated users (doctors and supporting staff) have identical access rights to all patient, visit, admission, billing, medication, and schedule data. This is intentional — in a single-clinic setting, clinical and support staff are equally trusted and cross-trained, and role-splitting would add friction without adding safety.
+
+Implications of this decision:
+
+- `LoginRequiredMixin` is the only authorization gate on data views. Do not add per-role restrictions without revisiting this decision.
+- Because every account has full PHI access, **registration tokens are all-access passes**. Only issue `RegistrationToken`s to vetted clinic staff; token issuance is a deliberate trust act, not a routine step.
+- If the clinic ever hires non-clinical staff, adds a patient portal, or must prove record-level access separation for compliance, this model must be revisited — the agreed fallback is a single `staff` group used as a gate plus restricted delete rights.
+- Document any future change to this policy here.
+
 ## View and Form Principles
 
 - All data views use class-based generic views (`CreateView`/`UpdateView`/`DeleteView`/`ListView`).
