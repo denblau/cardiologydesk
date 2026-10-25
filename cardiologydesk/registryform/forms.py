@@ -327,7 +327,6 @@ class ClinicalMeasurementForm(FormControlMixin, forms.ModelForm):
         else:
             patient_id = self.initial.get('patient') or self.data.get('patient')
             if patient_id:
-                count = ClinicalMeasurement.objects.filter(patient_id=patient_id).count()
-                self.next_sequence = count + 1
+                self.next_sequence = ClinicalMeasurement.next_sequence_for(patient_id)
             else:
                 self.next_sequence = 1
