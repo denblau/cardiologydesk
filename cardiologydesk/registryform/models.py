@@ -645,17 +645,17 @@ class ClinicalMeasurement(models.Model):
         return (current or 0) + 1
 
     def save(self, *args, **kwargs):
-        if not self.pk and not self.sequence:
-            with transaction.atomic():
+        # One transaction around both the sequence lookup and the insert, so
+        # the patient-row lock below is held until the new row is written.
+        with transaction.atomic():
+            if not self.pk and not self.sequence:
                 # Lock the patient row so concurrent saves for the same
                 # patient serialise (no-op on SQLite, which locks the DB).
                 Patient.objects.select_for_update().filter(
                     pk=self.patient_id
                 ).first()
                 self.sequence = self.next_sequence_for(self.patient_id)
-                super().save(*args, **kwargs)
-            return
-        super().save(*args, **kwargs)
+            super().save(*args, **kwargs)
 
     @property
     def computed_bmi(self):
