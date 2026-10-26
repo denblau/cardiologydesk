@@ -3,7 +3,8 @@ from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, transaction
+from django.db.models import Max
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.utils.translation import gettext_lazy as _
@@ -634,11 +635,27 @@ class ClinicalMeasurement(models.Model):
         verbose_name = _("Clinical Measurement")
         verbose_name_plural = _("Clinical Measurements")
 
+    @classmethod
+    def next_sequence_for(cls, patient_id):
+        # Max + 1, not count + 1: deletions leave gaps, so count can reuse
+        # an existing sequence (#49).
+        current = cls.objects.filter(patient_id=patient_id).aggregate(
+            max_seq=Max("sequence")
+        )["max_seq"]
+        return (current or 0) + 1
+
     def save(self, *args, **kwargs):
-        if not self.pk and not self.sequence:
-            count = ClinicalMeasurement.objects.filter(patient=self.patient).count()
-            self.sequence = count + 1
-        super().save(*args, **kwargs)
+        # One transaction around both the sequence lookup and the insert, so
+        # the patient-row lock below is held until the new row is written.
+        with transaction.atomic():
+            if not self.pk and not self.sequence:
+                # Lock the patient row so concurrent saves for the same
+                # patient serialise (no-op on SQLite, which locks the DB).
+                Patient.objects.select_for_update().filter(
+                    pk=self.patient_id
+                ).first()
+                self.sequence = self.next_sequence_for(self.patient_id)
+            super().save(*args, **kwargs)
 
     @property
     def computed_bmi(self):

@@ -6,7 +6,7 @@ from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.test import TestCase
 
-from .forms import AdmissionForm, PatientForm, VisitForm
+from .forms import AdmissionForm, ClinicalMeasurementForm, PatientForm, VisitForm
 from .models import (
     Admission,
     Bed,
@@ -870,6 +870,29 @@ class ClinicalMeasurementModelTest(TestCase):
         )
         self.assertEqual(m1.sequence, 1)
         self.assertEqual(m2.sequence, 1)
+
+    def test_new_measurement_after_deletion_does_not_collide(self):
+        # Regression for #49: count + 1 reused an existing sequence.
+        m1, m2, m3 = (
+            ClinicalMeasurement.objects.create(
+                patient=self.patient, measured_at=f"2026-01-0{day}"
+            )
+            for day in (1, 2, 3)
+        )
+        m2.delete()
+        m4 = ClinicalMeasurement.objects.create(
+            patient=self.patient, measured_at="2026-01-04"
+        )
+        self.assertEqual(m4.sequence, 4)
+
+    def test_form_previews_next_sequence_after_deletion(self):
+        for day in (1, 2, 3):
+            ClinicalMeasurement.objects.create(
+                patient=self.patient, measured_at=f"2026-01-0{day}"
+            )
+        ClinicalMeasurement.objects.get(patient=self.patient, sequence=2).delete()
+        form = ClinicalMeasurementForm(initial={"patient": self.patient.pk})
+        self.assertEqual(form.next_sequence, 4)
 
     def test_computed_bmi_returns_correct_value(self):
         m = ClinicalMeasurement.objects.create(
