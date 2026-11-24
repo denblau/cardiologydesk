@@ -1,15 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="560" viewBox="0 0 1440 560" role="img">
-  <rect width="1440" height="560" fill="#F2B705"/>
-  <rect x="0" y="430" width="1440" height="130" fill="#111"/>
-  <rect x="140" y="60" width="300" height="300" fill="#F1E9D8"/>
-  <circle cx="290" cy="210" r="100" fill="#D62828"/>
-  <polygon points="1000,60 1300,60 1300,360" fill="#1D3A8A"/>
-  <circle cx="720" cy="170" r="90" fill="#111"/>
-  <circle cx="720" cy="170" r="40" fill="#F1E9D8"/>
-  <!-- sofa -->
-  <rect x="460" y="320" width="520" height="60" fill="#1D3A8A"/>
-  <rect x="440" y="260" width="60" height="150" fill="#D62828"/><rect x="940" y="260" width="60" height="150" fill="#D62828"/>
-  <rect x="480" y="380" width="16" height="50" fill="#F1E9D8"/><rect x="944" y="380" width="16" height="50" fill="#F1E9D8"/>
-  <path d="M1100 430 A110 110 0 0 1 1320 430 Z" fill="#F1E9D8"/>
-  <rect x="60" y="400" width="200" height="30" fill="#D62828"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="560" viewBox="0 0 1440 560">
+  <defs>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix values="0 0 0 0 0.12  0 0 0 0 0.10  0 0 0 0 0.08  0 0 0 0.16 0"/>
+    </filter>
+  </defs>
+  <rect width="1440" height="560" fill="#EDE3CC"/>
+  <circle cx="720" cy="250" r="205" fill="#E7AE2C"/>
+  <rect x="980" y="90" width="300" height="380" fill="#C9382B" style="mix-blend-mode:multiply"/>
+  <path d="M120 470 L120 210 A130 130 0 0 1 380 210 L380 470 Z" fill="#22418F"/>
+  <rect x="440" y="346" width="20" height="124" fill="#1D1C1A"/>
+  <rect x="480" y="346" width="20" height="124" fill="#1D1C1A"/>
+  <polygon points="398,240 542,240 522,380 418,380" fill="#C9382B"/>
+  <rect x="459" y="216" width="22" height="26" fill="#1D1C1A"/>
+  <circle cx="470" cy="186" r="36" fill="#1D1C1A"/>
+  <circle cx="484" cy="180" r="6" fill="#F7F1E3"/>
+  <rect x="690" y="346" width="20" height="124" fill="#1D1C1A"/>
+  <rect x="730" y="346" width="20" height="124" fill="#1D1C1A"/>
+  <polygon points="648,210 792,210 772,380 668,380" fill="#F7F1E3"/>
+  <rect x="709" y="186" width="22" height="26" fill="#1D1C1A"/>
+  <circle cx="720" cy="156" r="36" fill="#1D1C1A"/>
+  <circle cx="734" cy="150" r="6" fill="#F7F1E3"/>
+  <path d="M694 210 Q690 280 720 288 Q750 280 746 210" fill="none" stroke="#1D1C1A" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="720" cy="294" r="12" fill="#C9382B"/>
+  <rect x="940" y="346" width="20" height="124" fill="#1D1C1A"/>
+  <rect x="980" y="346" width="20" height="124" fill="#1D1C1A"/>
+  <polygon points="898,230 1042,230 1022,380 918,380" fill="#22418F"/>
+  <rect x="959" y="206" width="22" height="26" fill="#1D1C1A"/>
+  <circle cx="970" cy="176" r="36" fill="#1D1C1A"/>
+  <circle cx="956" cy="170" r="6" fill="#F7F1E3"/>
+  <rect x="992" y="252" width="8" height="24" fill="#F7F1E3"/>
+  <rect x="984" y="260" width="24" height="8" fill="#F7F1E3"/>
+  <rect x="0" y="470" width="1440" height="90" fill="#1D1C1A"/>
+  <polyline points="1040,520 1150,520 1166,500 1186,540 1202,520 1380,520" fill="none" stroke="#F7F1E3" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="1150" cy="170" r="14" fill="#1D1C1A"/>
+  <circle cx="1196" cy="170" r="14" fill="#1D1C1A"/>
+  <circle cx="1242" cy="170" r="14" fill="#F7F1E3"/>
+  <rect width="1440" height="560" filter="url(#grain)"/>
 </svg>

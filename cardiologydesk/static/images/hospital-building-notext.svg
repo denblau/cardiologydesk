@@ -1,16 +1,63 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="560" viewBox="0 0 1440 560" role="img">
-  <rect width="1440" height="560" fill="#1D3A8A"/>
-  <circle cx="320" cy="280" r="220" fill="#F2B705"/>
-  <rect x="0" y="480" width="1440" height="80" fill="#111"/>
-  <rect x="560" y="120" width="340" height="360" fill="#F1E9D8"/>
-  <rect x="900" y="240" width="300" height="240" fill="#D62828"/>
-  <polygon points="560,120 900,120 730,30" fill="#111"/>
-  <g fill="#1D3A8A">
-    <rect x="600" y="160" width="60" height="60"/><rect x="700" y="160" width="60" height="60"/><rect x="800" y="160" width="60" height="60"/>
-    <rect x="600" y="260" width="60" height="60"/><rect x="800" y="260" width="60" height="60"/>
-    <rect x="940" y="280" width="50" height="50"/><rect x="1050" y="280" width="50" height="50"/><rect x="1130" y="280" width="50" height="50"/>
-  </g>
-  <rect x="700" y="360" width="60" height="120" fill="#111"/>
-  <rect x="722" y="270" width="16" height="56" fill="#D62828"/><rect x="702" y="290" width="56" height="16" fill="#D62828"/>
-  <polygon points="1200,480 1440,480 1440,240" fill="#F2B705"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="560" viewBox="0 0 1440 560">
+  <defs>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix values="0 0 0 0 0.12  0 0 0 0 0.10  0 0 0 0 0.08  0 0 0 0.16 0"/>
+    </filter>
+  </defs>
+  <rect width="1440" height="560" fill="#22418F"/>
+  <circle cx="300" cy="250" r="190" fill="#E7AE2C"/>
+  <circle cx="1120" cy="330" r="150" fill="#C9382B"/>
+  <rect x="170" y="214" width="650" height="22" fill="#F7F1E3"/>
+  <rect x="180" y="236" width="630" height="214" fill="#1D1C1A"/>
+  <rect x="213.5" y="236" width="3" height="214" fill="#F7F1E3" opacity=".55"/>
+  <rect x="248.5" y="236" width="3" height="214" fill="#F7F1E3" opacity=".55"/>
+  <rect x="283.5" y="236" width="3" height="214" fill="#F7F1E3" opacity=".55"/>
+  <rect x="318.5" y="236" width="3" height="214" fill="#F7F1E3" opacity=".55"/>
+  <rect x="353.5" y="236" width="3" height="214" fill="#F7F1E3" opacity=".55"/>
+  <rect x="388.5" y="236" width="3" height="214" fill="#F7F1E3" opacity=".55"/>
+  <rect x="423.5" y="236" width="3" height="214" fill="#F7F1E3" opacity=".55"/>
+  <rect x="458.5" y="236" width="3" height="214" fill="#F7F1E3" opacity=".55"/>
+  <rect x="493.5" y="236" width="3" height="214" fill="#F7F1E3" opacity=".55"/>
+  <rect x="528.5" y="236" width="3" height="214" fill="#F7F1E3" opacity=".55"/>
+  <rect x="563.5" y="236" width="3" height="214" fill="#F7F1E3" opacity=".55"/>
+  <rect x="598.5" y="236" width="3" height="214" fill="#F7F1E3" opacity=".55"/>
+  <rect x="633.5" y="236" width="3" height="214" fill="#F7F1E3" opacity=".55"/>
+  <rect x="668.5" y="236" width="3" height="214" fill="#F7F1E3" opacity=".55"/>
+  <rect x="703.5" y="236" width="3" height="214" fill="#F7F1E3" opacity=".55"/>
+  <rect x="738.5" y="236" width="3" height="214" fill="#F7F1E3" opacity=".55"/>
+  <rect x="773.5" y="236" width="3" height="214" fill="#F7F1E3" opacity=".55"/>
+  <rect x="180" y="304.3" width="630" height="6" fill="#F7F1E3" opacity=".85"/>
+  <rect x="180" y="375.7" width="630" height="6" fill="#F7F1E3" opacity=".85"/>
+  <rect x="170" y="450" width="650" height="30" fill="#F7F1E3"/>
+  <rect x="820" y="300" width="130" height="180" fill="#F7F1E3"/>
+  <rect x="820" y="328" width="130" height="30" fill="#1D1C1A"/>
+  <rect x="820" y="392" width="130" height="30" fill="#1D1C1A"/>
+  <rect x="950" y="120" width="150" height="360" fill="#F7F1E3"/>
+  <rect x="970" y="160" width="44" height="34" fill="#1D1C1A"/>
+  <rect x="1040" y="160" width="44" height="34" fill="#1D1C1A"/>
+  <rect x="1090" y="194" width="36" height="8" fill="#1D1C1A"/>
+  <rect x="970" y="222" width="44" height="34" fill="#1D1C1A"/>
+  <rect x="1040" y="222" width="44" height="34" fill="#1D1C1A"/>
+  <rect x="1090" y="256" width="36" height="8" fill="#1D1C1A"/>
+  <rect x="970" y="284" width="44" height="34" fill="#1D1C1A"/>
+  <rect x="1040" y="284" width="44" height="34" fill="#1D1C1A"/>
+  <rect x="1090" y="318" width="36" height="8" fill="#1D1C1A"/>
+  <rect x="970" y="346" width="44" height="34" fill="#1D1C1A"/>
+  <rect x="1040" y="346" width="44" height="34" fill="#1D1C1A"/>
+  <rect x="1090" y="380" width="36" height="8" fill="#1D1C1A"/>
+  <rect x="970" y="408" width="44" height="34" fill="#1D1C1A"/>
+  <rect x="1040" y="408" width="44" height="34" fill="#1D1C1A"/>
+  <rect x="1090" y="442" width="36" height="8" fill="#1D1C1A"/>
+  <circle cx="1025" cy="86" r="30" fill="#C9382B"/>
+  <rect x="1019" y="66" width="12" height="40" fill="#F7F1E3"/>
+  <rect x="1005" y="80" width="40" height="12" fill="#F7F1E3"/>
+  <rect x="1023" y="116" width="4" height="4" fill="#1D1C1A"/>
+  <rect x="540" y="392" width="100" height="58" fill="#C9382B"/>
+  <rect x="510" y="380" width="160" height="12" fill="#E7AE2C"/>
+  <rect x="0" y="480" width="1440" height="80" fill="#1D1C1A"/>
+  <rect x="0" y="480" width="1440" height="5" fill="#1D1C1A"/>
+  <rect x="1300" y="60" width="6" height="140" fill="#F7F1E3"/>
+  <rect x="1240" y="60" width="66" height="6" fill="#F7F1E3"/>
+  <rect width="1440" height="560" filter="url(#grain)"/>
 </svg>
