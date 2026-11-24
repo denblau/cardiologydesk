@@ -1,121 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="560" viewBox="0 0 1440 560">
-  <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#7FB4DC"/>
-      <stop offset="60%" stop-color="#AFD3EC"/>
-      <stop offset="100%" stop-color="#E4F1F8"/>
-    </linearGradient>
-    <linearGradient id="facade" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#FBFCFD"/>
-      <stop offset="100%" stop-color="#E2E9F0"/>
-    </linearGradient>
-    <linearGradient id="facade2" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#E9EEF4"/>
-      <stop offset="100%" stop-color="#D2DCE6"/>
-    </linearGradient>
-    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#9FC8E4"/>
-      <stop offset="100%" stop-color="#CFE6F4"/>
-    </linearGradient>
-    <linearGradient id="scrim2" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#0B1F3A" stop-opacity="0.80"/>
-      <stop offset="55%" stop-color="#0B1F3A" stop-opacity="0.40"/>
-      <stop offset="100%" stop-color="#0B1F3A" stop-opacity="0"/>
-    </linearGradient>
-  </defs>
-
-  <!-- Sky -->
-  <rect width="1440" height="560" fill="url(#sky)"/>
-  <!-- Clouds -->
-  <ellipse cx="1120" cy="90" rx="90" ry="26" fill="#FFFFFF" opacity="0.7"/>
-  <ellipse cx="1180" cy="80" rx="70" ry="22" fill="#FFFFFF" opacity="0.7"/>
-  <ellipse cx="980" cy="140" rx="60" ry="18" fill="#FFFFFF" opacity="0.55"/>
-
-  <!-- Ground -->
-  <rect y="470" width="1440" height="90" fill="#9AA6AE"/>
-  <rect y="470" width="1440" height="10" fill="#838F97"/>
-  <!-- pavement lines -->
-  <line x1="0" y1="510" x2="1440" y2="510" stroke="#8993995a" stroke-width="2"/>
-
-  <!-- Building main block -->
-  <rect x="690" y="170" width="520" height="300" fill="url(#facade)" stroke="#C9D4DE" stroke-width="2"/>
-  <!-- Left wing (lower) -->
-  <rect x="1130" y="250" width="240" height="220" fill="url(#facade2)" stroke="#C2CDD8" stroke-width="2"/>
-  <!-- Right wing -->
-  <rect x="560" y="280" width="150" height="190" fill="url(#facade2)" stroke="#C2CDD8" stroke-width="2"/>
-
-  <!-- Roof trim -->
-  <rect x="690" y="170" width="520" height="16" fill="#34506E"/>
-  <rect x="1130" y="250" width="240" height="14" fill="#41607F"/>
-  <rect x="560" y="280" width="150" height="14" fill="#41607F"/>
-
-  <!-- Windows grid (main) -->
-  <g fill="url(#glass)" stroke="#A9C0D4" stroke-width="2">
-    <rect x="720" y="210" width="60" height="70" rx="2"/>
-    <rect x="800" y="210" width="60" height="70" rx="2"/>
-    <rect x="880" y="210" width="60" height="70" rx="2"/>
-    <rect x="1040" y="210" width="60" height="70" rx="2"/>
-    <rect x="1120" y="210" width="60" height="70" rx="2" transform="translate(-1,0)"/>
-    <rect x="720" y="305" width="60" height="70" rx="2"/>
-    <rect x="800" y="305" width="60" height="70" rx="2"/>
-    <rect x="880" y="305" width="60" height="70" rx="2"/>
-    <rect x="1040" y="305" width="60" height="70" rx="2"/>
-    <rect x="1120" y="305" width="60" height="70" rx="2"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="560" viewBox="0 0 1440 560" role="img">
+  <rect width="1440" height="560" fill="#F1E9D8"/>
+  <circle cx="1180" cy="170" r="130" fill="#F2B705"/>
+  <rect x="0" y="470" width="1440" height="90" fill="#111"/>
+  <!-- clinic block -->
+  <rect x="300" y="170" width="620" height="300" fill="#1D3A8A"/>
+  <rect x="300" y="130" width="620" height="40" fill="#111"/>
+  <polygon points="300,130 920,130 610,40" fill="#D62828"/>
+  <g fill="#F1E9D8">
+    <rect x="340" y="210" width="70" height="70"/><rect x="440" y="210" width="70" height="70"/>
+    <rect x="710" y="210" width="70" height="70"/><rect x="810" y="210" width="70" height="70"/>
+    <rect x="340" y="320" width="70" height="70"/><rect x="810" y="320" width="70" height="70"/>
   </g>
-  <!-- wing windows -->
-  <g fill="url(#glass)" stroke="#A9C0D4" stroke-width="2">
-    <rect x="1160" y="290" width="50" height="60" rx="2"/>
-    <rect x="1230" y="290" width="50" height="60" rx="2"/>
-    <rect x="1300" y="290" width="50" height="60" rx="2"/>
-    <rect x="1160" y="375" width="50" height="60" rx="2"/>
-    <rect x="1230" y="375" width="50" height="60" rx="2"/>
-    <rect x="1300" y="375" width="50" height="60" rx="2"/>
-    <rect x="585" y="320" width="44" height="55" rx="2"/>
-    <rect x="645" y="320" width="44" height="55" rx="2"/>
-    <rect x="585" y="395" width="44" height="55" rx="2"/>
-    <rect x="645" y="395" width="44" height="55" rx="2"/>
-  </g>
-
-  <!-- Entrance canopy -->
-  <rect x="930" y="385" width="160" height="14" rx="3" fill="#34506E"/>
-  <rect x="945" y="399" width="130" height="71" fill="#BFD3E4"/>
-  <!-- glass doors -->
-  <rect x="955" y="405" width="50" height="65" fill="#8FB7D6" stroke="#6F97B6" stroke-width="2"/>
-  <rect x="1015" y="405" width="50" height="65" fill="#8FB7D6" stroke="#6F97B6" stroke-width="2"/>
-  <line x1="1010" y1="405" x2="1010" y2="470" stroke="#5A7F9C" stroke-width="2"/>
-
-  <!-- Wall sign with cross + heart -->
-  <rect x="978" y="320" width="64" height="50" rx="6" fill="#FFFFFF" stroke="#C0273D" stroke-width="3"/>
-  <!-- heart -->
-  <path d="M1010 360 C1010 360 992 347 992 338 C992 332 998 329 1003 333 C1005 334 1008 337 1010 340
-           C1012 337 1015 334 1017 333 C1022 329 1028 332 1028 338 C1028 347 1010 360 1010 360 Z"
-        fill="#C0273D"/>
-
-  <!-- Tree -->
-  <g transform="translate(430,300)">
-    <rect x="34" y="120" width="20" height="60" fill="#7A5638"/>
-    <circle cx="44" cy="95" r="55" fill="#4C8A5A"/>
-    <circle cx="14" cy="110" r="38" fill="#3F7A4F"/>
-    <circle cx="74" cy="108" r="40" fill="#57A06A"/>
-  </g>
-
-  <!-- Bush near entrance -->
-  <ellipse cx="900" cy="465" rx="40" ry="22" fill="#4C8A5A"/>
-  <ellipse cx="1120" cy="465" rx="40" ry="22" fill="#4C8A5A"/>
-
-  <!-- Text scrim -->
-  <rect width="760" height="560" fill="url(#scrim2)"/>
-
-  <!-- Eyebrow -->
-  <rect x="90" y="218" width="46" height="3" rx="1.5" fill="#C0273D"/>
-  <text x="150" y="223" font-family="Arial, Helvetica, sans-serif" font-size="14"
-        font-weight="700" letter-spacing="4" fill="#FF8597">OUR CLINIC</text>
-
-  <!-- Slogan -->
-  <text x="90" y="300" font-family="Georgia, 'Times New Roman', serif" font-size="60"
-        font-weight="700" fill="#FFFFFF">Trusted Cardiac</text>
-  <text x="90" y="370" font-family="Georgia, 'Times New Roman', serif" font-size="60"
-        font-weight="700" fill="#FFFFFF">Care, Close</text>
-  <text x="90" y="440" font-family="Georgia, 'Times New Roman', serif" font-size="60"
-        font-weight="700" fill="#FFFFFF">to Home.</text>
+  <rect x="540" y="330" width="140" height="140" fill="#F2B705"/>
+  <!-- cross -->
+  <rect x="585" y="205" width="50" height="14" fill="#F1E9D8"/><rect x="603" y="187" width="14" height="50" fill="#F1E9D8"/>
+  <rect x="1000" y="300" width="240" height="170" fill="#D62828"/>
+  <polygon points="0,470 0,300 170,470" fill="#F2B705"/>
+  <circle cx="1120" cy="385" r="50" fill="#F1E9D8"/>
 </svg>
