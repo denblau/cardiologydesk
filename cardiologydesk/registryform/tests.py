@@ -1,11 +1,14 @@
 from datetime import date, timedelta
 from io import StringIO
 
+from django import forms
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
+from django.template.loader import render_to_string
 from django.test import TestCase
 
+from .form_mixins import FormControlMixin
 from .forms import AdmissionForm, ClinicalMeasurementForm, PatientForm, VisitForm
 from .models import (
     Admission,
@@ -1494,3 +1497,77 @@ class SeedDataCommandTest(TestCase):
         self.assertEqual(Patient.objects.count(), 5)
         self.assertEqual(Encounter.objects.count(), 6)
 
+
+
+class FormFieldPartialTest(TestCase):
+    """FormControlMixin widget classes and the includes/form_field.html partial."""
+
+    class SampleForm(FormControlMixin, forms.Form):
+        name = forms.CharField(help_text="Full name")
+        heart_rate = forms.IntegerField(required=False)
+        color = forms.ChoiceField(choices=[("r", "Red"), ("g", "Green")])
+        consent = forms.BooleanField(required=False, label="Consent given")
+        token = forms.CharField(widget=forms.HiddenInput(), required=False)
+
+    def render(self, form, field_name, **extra):
+        context = {"field": form[field_name], **extra}
+        return render_to_string("includes/form_field.html", context)
+
+    def test_widget_classes_by_type(self):
+        form = self.SampleForm()
+        self.assertEqual(form.fields["name"].widget.attrs["class"], "form-control")
+        self.assertEqual(form.fields["color"].widget.attrs["class"], "form-select")
+        self.assertEqual(form.fields["consent"].widget.attrs["class"], "form-check-input")
+        self.assertNotIn("class", form.fields["token"].widget.attrs)
+
+    def test_model_form_selects_use_form_select(self):
+        form = VisitForm()
+        self.assertIn("form-select", form.fields["doctor"].widget.attrs["class"])
+        self.assertNotIn("form-control", form.fields["doctor"].widget.attrs["class"])
+
+    def test_is_invalid_added_only_to_fields_with_errors(self):
+        form = self.SampleForm(data={"name": "", "heart_rate": "fast", "color": "r"})
+        self.assertFalse(form.is_valid())
+        form.full_clean()  # re-validating must not duplicate the class
+        self.assertEqual(form.fields["name"].widget.attrs["class"], "form-control is-invalid")
+        self.assertIn("is-invalid", form.fields["heart_rate"].widget.attrs["class"])
+        self.assertNotIn("is-invalid", form.fields["color"].widget.attrs["class"])
+
+    def test_classes_not_shared_between_form_instances(self):
+        self.SampleForm(data={"name": ""}).is_valid()
+        self.assertNotIn("is-invalid", self.SampleForm().fields["name"].widget.attrs["class"])
+
+    def test_partial_renders_label_required_marker_and_help_text(self):
+        html = self.render(self.SampleForm(), "name")
+        self.assertIn('<label class="form-label" for="id_name">', html)
+        self.assertIn('aria-hidden="true">*</span>', html)
+        self.assertIn('<div class="form-text" id="id_name_helptext">Full name</div>', html)
+        self.assertIn('aria-describedby="id_name_helptext"', html)
+
+    def test_partial_renders_error_under_field(self):
+        form = self.SampleForm(data={"name": "", "color": "r"})
+        form.is_valid()
+        html = self.render(form, "name")
+        self.assertIn('class="form-control is-invalid"', html)
+        self.assertIn('<div class="invalid-feedback d-block">This field is required.</div>', html)
+        self.assertLess(html.index('id="id_name"'), html.index("invalid-feedback"))
+
+    def test_partial_renders_suffix_in_input_group(self):
+        html = self.render(self.SampleForm(), "heart_rate", suffix="bpm")
+        self.assertIn('<div class="input-group has-validation">', html)
+        self.assertIn('<span class="input-group-text">bpm</span>', html)
+        self.assertNotIn('aria-hidden="true">*</span>', html)  # optional field
+
+    def test_partial_renders_checkbox_as_form_check(self):
+        html = self.render(self.SampleForm(), "consent")
+        self.assertIn('<div class="form-check">', html)
+        self.assertIn('<label class="form-check-label" for="id_consent">Consent given</label>', html)
+
+    def test_partial_renders_hidden_field_bare(self):
+        html = self.render(self.SampleForm(), "token").strip()
+        self.assertTrue(html.startswith('<input type="hidden"'))
+        self.assertNotIn("mb-3", html)
+
+    def test_partial_wrapper_class(self):
+        html = self.render(self.SampleForm(), "name", wrapper_class="col-md-6")
+        self.assertIn('<div class="mb-3 col-md-6">', html)

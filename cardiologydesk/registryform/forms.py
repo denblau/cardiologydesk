@@ -15,18 +15,9 @@ from .models import (
     Visit,
     _compute_admission_dates,
 )
+from .form_mixins import FormControlMixin
 
 DATETIME_LOCAL_FORMAT = '%Y-%m-%dT%H:%M'
-
-
-class FormControlMixin:
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        for field in self.fields.values():
-            if not isinstance(field.widget, forms.HiddenInput):
-                existing = field.widget.attrs.get("class", "")
-                classes = set(existing.split()) | {"form-control"}
-                field.widget.attrs["class"] = " ".join(sorted(classes))
 
 
 class PatientChoiceField(forms.ModelChoiceField):
