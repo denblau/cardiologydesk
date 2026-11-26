@@ -1,0 +1,30 @@
+{% comment %}
+Patient autocomplete: a text input with a datalist (from PatientDatalistMixin)
+that fills the hidden patient field via static/js/patient-search.js.
+
+  {% include "includes/patient_search_field.html" with field=form.patient label=_("Patient:") %}
+{% endcomment %}
+{% load i18n %}
+<div class="mb-3">
+    <label class="form-label" for="patient-search">
+        {{ label }}{% if field.field.required %} <span class="text-danger" aria-hidden="true">*</span>{% endif %}
+    </label>
+    <input
+        type="text"
+        id="patient-search"
+        list="patient-list"
+        class="form-control{% if field.errors %} is-invalid{% endif %}"
+        data-hidden-id="{{ field.auto_id }}"
+        placeholder="{% trans 'Type a name or patient number…' %}"
+    >
+    {{ field }}
+    <datalist id="patient-list">
+        {% for p in patients %}
+        <option
+            value="{{ p.pk }} - {{ p.firstname }} {{ p.lastname }}"
+            data-pk="{{ p.pk }}"
+        ></option>
+        {% endfor %}
+    </datalist>
+    {% include "includes/form_field_errors.html" %}
+</div>

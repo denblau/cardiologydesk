@@ -1,3 +1,4 @@
+import re
 from datetime import date, timedelta
 from io import StringIO
 
@@ -1571,3 +1572,47 @@ class FormFieldPartialTest(TestCase):
     def test_partial_wrapper_class(self):
         html = self.render(self.SampleForm(), "name", wrapper_class="col-md-6")
         self.assertIn('<div class="mb-3 col-md-6">', html)
+
+
+class FormTemplatesRenderTest(TestCase):
+    """Form pages render fields via the Bootstrap partials (#54)."""
+
+    def setUp(self):
+        User = get_user_model()
+        User.objects.create_user(username="styler", password="pass1234")
+        self.client.login(username="styler", password="pass1234")
+        self.patient = Patient.objects.create(
+            firstname="Fay", lastname="Form", dateofbirth=None
+        )
+
+    def test_no_template_uses_as_p(self):
+        from pathlib import Path
+
+        from django.conf import settings
+
+        offenders = [
+            str(path.relative_to(settings.BASE_DIR))
+            for path in Path(settings.BASE_DIR).rglob("templates/**/*.html")
+            if re.search(r"\.as_(p|table|ul)\b", path.read_text())
+        ]
+        self.assertEqual(offenders, [])
+
+    def test_visit_form_shows_field_errors_under_fields(self):
+        response = self.client.post("/visit/new/", {"duration": "abc"})
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        # Patient search input is flagged and its error follows it.
+        self.assertRegex(html, r'id="patient-search"[^>]*class="form-control is-invalid"')
+        duration_input = html.index('id="id_duration"')
+        self.assertIn("is-invalid", html[html.rindex("<input", 0, duration_input):duration_input + 40])
+        self.assertIn("invalid-feedback d-block", html[duration_input:duration_input + 400])
+
+    def test_measurement_form_uses_partial(self):
+        response = self.client.get("/measurement/new/", {"patient": self.patient.pk})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, '<div class="mb-3 col-md-3">')
+        self.assertContains(response, '<label class="form-label" for="id_systolic_bp">')
+
+    def test_bill_form_selects_use_form_select(self):
+        response = self.client.get("/bill/new/")
+        self.assertContains(response, 'class="form-select"')

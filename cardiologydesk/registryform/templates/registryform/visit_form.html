@@ -13,46 +13,12 @@
 <form method="post">
     {% csrf_token %}
 
-    {% if form.non_field_errors %}
-    <div class="alert alert-danger" role="alert">
-        {% for error in form.non_field_errors %}
-        <div>{{ error }}</div>
-        {% endfor %}
-    </div>
-    {% endif %}
+    {% include "includes/form_errors.html" %}
 
-    <p>
-        <label for="patient-search">{% trans "Patient Nr.:" %}</label>
-        <input
-            type="text"
-            id="patient-search"
-            list="patient-list"
-            class="form-control"
-            data-hidden-id="id_patientnumber"
-            placeholder="{% trans 'Type a name or patient number…' %}"
-        >
-        {{ form.patientnumber }}
-        <datalist id="patient-list">
-            {% for p in patients %}
-            <option
-                value="{{ p.pk }} - {{ p.firstname }} {{ p.lastname }}"
-                data-pk="{{ p.pk }}"
-            ></option>
-            {% endfor %}
-        </datalist>
-        {% for error in form.patientnumber.errors %}
-        <span class="text-danger">{{ error }}</span>
-        {% endfor %}
-    </p>
+    {% include "includes/patient_search_field.html" with field=form.patientnumber label=_("Patient Nr.:") %}
 
     {% for field in form.visible_fields %}
-    <p>
-        {{ field.label_tag }}
-        {{ field }}
-        {% for error in field.errors %}
-        <span class="text-danger">{{ error }}</span>
-        {% endfor %}
-    </p>
+    {% include "includes/form_field.html" %}
     {% endfor %}
 
     <div class="d-flex gap-2 align-items-center mt-3">

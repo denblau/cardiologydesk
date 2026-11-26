@@ -13,25 +13,10 @@
 <form method="post">
     {% csrf_token %}
 
-    {% if form.non_field_errors %}
-    <div class="alert alert-danger" role="alert">
-        {% for error in form.non_field_errors %}
-        <div>{{ error }}</div>
-        {% endfor %}
-    </div>
-    {% endif %}
+    {% include "includes/form_errors.html" %}
 
     {% for field in form %}
-    <p>
-        {{ field.label_tag }}
-        {{ field }}
-        {% if field.help_text %}
-        <small class="form-text text-muted">{{ field.help_text }}</small>
-        {% endif %}
-        {% for error in field.errors %}
-        <span class="text-danger">{{ error }}</span>
-        {% endfor %}
-    </p>
+    {% include "includes/form_field.html" %}
     {% endfor %}
 
     <div class="d-flex gap-2 align-items-center mt-3">

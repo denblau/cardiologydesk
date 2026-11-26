@@ -18,41 +18,19 @@
     {% csrf_token %}
     {{ form.patient }}
 
-    {% if form.non_field_errors %}
-    <div class="alert alert-danger" role="alert">
-        {% for error in form.non_field_errors %}
-        <div>{{ error }}</div>
-        {% endfor %}
-    </div>
-    {% endif %}
+    {% include "includes/form_errors.html" %}
 
     <div class="card mb-3">
         <div class="card-header"><strong>{% trans "Record" %}</strong></div>
         <div class="card-body">
             <div class="row">
-                <div class="col-md-4 mb-3">
-                    <label for="{{ form.measured_at.id_for_label }}" class="form-label">
-                        {{ form.measured_at.label }}
-                    </label>
-                    {{ form.measured_at }}
-                    {% for error in form.measured_at.errors %}
-                    <span class="text-danger small">{{ error }}</span>
-                    {% endfor %}
-                </div>
+                {% include "includes/form_field.html" with field=form.measured_at wrapper_class="col-md-4" %}
                 <div class="col-md-2 mb-3">
                     <label class="form-label">{% trans "Sequence" %}</label>
                     <input class="form-control" type="text" value="{{ form.next_sequence }}" readonly>
                 </div>
             </div>
-            <div class="mb-3">
-                <label for="{{ form.notes.id_for_label }}" class="form-label">
-                    {{ form.notes.label }}
-                </label>
-                {{ form.notes }}
-                {% for error in form.notes.errors %}
-                <span class="text-danger small">{{ error }}</span>
-                {% endfor %}
-            </div>
+            {% include "includes/form_field.html" with field=form.notes %}
         </div>
     </div>
 
@@ -62,60 +40,12 @@
         </div>
         <div class="card-body">
             <div class="row">
-                <div class="col-md-3 mb-3">
-                    <label for="{{ form.systolic_bp.id_for_label }}" class="form-label">
-                        {{ form.systolic_bp.label }}
-                    </label>
-                    {{ form.systolic_bp }}
-                    {% for error in form.systolic_bp.errors %}
-                    <span class="text-danger small">{{ error }}</span>
-                    {% endfor %}
-                </div>
-                <div class="col-md-3 mb-3">
-                    <label for="{{ form.diastolic_bp.id_for_label }}" class="form-label">
-                        {{ form.diastolic_bp.label }}
-                    </label>
-                    {{ form.diastolic_bp }}
-                    {% for error in form.diastolic_bp.errors %}
-                    <span class="text-danger small">{{ error }}</span>
-                    {% endfor %}
-                </div>
-                <div class="col-md-3 mb-3">
-                    <label for="{{ form.heart_rate.id_for_label }}" class="form-label">
-                        {{ form.heart_rate.label }}
-                    </label>
-                    {{ form.heart_rate }}
-                    {% for error in form.heart_rate.errors %}
-                    <span class="text-danger small">{{ error }}</span>
-                    {% endfor %}
-                </div>
-                <div class="col-md-3 mb-3">
-                    <label for="{{ form.respiratory_rate.id_for_label }}" class="form-label">
-                        {{ form.respiratory_rate.label }}
-                    </label>
-                    {{ form.respiratory_rate }}
-                    {% for error in form.respiratory_rate.errors %}
-                    <span class="text-danger small">{{ error }}</span>
-                    {% endfor %}
-                </div>
-                <div class="col-md-3 mb-3">
-                    <label for="{{ form.spo2.id_for_label }}" class="form-label">
-                        {{ form.spo2.label }}
-                    </label>
-                    {{ form.spo2 }}
-                    {% for error in form.spo2.errors %}
-                    <span class="text-danger small">{{ error }}</span>
-                    {% endfor %}
-                </div>
-                <div class="col-md-3 mb-3">
-                    <label for="{{ form.body_temperature.id_for_label }}" class="form-label">
-                        {{ form.body_temperature.label }}
-                    </label>
-                    {{ form.body_temperature }}
-                    {% for error in form.body_temperature.errors %}
-                    <span class="text-danger small">{{ error }}</span>
-                    {% endfor %}
-                </div>
+                {% include "includes/form_field.html" with field=form.systolic_bp wrapper_class="col-md-3" %}
+                {% include "includes/form_field.html" with field=form.diastolic_bp wrapper_class="col-md-3" %}
+                {% include "includes/form_field.html" with field=form.heart_rate wrapper_class="col-md-3" %}
+                {% include "includes/form_field.html" with field=form.respiratory_rate wrapper_class="col-md-3" %}
+                {% include "includes/form_field.html" with field=form.spo2 wrapper_class="col-md-3" %}
+                {% include "includes/form_field.html" with field=form.body_temperature wrapper_class="col-md-3" %}
             </div>
         </div>
     </div>
@@ -126,24 +56,8 @@
         </div>
         <div class="card-body">
             <div class="row">
-                <div class="col-md-3 mb-3">
-                    <label for="{{ form.weight_kg.id_for_label }}" class="form-label">
-                        {{ form.weight_kg.label }}
-                    </label>
-                    {{ form.weight_kg }}
-                    {% for error in form.weight_kg.errors %}
-                    <span class="text-danger small">{{ error }}</span>
-                    {% endfor %}
-                </div>
-                <div class="col-md-3 mb-3">
-                    <label for="{{ form.height_cm.id_for_label }}" class="form-label">
-                        {{ form.height_cm.label }}
-                    </label>
-                    {{ form.height_cm }}
-                    {% for error in form.height_cm.errors %}
-                    <span class="text-danger small">{{ error }}</span>
-                    {% endfor %}
-                </div>
+                {% include "includes/form_field.html" with field=form.weight_kg wrapper_class="col-md-3" %}
+                {% include "includes/form_field.html" with field=form.height_cm wrapper_class="col-md-3" %}
                 <div class="col-md-3 mb-3">
                     <label class="form-label">{% trans "BMI (kg/m²)" %}</label>
                     <input class="form-control" type="text" value="{% if form.instance.pk and form.instance.computed_bmi %}{{ form.instance.computed_bmi }}{% else %}—{% endif %}" readonly>
@@ -158,42 +72,10 @@
         </div>
         <div class="card-body">
             <div class="row">
-                <div class="col-md-3 mb-3">
-                    <label for="{{ form.total_cholesterol.id_for_label }}" class="form-label">
-                        {{ form.total_cholesterol.label }}
-                    </label>
-                    {{ form.total_cholesterol }}
-                    {% for error in form.total_cholesterol.errors %}
-                    <span class="text-danger small">{{ error }}</span>
-                    {% endfor %}
-                </div>
-                <div class="col-md-3 mb-3">
-                    <label for="{{ form.ldl_cholesterol.id_for_label }}" class="form-label">
-                        {{ form.ldl_cholesterol.label }}
-                    </label>
-                    {{ form.ldl_cholesterol }}
-                    {% for error in form.ldl_cholesterol.errors %}
-                    <span class="text-danger small">{{ error }}</span>
-                    {% endfor %}
-                </div>
-                <div class="col-md-3 mb-3">
-                    <label for="{{ form.hdl_cholesterol.id_for_label }}" class="form-label">
-                        {{ form.hdl_cholesterol.label }}
-                    </label>
-                    {{ form.hdl_cholesterol }}
-                    {% for error in form.hdl_cholesterol.errors %}
-                    <span class="text-danger small">{{ error }}</span>
-                    {% endfor %}
-                </div>
-                <div class="col-md-3 mb-3">
-                    <label for="{{ form.triglycerides.id_for_label }}" class="form-label">
-                        {{ form.triglycerides.label }}
-                    </label>
-                    {{ form.triglycerides }}
-                    {% for error in form.triglycerides.errors %}
-                    <span class="text-danger small">{{ error }}</span>
-                    {% endfor %}
-                </div>
+                {% include "includes/form_field.html" with field=form.total_cholesterol wrapper_class="col-md-3" %}
+                {% include "includes/form_field.html" with field=form.ldl_cholesterol wrapper_class="col-md-3" %}
+                {% include "includes/form_field.html" with field=form.hdl_cholesterol wrapper_class="col-md-3" %}
+                {% include "includes/form_field.html" with field=form.triglycerides wrapper_class="col-md-3" %}
             </div>
         </div>
     </div>
@@ -202,15 +84,7 @@
         <div class="card-header"><strong>{% trans "Metabolic" %}</strong></div>
         <div class="card-body">
             <div class="row">
-                <div class="col-md-3 mb-3">
-                    <label for="{{ form.blood_glucose.id_for_label }}" class="form-label">
-                        {{ form.blood_glucose.label }}
-                    </label>
-                    {{ form.blood_glucose }}
-                    {% for error in form.blood_glucose.errors %}
-                    <span class="text-danger small">{{ error }}</span>
-                    {% endfor %}
-                </div>
+                {% include "includes/form_field.html" with field=form.blood_glucose wrapper_class="col-md-3" %}
             </div>
         </div>
     </div>
@@ -221,24 +95,8 @@
         </div>
         <div class="card-body">
             <div class="row">
-                <div class="col-md-3 mb-3">
-                    <label for="{{ form.lvef.id_for_label }}" class="form-label">
-                        {{ form.lvef.label }}
-                    </label>
-                    {{ form.lvef }}
-                    {% for error in form.lvef.errors %}
-                    <span class="text-danger small">{{ error }}</span>
-                    {% endfor %}
-                </div>
-                <div class="col-md-3 mb-3">
-                    <label for="{{ form.nt_probnp.id_for_label }}" class="form-label">
-                        {{ form.nt_probnp.label }}
-                    </label>
-                    {{ form.nt_probnp }}
-                    {% for error in form.nt_probnp.errors %}
-                    <span class="text-danger small">{{ error }}</span>
-                    {% endfor %}
-                </div>
+                {% include "includes/form_field.html" with field=form.lvef wrapper_class="col-md-3" %}
+                {% include "includes/form_field.html" with field=form.nt_probnp wrapper_class="col-md-3" %}
             </div>
         </div>
     </div>
@@ -249,33 +107,9 @@
         </div>
         <div class="card-body">
             <div class="row">
-                <div class="col-md-3 mb-3">
-                    <label for="{{ form.qtc_interval.id_for_label }}" class="form-label">
-                        {{ form.qtc_interval.label }}
-                    </label>
-                    {{ form.qtc_interval }}
-                    {% for error in form.qtc_interval.errors %}
-                    <span class="text-danger small">{{ error }}</span>
-                    {% endfor %}
-                </div>
-                <div class="col-md-3 mb-3">
-                    <label for="{{ form.pr_interval.id_for_label }}" class="form-label">
-                        {{ form.pr_interval.label }}
-                    </label>
-                    {{ form.pr_interval }}
-                    {% for error in form.pr_interval.errors %}
-                    <span class="text-danger small">{{ error }}</span>
-                    {% endfor %}
-                </div>
-                <div class="col-md-3 mb-3">
-                    <label for="{{ form.qrs_duration.id_for_label }}" class="form-label">
-                        {{ form.qrs_duration.label }}
-                    </label>
-                    {{ form.qrs_duration }}
-                    {% for error in form.qrs_duration.errors %}
-                    <span class="text-danger small">{{ error }}</span>
-                    {% endfor %}
-                </div>
+                {% include "includes/form_field.html" with field=form.qtc_interval wrapper_class="col-md-3" %}
+                {% include "includes/form_field.html" with field=form.pr_interval wrapper_class="col-md-3" %}
+                {% include "includes/form_field.html" with field=form.qrs_duration wrapper_class="col-md-3" %}
             </div>
         </div>
     </div>

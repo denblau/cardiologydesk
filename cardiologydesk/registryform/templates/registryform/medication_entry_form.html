@@ -13,15 +13,11 @@
 <form method="post">
     {% csrf_token %}
 
-    {% if form.non_field_errors %}
-    <div class="alert alert-danger" role="alert">
-        {% for error in form.non_field_errors %}
-        <div>{{ error }}</div>
-        {% endfor %}
-    </div>
-    {% endif %}
+    {% include "includes/form_errors.html" %}
 
-    {{ form.as_p }}
+    {% for field in form %}
+    {% include "includes/form_field.html" %}
+    {% endfor %}
 
     <div class="d-flex gap-2 align-items-center mt-3">
         <button type="submit" class="btn btn-primary">
