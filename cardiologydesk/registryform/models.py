@@ -21,6 +21,13 @@ def _ensure_datetime(val):
     return val
 
 
+def _format_local(value, fmt="%Y-%m-%d %H:%M"):
+    """Format a datetime in the configured local time zone (settings.TIME_ZONE)."""
+    if timezone.is_aware(value):
+        value = timezone.localtime(value)
+    return value.strftime(fmt)
+
+
 def _compute_admission_dates(admission_date, discharge_date, duration, default_hours=12):
     """Return (discharge_date, duration) with one auto-computed from the other if missing."""
     if not admission_date:
@@ -133,7 +140,7 @@ class Visit(models.Model):
 
     def __str__(self):
         vdt = _ensure_datetime(self.visitdatetime)
-        when = vdt.strftime("%Y-%m-%d %H:%M") if vdt else ""
+        when = _format_local(vdt) if vdt else ""
         return (
             f"Visit {self.pk} for Patient {self.patientnumber.firstname} "
             f"{self.patientnumber.lastname} on {when}"
@@ -328,7 +335,7 @@ class Encounter(models.Model):
         type_display = self.get_encounter_type_display()
         return (
             f"{type_display} - {self.patient} in {self.room} "
-            f"({self.start_time.strftime('%Y-%m-%d %H:%M')} to {self.end_time.strftime('%H:%M')})"
+            f"({_format_local(self.start_time)} to {_format_local(self.end_time, '%H:%M')})"
         )
 
     @classmethod
@@ -364,8 +371,8 @@ class Encounter(models.Model):
                     "Room '%(room)s' is already booked from %(start)s to %(end)s."
                 ) % {
                     "room": room.name,
-                    "start": room_conflict.start_time.strftime("%Y-%m-%d %H:%M"),
-                    "end": room_conflict.end_time.strftime("%H:%M"),
+                    "start": _format_local(room_conflict.start_time),
+                    "end": _format_local(room_conflict.end_time, "%H:%M"),
                 }
 
         # 2. Ward bed conflict
@@ -376,8 +383,8 @@ class Encounter(models.Model):
                     "Bed '%(bed)s' is already occupied from %(start)s to %(end)s."
                 ) % {
                     "bed": bed.label,
-                    "start": bed_conflict.start_time.strftime("%Y-%m-%d %H:%M"),
-                    "end": bed_conflict.end_time.strftime("%H:%M"),
+                    "start": _format_local(bed_conflict.start_time),
+                    "end": _format_local(bed_conflict.end_time, "%H:%M"),
                 }
 
         # 3. Doctor conflict
@@ -388,8 +395,8 @@ class Encounter(models.Model):
                     "Dr. %(doctor)s already has an encounter scheduled from %(start)s to %(end)s."
                 ) % {
                     "doctor": f"{doctor.firstname} {doctor.lastname}",
-                    "start": doctor_conflict.start_time.strftime("%Y-%m-%d %H:%M"),
-                    "end": doctor_conflict.end_time.strftime("%H:%M"),
+                    "start": _format_local(doctor_conflict.start_time),
+                    "end": _format_local(doctor_conflict.end_time, "%H:%M"),
                 }
 
         # 4. Patient conflict
@@ -400,8 +407,8 @@ class Encounter(models.Model):
                     "Patient '%(patient)s' already has an encounter scheduled from %(start)s to %(end)s."
                 ) % {
                     "patient": f"{patient.firstname} {patient.lastname}",
-                    "start": patient_conflict.start_time.strftime("%Y-%m-%d %H:%M"),
-                    "end": patient_conflict.end_time.strftime("%H:%M"),
+                    "start": _format_local(patient_conflict.start_time),
+                    "end": _format_local(patient_conflict.end_time, "%H:%M"),
                 }
 
         return conflicts

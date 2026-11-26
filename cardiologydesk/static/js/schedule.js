@@ -14,6 +14,20 @@
   var admissionLink = document.getElementById('select-admission-link');
   var slotLabel = document.getElementById('select-slot-label');
 
+  // The calendar runs in UTC "floating" mode: the server sends and expects
+  // wall-clock times in the clinic's time zone (settings.TIME_ZONE), so the
+  // trailing "Z" FullCalendar adds must be dropped before sending dates back.
+  var timeZone = calendarEl.dataset.timeZone || 'UTC';
+
+  function wallTime(str) {
+    return str.replace(/(Z|[+-]\d{2}:\d{2})$/, '');
+  }
+
+  function clinicNow() {
+    // "sv-SE" formats as "YYYY-MM-DD HH:MM:SS", which is close to ISO.
+    return new Date().toLocaleString('sv-SE', { timeZone: timeZone }).replace(' ', 'T');
+  }
+
   function resourceParam() {
     var value = filterSelect ? filterSelect.value : '';
     return value ? '&resource=' + encodeURIComponent(value) : '';
@@ -25,6 +39,7 @@
     initialView: 'timeGridWeek',
     initialDate: initialDate || undefined,
     timeZone: 'UTC',
+    now: clinicNow,
     slotMinTime: '08:00:00',
     slotMaxTime: '20:00:00',
     slotDuration: '00:30:00',
@@ -38,8 +53,8 @@
     },
     events: function (info, successCallback, failureCallback) {
       var url = eventsUrl +
-        '?start=' + encodeURIComponent(info.startStr) +
-        '&end=' + encodeURIComponent(info.endStr) +
+        '?start=' + encodeURIComponent(wallTime(info.startStr)) +
+        '&end=' + encodeURIComponent(wallTime(info.endStr)) +
         resourceParam();
       fetch(url)
         .then(function (response) {
@@ -55,7 +70,7 @@
     },
     select: function (info) {
       if (!visitLink || !admissionLink) { return; }
-      var startStr = info.startStr;
+      var startStr = wallTime(info.startStr);
       var diffMin = Math.round((info.end - info.start) / 60000);
       var visitMinutes = diffMin > 0 ? diffMin : 30;
       var admissionHours = Math.max(1, Math.round(diffMin / 60));
@@ -68,7 +83,8 @@
         '&duration=' + admissionHours;
 
       if (slotLabel) {
-        slotLabel.textContent = info.start.toLocaleString() + ' - ' + info.end.toLocaleString();
+        slotLabel.textContent = info.start.toLocaleString(undefined, { timeZone: 'UTC' }) + ' - ' +
+          info.end.toLocaleString(undefined, { timeZone: 'UTC' });
       }
 
       if (modalEl && typeof bootstrap !== 'undefined') {
