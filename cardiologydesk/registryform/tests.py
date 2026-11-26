@@ -8,6 +8,7 @@ from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.template.loader import render_to_string
 from django.test import TestCase
+from django.utils import timezone
 
 from .form_mixins import FormControlMixin
 from .forms import AdmissionForm, ClinicalMeasurementForm, PatientForm, VisitForm
@@ -342,7 +343,7 @@ class SaveRedirectAndMessageTest(TestCase):
         room = Room.objects.create(name="Exam Room C", room_type="examination")
         visit = Visit.objects.create(
             patientnumber=patient,
-            visitdatetime="2026-03-20T09:00Z",
+            visitdatetime="2026-03-20T09:00+02:00",
             duration=20,
             details="Initial note",
             doctor=doctor,
@@ -618,8 +619,8 @@ class AdmissionViewTest(TestCase):
             patient=self.patient,
             doctor=self.doctor,
             bed=self.bed,
-            admission_date="2026-04-05T10:00Z",
-            discharge_date="2026-04-06T12:30Z",
+            admission_date="2026-04-05T10:00+03:00",
+            discharge_date="2026-04-06T12:30+03:00",
             reason="Initial",
         )
         response = self.client.get(f"/admission/edit/{admission.pk}/")
@@ -1292,7 +1293,7 @@ class EncounterSchedulingFormViewTest(TestCase):
         discharge_date = admission.discharge_date
         if discharge_date is not None:
             self.assertEqual(
-                discharge_date.strftime("%Y-%m-%dT%H:%M"),
+                timezone.localtime(discharge_date).strftime("%Y-%m-%dT%H:%M"),
                 "2026-07-02T10:00",
             )
 
@@ -1318,7 +1319,7 @@ class EncounterSchedulingFormViewTest(TestCase):
             patientnumber=self.patient,
             doctor=self.doctor,
             room=self.exam_room,
-            visitdatetime="2026-07-01T10:00Z",
+            visitdatetime="2026-07-01T10:00+03:00",
             duration=30,
         )
         # Attempt to book another visit in the same room and same time
@@ -1674,8 +1675,93 @@ class FormUnitSuffixTest(TestCase):
         self.assertIn('<span class="input-group-text">h</span>', self._field_html(admission_html, "id_duration"))
 
     def test_units_and_labels_translated_to_romanian(self):
+        from django.utils import translation
+
+        # LocaleMiddleware leaves the request language active on this thread;
+        # reset it so later tests aren't rendered in Romanian.
+        self.addCleanup(translation.deactivate)
         self.client.cookies["django_language"] = "ro"
         response = self.client.get("/measurement/new/", {"patient": self.patient.pk})
         self.assertContains(response, "TA sistolică")
         self.assertContains(response, '<span class="input-group-text">resp/min</span>')
         self.assertContains(response, "IMC")
+
+
+class LocalTimeZoneDisplayTest(TestCase):
+    """Times display in Europe/Bucharest (settings.TIME_ZONE), across DST."""
+
+    def setUp(self):
+        User = get_user_model()
+        self.user = User.objects.create_user(username="tzuser", password="pass1234")
+        self.client.login(username="tzuser", password="pass1234")
+        self.patient = Patient.objects.create(
+            firstname="Tia", lastname="Zone", dateofbirth=None
+        )
+        self.other_patient = Patient.objects.create(
+            firstname="Otto", lastname="Zone", dateofbirth=None
+        )
+        self.doctor = Doctor.objects.create(firstname="Dana", lastname="Clock")
+        self.room = Room.objects.create(name="TZ Room", room_type="examination")
+
+    def _visit(self, when, **kwargs):
+        return Visit.objects.create(
+            patientnumber=kwargs.get("patient", self.patient),
+            doctor=self.doctor,
+            room=self.room,
+            visitdatetime=when,
+            duration=30,
+        )
+
+    def test_str_uses_local_time_in_summer(self):
+        # 07:00 UTC is 10:00 EEST (UTC+3).
+        visit = self._visit("2026-06-01T07:00Z")
+        self.assertIn("2026-06-01 10:00", str(visit))
+        self.assertIn("(2026-06-01 10:00 to 10:30)", str(visit.encounter))
+
+    def test_str_uses_local_time_in_winter(self):
+        # 08:00 UTC is 10:00 EET (UTC+2).
+        visit = self._visit("2026-12-01T08:00Z")
+        self.assertIn("2026-12-01 10:00", str(visit))
+        self.assertIn("(2026-12-01 10:00 to 10:30)", str(visit.encounter))
+
+    def test_conflict_message_uses_local_time(self):
+        self._visit("2026-06-01T07:00Z")
+        clashing = Visit(
+            patientnumber=self.other_patient,
+            doctor=self.doctor,
+            room=self.room,
+            visitdatetime="2026-06-01T07:15Z",
+            duration=30,
+        )
+        with self.assertRaises(ValidationError) as ctx:
+            clashing.clean()
+        self.assertIn("from 2026-06-01 10:00 to 10:30", str(ctx.exception))
+
+    def test_events_feed_uses_local_wall_time(self):
+        visit = self._visit("2026-06-01T07:00Z")
+        response = self.client.get(
+            "/schedule/events/",
+            {"start": "2026-06-01T00:00:00", "end": "2026-06-02T00:00:00"},
+        )
+        data = response.json()
+        self.assertEqual(len(data), 1)
+        self.assertEqual(data[0]["id"], f"encounter-{visit.encounter.pk}")
+        self.assertEqual(data[0]["start"], "2026-06-01T10:00:00")
+        self.assertEqual(data[0]["end"], "2026-06-01T10:30:00")
+
+    def test_events_window_naive_bounds_are_local(self):
+        # 22:30 UTC on May 31 is 01:30 local on June 1: inside the local day.
+        self._visit("2026-05-31T22:30Z")
+        response = self.client.get(
+            "/schedule/events/",
+            {"start": "2026-06-01T00:00:00", "end": "2026-06-02T00:00:00"},
+        )
+        self.assertEqual(len(response.json()), 1)
+
+    def test_naive_prefill_is_local_time(self):
+        response = self.client.get("/visit/new/", {"visitdatetime": "2026-06-01T10:00"})
+        self.assertContains(response, 'value="2026-06-01T10:00"')
+
+    def test_invalid_query_datetime_is_ignored(self):
+        response = self.client.get("/schedule/events/", {"start": "2026-13-45T99:00"})
+        self.assertEqual(response.status_code, 200)

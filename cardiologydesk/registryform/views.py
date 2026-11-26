@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
@@ -5,6 +6,7 @@ from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.utils.translation import gettext_lazy as _
 from django.views import View
@@ -85,9 +87,21 @@ def _parse_positive_int(value):
 
 
 def _parse_query_datetime(value):
-    if value:
-        return parse_datetime(value)
-    return None
+    """Parse an ISO datetime query param; naive values are local (settings.TIME_ZONE)."""
+    if not value:
+        return None
+    try:
+        parsed = parse_datetime(value)
+    except ValueError:
+        return None
+    if parsed and timezone.is_naive(parsed):
+        parsed = timezone.make_aware(parsed)
+    return parsed
+
+
+def _calendar_wall_time(value):
+    """Local wall-clock ISO string without offset, for FullCalendar's UTC 'floating' mode."""
+    return timezone.localtime(value).replace(tzinfo=None).isoformat()
 
 
 def _filter_resource_queryset(qs, resource):
@@ -114,8 +128,8 @@ def _encounter_event(encounter):
     return {
         "id": f"encounter-{encounter.pk}",
         "title": f"{patient_name} ({type_label})",
-        "start": encounter.start_time.isoformat(),
-        "end": encounter.end_time.isoformat(),
+        "start": _calendar_wall_time(encounter.start_time),
+        "end": _calendar_wall_time(encounter.end_time),
         "color": "#0d6efd" if encounter.encounter_type == "visit" else "#198754",
         "extendedProps": {
             "patient_id": encounter.patient_id,
@@ -139,6 +153,7 @@ class ScheduleView(LoginRequiredMixin, TemplateView):
         context["rooms"] = Room.objects.filter(room_type="examination").order_by("name")
         context["doctors"] = Doctor.objects.order_by("lastname", "firstname", "pk")
         context["initial_date"] = self.request.GET.get("date", "")
+        context["time_zone"] = settings.TIME_ZONE
         return context
 
 
