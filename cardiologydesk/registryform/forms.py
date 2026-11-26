@@ -67,6 +67,8 @@ class VisitForm(FormControlMixin, forms.ModelForm):
     class Meta:
         model = Visit
         fields = ['patientnumber', 'visitdatetime', 'duration', 'details', 'doctor', 'room']
+        # The unit add-on already says what the duration is measured in.
+        help_texts = {'duration': ''}
         labels = {
             'patientnumber': _('Patient Nr.'),
             'visitdatetime': _('Visit Date & Time'),
@@ -109,6 +111,8 @@ class AdmissionForm(FormControlMixin, forms.ModelForm):
     class Meta:
         model = Admission
         fields = ['patient', 'doctor', 'bed', 'admission_date', 'duration', 'discharge_date', 'reason', 'notes']
+        # The unit add-on already says what the duration is measured in.
+        help_texts = {'duration': ''}
         labels = {
             'patient': _('Patient'),
             'doctor': _('Doctor'),

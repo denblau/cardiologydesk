@@ -17,9 +17,17 @@
 
     {% include "includes/patient_search_field.html" with field=form.patient label=_("Patient:") %}
 
-    {% for field in form.visible_fields %}
-    {% include "includes/form_field.html" %}
-    {% endfor %}
+    <div class="row">
+        {% include "includes/form_field.html" with field=form.doctor wrapper_class="col-md-6" %}
+        {% include "includes/form_field.html" with field=form.bed wrapper_class="col-md-6" %}
+    </div>
+    <div class="row">
+        {% include "includes/form_field.html" with field=form.admission_date wrapper_class="col-md-5" %}
+        {% include "includes/form_field.html" with field=form.duration wrapper_class="col-md-2" %}
+        {% include "includes/form_field.html" with field=form.discharge_date wrapper_class="col-md-5" %}
+    </div>
+    {% include "includes/form_field.html" with field=form.reason %}
+    {% include "includes/form_field.html" with field=form.notes %}
 
     <div class="d-flex gap-2 align-items-center mt-3">
         <button type="submit" class="btn btn-primary">

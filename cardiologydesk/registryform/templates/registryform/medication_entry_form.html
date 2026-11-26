@@ -15,9 +15,13 @@
 
     {% include "includes/form_errors.html" %}
 
-    {% for field in form %}
-    {% include "includes/form_field.html" %}
-    {% endfor %}
+    {{ form.plan }}
+    {% include "includes/form_field.html" with field=form.name %}
+    <div class="row">
+        {% include "includes/form_field.html" with field=form.quantity wrapper_class="col-md-6" %}
+        {% include "includes/form_field.html" with field=form.frequency wrapper_class="col-md-6" %}
+    </div>
+    {% include "includes/form_field.html" with field=form.extra_indications %}
 
     <div class="d-flex gap-2 align-items-center mt-3">
         <button type="submit" class="btn btn-primary">

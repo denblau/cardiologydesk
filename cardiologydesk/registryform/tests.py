@@ -19,6 +19,7 @@ from .models import (
     ConsultationCode,
     Doctor,
     Encounter,
+    MedicationPlan,
     Patient,
     Room,
     Visit,
@@ -1612,6 +1613,26 @@ class FormTemplatesRenderTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, '<div class="mb-3 col-md-3">')
         self.assertContains(response, '<label class="form-label" for="id_systolic_bp">')
+
+    def test_every_form_field_is_rendered(self):
+        """Templates that lay fields out explicitly must not drop any field."""
+        from .forms import BillForm, MedicationEntryForm
+
+        plan = MedicationPlan.objects.create(patient=self.patient)
+        pages = [
+            ("/patient/new/", PatientForm),
+            ("/visit/new/", VisitForm),
+            ("/admission/new/", AdmissionForm),
+            ("/bill/new/", BillForm),
+            (f"/measurement/new/?patient={self.patient.pk}", ClinicalMeasurementForm),
+            (f"/medication-entry/new/?plan={plan.pk}", MedicationEntryForm),
+        ]
+        for url, form_class in pages:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 200)
+                for name in form_class.base_fields:
+                    self.assertContains(response, f'name="{name}"', count=1)
 
     def test_bill_form_selects_use_form_select(self):
         response = self.client.get("/bill/new/")

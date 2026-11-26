@@ -14,9 +14,12 @@
     {% csrf_token %}
     {% include "includes/form_errors.html" %}
 
-    {% for field in form %}
-    {% include "includes/form_field.html" %}
-    {% endfor %}
+    <div class="row">
+        {% include "includes/form_field.html" with field=form.firstname wrapper_class="col-md-4" %}
+        {% include "includes/form_field.html" with field=form.lastname wrapper_class="col-md-4" %}
+        {% include "includes/form_field.html" with field=form.dateofbirth wrapper_class="col-md-4" %}
+    </div>
+    {% include "includes/form_field.html" with field=form.medicalhistory %}
 
     <div class="d-flex gap-2 align-items-center mt-3">
         <button type="submit" class="btn btn-primary">
