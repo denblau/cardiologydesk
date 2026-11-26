@@ -13,47 +13,19 @@
 <form method="post">
     {% csrf_token %}
 
-    {% if form.non_field_errors %}
-    <div class="alert alert-danger" role="alert">
-        {% for error in form.non_field_errors %}
-        <div>{{ error }}</div>
-        {% endfor %}
+    {% include "includes/form_errors.html" %}
+
+    {% include "includes/patient_search_field.html" with field=form.patientnumber label=_("Patient Nr.:") %}
+
+    <div class="row">
+        {% include "includes/form_field.html" with field=form.visitdatetime wrapper_class="col-md-6" %}
+        {% include "includes/form_field.html" with field=form.duration wrapper_class="col-md-6" %}
     </div>
-    {% endif %}
-
-    <p>
-        <label for="patient-search">{% trans "Patient Nr.:" %}</label>
-        <input
-            type="text"
-            id="patient-search"
-            list="patient-list"
-            class="form-control"
-            data-hidden-id="id_patientnumber"
-            placeholder="{% trans 'Type a name or patient number…' %}"
-        >
-        {{ form.patientnumber }}
-        <datalist id="patient-list">
-            {% for p in patients %}
-            <option
-                value="{{ p.pk }} - {{ p.firstname }} {{ p.lastname }}"
-                data-pk="{{ p.pk }}"
-            ></option>
-            {% endfor %}
-        </datalist>
-        {% for error in form.patientnumber.errors %}
-        <span class="text-danger">{{ error }}</span>
-        {% endfor %}
-    </p>
-
-    {% for field in form.visible_fields %}
-    <p>
-        {{ field.label_tag }}
-        {{ field }}
-        {% for error in field.errors %}
-        <span class="text-danger">{{ error }}</span>
-        {% endfor %}
-    </p>
-    {% endfor %}
+    <div class="row">
+        {% include "includes/form_field.html" with field=form.doctor wrapper_class="col-md-6" %}
+        {% include "includes/form_field.html" with field=form.room wrapper_class="col-md-6" %}
+    </div>
+    {% include "includes/form_field.html" with field=form.details %}
 
     <div class="d-flex gap-2 align-items-center mt-3">
         <button type="submit" class="btn btn-primary">

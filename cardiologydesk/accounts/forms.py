@@ -3,19 +3,11 @@ from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm, PasswordResetForm, SetPasswordForm
 from django.utils.translation import gettext_lazy as _
 
+from registryform.form_mixins import FormControlMixin
+
 from .models import RegistrationToken
 
 User = get_user_model()
-
-
-class FormControlMixin:
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        for field in self.fields.values():
-            if not isinstance(field.widget, forms.HiddenInput):
-                existing = field.widget.attrs.get("class", "")
-                classes = set(existing.split()) | {"form-control"}
-                field.widget.attrs["class"] = " ".join(sorted(classes))
 
 
 class CustomLoginForm(FormControlMixin, AuthenticationForm):

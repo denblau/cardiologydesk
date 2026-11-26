@@ -1,0 +1,40 @@
+{% comment %}
+Render one form field with Bootstrap 5 markup.
+
+  {% include "includes/form_field.html" with field=form.systolic_bp suffix="mmHg" %}
+
+Optional: prefix / suffix (input-group add-on text, e.g. units; suffix
+defaults to the form's field_suffixes entry), wrapper_class (extra classes
+on the outer div, e.g. "col-md-6").
+Widget classes and "is-invalid" come from FormControlMixin.
+{% endcomment %}
+{% if field.is_hidden %}{{ field }}{% else %}
+{% firstof suffix field.field.suffix "" as suffix %}
+<div class="mb-3{% if wrapper_class %} {{ wrapper_class }}{% endif %}">
+    {% if field.widget_type == "checkbox" %}
+    <div class="form-check">
+        {{ field }}
+        <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {% include "includes/form_field_errors.html" %}
+    </div>
+    {% else %}
+    <label class="form-label" for="{{ field.id_for_label }}">
+        {{ field.label }}{% if field.field.required %} <span class="text-danger" aria-hidden="true">*</span>{% endif %}
+    </label>
+    {% if prefix or suffix %}
+    <div class="input-group has-validation">
+        {% if prefix %}<span class="input-group-text">{{ prefix }}</span>{% endif %}
+        {{ field }}
+        {% if suffix %}<span class="input-group-text">{{ suffix }}</span>{% endif %}
+        {% include "includes/form_field_errors.html" %}
+    </div>
+    {% else %}
+    {{ field }}
+    {% include "includes/form_field_errors.html" %}
+    {% endif %}
+    {% endif %}
+    {% if field.help_text %}
+    <div class="form-text" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div>
+    {% endif %}
+</div>
+{% endif %}

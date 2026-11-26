@@ -13,47 +13,21 @@
 <form method="post">
     {% csrf_token %}
 
-    {% if form.non_field_errors %}
-    <div class="alert alert-danger" role="alert">
-        {% for error in form.non_field_errors %}
-        <div>{{ error }}</div>
-        {% endfor %}
+    {% include "includes/form_errors.html" %}
+
+    {% include "includes/patient_search_field.html" with field=form.patient label=_("Patient:") %}
+
+    <div class="row">
+        {% include "includes/form_field.html" with field=form.doctor wrapper_class="col-md-6" %}
+        {% include "includes/form_field.html" with field=form.bed wrapper_class="col-md-6" %}
     </div>
-    {% endif %}
-
-    <p>
-        <label for="patient-search">{% trans "Patient:" %}</label>
-        <input
-            type="text"
-            id="patient-search"
-            list="patient-list"
-            class="form-control"
-            data-hidden-id="id_patient"
-            placeholder="{% trans 'Type a name or patient number…' %}"
-        >
-        {{ form.patient }}
-        <datalist id="patient-list">
-            {% for p in patients %}
-            <option
-                value="{{ p.pk }} - {{ p.firstname }} {{ p.lastname }}"
-                data-pk="{{ p.pk }}"
-            ></option>
-            {% endfor %}
-        </datalist>
-        {% for error in form.patient.errors %}
-        <span class="text-danger">{{ error }}</span>
-        {% endfor %}
-    </p>
-
-    {% for field in form.visible_fields %}
-    <p>
-        {{ field.label_tag }}
-        {{ field }}
-        {% for error in field.errors %}
-        <span class="text-danger">{{ error }}</span>
-        {% endfor %}
-    </p>
-    {% endfor %}
+    <div class="row">
+        {% include "includes/form_field.html" with field=form.admission_date wrapper_class="col-md-5" %}
+        {% include "includes/form_field.html" with field=form.duration wrapper_class="col-md-2" %}
+        {% include "includes/form_field.html" with field=form.discharge_date wrapper_class="col-md-5" %}
+    </div>
+    {% include "includes/form_field.html" with field=form.reason %}
+    {% include "includes/form_field.html" with field=form.notes %}
 
     <div class="d-flex gap-2 align-items-center mt-3">
         <button type="submit" class="btn btn-primary">

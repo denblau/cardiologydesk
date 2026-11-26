@@ -1,12 +1,16 @@
+import re
 from datetime import date, timedelta
 from io import StringIO
 
+from django import forms
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
+from django.template.loader import render_to_string
 from django.test import TestCase
 from django.utils import timezone
 
+from .form_mixins import FormControlMixin
 from .forms import AdmissionForm, ClinicalMeasurementForm, PatientForm, VisitForm
 from .models import (
     Admission,
@@ -16,6 +20,7 @@ from .models import (
     ConsultationCode,
     Doctor,
     Encounter,
+    MedicationPlan,
     Patient,
     Room,
     Visit,
@@ -1495,6 +1500,191 @@ class SeedDataCommandTest(TestCase):
         self.assertEqual(Patient.objects.count(), 5)
         self.assertEqual(Encounter.objects.count(), 6)
 
+
+
+class FormFieldPartialTest(TestCase):
+    """FormControlMixin widget classes and the includes/form_field.html partial."""
+
+    class SampleForm(FormControlMixin, forms.Form):
+        name = forms.CharField(help_text="Full name")
+        heart_rate = forms.IntegerField(required=False)
+        color = forms.ChoiceField(choices=[("r", "Red"), ("g", "Green")])
+        consent = forms.BooleanField(required=False, label="Consent given")
+        token = forms.CharField(widget=forms.HiddenInput(), required=False)
+
+    def render(self, form, field_name, **extra):
+        context = {"field": form[field_name], **extra}
+        return render_to_string("includes/form_field.html", context)
+
+    def test_widget_classes_by_type(self):
+        form = self.SampleForm()
+        self.assertEqual(form.fields["name"].widget.attrs["class"], "form-control")
+        self.assertEqual(form.fields["color"].widget.attrs["class"], "form-select")
+        self.assertEqual(form.fields["consent"].widget.attrs["class"], "form-check-input")
+        self.assertNotIn("class", form.fields["token"].widget.attrs)
+
+    def test_model_form_selects_use_form_select(self):
+        form = VisitForm()
+        self.assertIn("form-select", form.fields["doctor"].widget.attrs["class"])
+        self.assertNotIn("form-control", form.fields["doctor"].widget.attrs["class"])
+
+    def test_is_invalid_added_only_to_fields_with_errors(self):
+        form = self.SampleForm(data={"name": "", "heart_rate": "fast", "color": "r"})
+        self.assertFalse(form.is_valid())
+        form.full_clean()  # re-validating must not duplicate the class
+        self.assertEqual(form.fields["name"].widget.attrs["class"], "form-control is-invalid")
+        self.assertIn("is-invalid", form.fields["heart_rate"].widget.attrs["class"])
+        self.assertNotIn("is-invalid", form.fields["color"].widget.attrs["class"])
+
+    def test_classes_not_shared_between_form_instances(self):
+        self.SampleForm(data={"name": ""}).is_valid()
+        self.assertNotIn("is-invalid", self.SampleForm().fields["name"].widget.attrs["class"])
+
+    def test_partial_renders_label_required_marker_and_help_text(self):
+        html = self.render(self.SampleForm(), "name")
+        self.assertIn('<label class="form-label" for="id_name">', html)
+        self.assertIn('aria-hidden="true">*</span>', html)
+        self.assertIn('<div class="form-text" id="id_name_helptext">Full name</div>', html)
+        self.assertIn('aria-describedby="id_name_helptext"', html)
+
+    def test_partial_renders_error_under_field(self):
+        form = self.SampleForm(data={"name": "", "color": "r"})
+        form.is_valid()
+        html = self.render(form, "name")
+        self.assertIn('class="form-control is-invalid"', html)
+        self.assertIn('<div class="invalid-feedback d-block">This field is required.</div>', html)
+        self.assertLess(html.index('id="id_name"'), html.index("invalid-feedback"))
+
+    def test_partial_renders_suffix_in_input_group(self):
+        html = self.render(self.SampleForm(), "heart_rate", suffix="bpm")
+        self.assertIn('<div class="input-group has-validation">', html)
+        self.assertIn('<span class="input-group-text">bpm</span>', html)
+        self.assertNotIn('aria-hidden="true">*</span>', html)  # optional field
+
+    def test_partial_renders_checkbox_as_form_check(self):
+        html = self.render(self.SampleForm(), "consent")
+        self.assertIn('<div class="form-check">', html)
+        self.assertIn('<label class="form-check-label" for="id_consent">Consent given</label>', html)
+
+    def test_partial_renders_hidden_field_bare(self):
+        html = self.render(self.SampleForm(), "token").strip()
+        self.assertTrue(html.startswith('<input type="hidden"'))
+        self.assertNotIn("mb-3", html)
+
+    def test_partial_wrapper_class(self):
+        html = self.render(self.SampleForm(), "name", wrapper_class="col-md-6")
+        self.assertIn('<div class="mb-3 col-md-6">', html)
+
+
+class FormTemplatesRenderTest(TestCase):
+    """Form pages render fields via the Bootstrap partials (#54)."""
+
+    def setUp(self):
+        User = get_user_model()
+        User.objects.create_user(username="styler", password="pass1234")
+        self.client.login(username="styler", password="pass1234")
+        self.patient = Patient.objects.create(
+            firstname="Fay", lastname="Form", dateofbirth=None
+        )
+
+    def test_no_template_uses_as_p(self):
+        from pathlib import Path
+
+        from django.conf import settings
+
+        offenders = [
+            str(path.relative_to(settings.BASE_DIR))
+            for path in Path(settings.BASE_DIR).rglob("templates/**/*.html")
+            if re.search(r"\.as_(p|table|ul)\b", path.read_text())
+        ]
+        self.assertEqual(offenders, [])
+
+    def test_visit_form_shows_field_errors_under_fields(self):
+        response = self.client.post("/visit/new/", {"duration": "abc"})
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        # Patient search input is flagged and its error follows it.
+        self.assertRegex(html, r'id="patient-search"[^>]*class="form-control is-invalid"')
+        duration_input = html.index('id="id_duration"')
+        self.assertIn("is-invalid", html[html.rindex("<input", 0, duration_input):duration_input + 40])
+        self.assertIn("invalid-feedback d-block", html[duration_input:duration_input + 400])
+
+    def test_measurement_form_uses_partial(self):
+        response = self.client.get("/measurement/new/", {"patient": self.patient.pk})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, '<div class="mb-3 col-md-3">')
+        self.assertContains(response, '<label class="form-label" for="id_systolic_bp">')
+
+    def test_every_form_field_is_rendered(self):
+        """Templates that lay fields out explicitly must not drop any field."""
+        from .forms import BillForm, MedicationEntryForm
+
+        plan = MedicationPlan.objects.create(patient=self.patient)
+        pages = [
+            ("/patient/new/", PatientForm),
+            ("/visit/new/", VisitForm),
+            ("/admission/new/", AdmissionForm),
+            ("/bill/new/", BillForm),
+            (f"/measurement/new/?patient={self.patient.pk}", ClinicalMeasurementForm),
+            (f"/medication-entry/new/?plan={plan.pk}", MedicationEntryForm),
+        ]
+        for url, form_class in pages:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 200)
+                for name in form_class.base_fields:
+                    self.assertContains(response, f'name="{name}"', count=1)
+
+    def test_bill_form_selects_use_form_select(self):
+        response = self.client.get("/bill/new/")
+        self.assertContains(response, 'class="form-select"')
+
+
+class FormUnitSuffixTest(TestCase):
+    """Units render as input-group add-ons from the form's field_suffixes (#54)."""
+
+    def setUp(self):
+        User = get_user_model()
+        User.objects.create_user(username="units", password="pass1234")
+        self.client.login(username="units", password="pass1234")
+        self.patient = Patient.objects.create(
+            firstname="Uma", lastname="Unit", dateofbirth=None
+        )
+
+    @staticmethod
+    def _field_html(html, field_id):
+        """The markup of one rendered form_field.html block."""
+        start = html.rindex('<div class="mb-3', 0, html.index(f'id="{field_id}"'))
+        end = html.find('<div class="mb-3', start + 1)
+        return html[start:end if end != -1 else None]
+
+    def test_measurement_units_are_suffixes_not_labels(self):
+        response = self.client.get("/measurement/new/", {"patient": self.patient.pk})
+        html = response.content.decode()
+        systolic = self._field_html(html, "id_systolic_bp")
+        self.assertRegex(systolic, r'<label class="form-label" for="id_systolic_bp">\s*Systolic BP\s*</label>')
+        self.assertIn('<span class="input-group-text">mmHg</span>', systolic)
+        self.assertIn('<span class="input-group-text">bpm</span>', self._field_html(html, "id_heart_rate"))
+        self.assertIn('<span class="input-group-text">kg/m²</span>', html)  # BMI display
+        self.assertNotIn("input-group", self._field_html(html, "id_notes"))
+
+    def test_duration_suffixes(self):
+        visit_html = self.client.get("/visit/new/").content.decode()
+        self.assertIn('<span class="input-group-text">min</span>', self._field_html(visit_html, "id_duration"))
+        admission_html = self.client.get("/admission/new/").content.decode()
+        self.assertIn('<span class="input-group-text">h</span>', self._field_html(admission_html, "id_duration"))
+
+    def test_units_and_labels_translated_to_romanian(self):
+        from django.utils import translation
+
+        # LocaleMiddleware leaves the request language active on this thread;
+        # reset it so later tests aren't rendered in Romanian.
+        self.addCleanup(translation.deactivate)
+        self.client.cookies["django_language"] = "ro"
+        response = self.client.get("/measurement/new/", {"patient": self.patient.pk})
+        self.assertContains(response, "TA sistolică")
+        self.assertContains(response, '<span class="input-group-text">resp/min</span>')
+        self.assertContains(response, "IMC")
 
 
 class LocalTimeZoneDisplayTest(TestCase):
