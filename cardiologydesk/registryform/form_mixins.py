@@ -7,11 +7,18 @@ SELECT_WIDGETS = (forms.Select, forms.SelectMultiple)
 class FormControlMixin:
     """Add Bootstrap 5 classes to widgets, and ``is-invalid`` to fields with errors.
 
-    Pair with the ``includes/form_field.html`` template partial.
+    Pair with the ``includes/form_field.html`` template partial. Set
+    ``field_suffixes = {"field_name": "unit"}`` on a form to render units as
+    input-group add-ons after the input.
     """
+
+    field_suffixes = {}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        for name, suffix in self.field_suffixes.items():
+            if name in self.fields:
+                self.fields[name].suffix = suffix
         for field in self.fields.values():
             widget = field.widget
             if isinstance(widget, forms.HiddenInput):

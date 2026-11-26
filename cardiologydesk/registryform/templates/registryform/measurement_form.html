@@ -59,8 +59,11 @@
                 {% include "includes/form_field.html" with field=form.weight_kg wrapper_class="col-md-3" %}
                 {% include "includes/form_field.html" with field=form.height_cm wrapper_class="col-md-3" %}
                 <div class="col-md-3 mb-3">
-                    <label class="form-label">{% trans "BMI (kg/m²)" %}</label>
-                    <input class="form-control" type="text" value="{% if form.instance.pk and form.instance.computed_bmi %}{{ form.instance.computed_bmi }}{% else %}—{% endif %}" readonly>
+                    <label class="form-label" for="bmi-display">{% trans "BMI" %}</label>
+                    <div class="input-group">
+                        <input class="form-control" id="bmi-display" type="text" value="{% if form.instance.pk and form.instance.computed_bmi %}{{ form.instance.computed_bmi }}{% else %}—{% endif %}" readonly>
+                        <span class="input-group-text">kg/m²</span>
+                    </div>
                 </div>
             </div>
         </div>

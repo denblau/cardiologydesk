@@ -1616,3 +1616,45 @@ class FormTemplatesRenderTest(TestCase):
     def test_bill_form_selects_use_form_select(self):
         response = self.client.get("/bill/new/")
         self.assertContains(response, 'class="form-select"')
+
+
+class FormUnitSuffixTest(TestCase):
+    """Units render as input-group add-ons from the form's field_suffixes (#54)."""
+
+    def setUp(self):
+        User = get_user_model()
+        User.objects.create_user(username="units", password="pass1234")
+        self.client.login(username="units", password="pass1234")
+        self.patient = Patient.objects.create(
+            firstname="Uma", lastname="Unit", dateofbirth=None
+        )
+
+    @staticmethod
+    def _field_html(html, field_id):
+        """The markup of one rendered form_field.html block."""
+        start = html.rindex('<div class="mb-3', 0, html.index(f'id="{field_id}"'))
+        end = html.find('<div class="mb-3', start + 1)
+        return html[start:end if end != -1 else None]
+
+    def test_measurement_units_are_suffixes_not_labels(self):
+        response = self.client.get("/measurement/new/", {"patient": self.patient.pk})
+        html = response.content.decode()
+        systolic = self._field_html(html, "id_systolic_bp")
+        self.assertRegex(systolic, r'<label class="form-label" for="id_systolic_bp">\s*Systolic BP\s*</label>')
+        self.assertIn('<span class="input-group-text">mmHg</span>', systolic)
+        self.assertIn('<span class="input-group-text">bpm</span>', self._field_html(html, "id_heart_rate"))
+        self.assertIn('<span class="input-group-text">kg/m²</span>', html)  # BMI display
+        self.assertNotIn("input-group", self._field_html(html, "id_notes"))
+
+    def test_duration_suffixes(self):
+        visit_html = self.client.get("/visit/new/").content.decode()
+        self.assertIn('<span class="input-group-text">min</span>', self._field_html(visit_html, "id_duration"))
+        admission_html = self.client.get("/admission/new/").content.decode()
+        self.assertIn('<span class="input-group-text">h</span>', self._field_html(admission_html, "id_duration"))
+
+    def test_units_and_labels_translated_to_romanian(self):
+        self.client.cookies["django_language"] = "ro"
+        response = self.client.get("/measurement/new/", {"patient": self.patient.pk})
+        self.assertContains(response, "TA sistolică")
+        self.assertContains(response, '<span class="input-group-text">resp/min</span>')
+        self.assertContains(response, "IMC")

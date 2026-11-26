@@ -48,6 +48,8 @@ class PatientForm(FormControlMixin, forms.ModelForm):
 
 
 class VisitForm(FormControlMixin, forms.ModelForm):
+    field_suffixes = {'duration': _('min')}
+
 
     patientnumber = PatientChoiceField(
         queryset=Patient.objects.none(),
@@ -68,7 +70,7 @@ class VisitForm(FormControlMixin, forms.ModelForm):
         labels = {
             'patientnumber': _('Patient Nr.'),
             'visitdatetime': _('Visit Date & Time'),
-            'duration': _('Duration (minutes)'),
+            'duration': _('Duration'),
             'details': _('Details'),
             'doctor': _('Doctor'),
             'room': _('Room'),
@@ -86,6 +88,8 @@ class VisitForm(FormControlMixin, forms.ModelForm):
 
 
 class AdmissionForm(FormControlMixin, forms.ModelForm):
+    field_suffixes = {'duration': _('h')}
+
 
     patient = PatientChoiceField(
         queryset=Patient.objects.none(),
@@ -110,7 +114,7 @@ class AdmissionForm(FormControlMixin, forms.ModelForm):
             'doctor': _('Doctor'),
             'bed': _('Bed'),
             'admission_date': _('Admission Date & Time'),
-            'duration': _('Duration (hours)'),
+            'duration': _('Duration'),
             'discharge_date': _('Discharge Date & Time'),
             'reason': _('Reason'),
             'notes': _('Notes'),
@@ -243,6 +247,27 @@ class MedicationEntryForm(FormControlMixin, forms.ModelForm):
 
 
 class ClinicalMeasurementForm(FormControlMixin, forms.ModelForm):
+    # Units shown as input-group add-ons by includes/form_field.html.
+    field_suffixes = {
+        'systolic_bp': 'mmHg',
+        'diastolic_bp': 'mmHg',
+        'heart_rate': _('bpm'),
+        'respiratory_rate': _('breaths/min'),
+        'spo2': '%',
+        'body_temperature': '°C',
+        'weight_kg': 'kg',
+        'height_cm': 'cm',
+        'total_cholesterol': 'mmol/L',
+        'ldl_cholesterol': 'mmol/L',
+        'hdl_cholesterol': 'mmol/L',
+        'triglycerides': 'mmol/L',
+        'blood_glucose': 'mmol/L',
+        'lvef': '%',
+        'nt_probnp': 'pg/mL',
+        'qtc_interval': 'ms',
+        'pr_interval': 'ms',
+        'qrs_duration': 'ms',
+    }
 
     patient = PatientChoiceField(
         queryset=Patient.objects.none(),
@@ -263,24 +288,24 @@ class ClinicalMeasurementForm(FormControlMixin, forms.ModelForm):
         ]
         labels = {
             'measured_at': _('Measurement Date'),
-            'systolic_bp': _('Systolic BP (mmHg)'),
-            'diastolic_bp': _('Diastolic BP (mmHg)'),
-            'heart_rate': _('Heart Rate (bpm)'),
-            'respiratory_rate': _('Respiratory Rate (breaths/min)'),
-            'spo2': _('SpO₂ (%)'),
-            'body_temperature': _('Body Temperature (°C)'),
-            'weight_kg': _('Weight (kg)'),
-            'height_cm': _('Height (cm)'),
-            'total_cholesterol': _('Total Cholesterol (mmol/L)'),
-            'ldl_cholesterol': _('LDL Cholesterol (mmol/L)'),
-            'hdl_cholesterol': _('HDL Cholesterol (mmol/L)'),
-            'triglycerides': _('Triglycerides (mmol/L)'),
-            'blood_glucose': _('Blood Glucose (mmol/L)'),
-            'lvef': _('LVEF (%)'),
-            'nt_probnp': _('NT-proBNP (pg/mL)'),
-            'qtc_interval': _('QTc Interval (ms)'),
-            'pr_interval': _('PR Interval (ms)'),
-            'qrs_duration': _('QRS Duration (ms)'),
+            'systolic_bp': _('Systolic BP'),
+            'diastolic_bp': _('Diastolic BP'),
+            'heart_rate': _('Heart Rate'),
+            'respiratory_rate': _('Respiratory Rate'),
+            'spo2': _('SpO₂'),
+            'body_temperature': _('Body Temperature'),
+            'weight_kg': _('Weight'),
+            'height_cm': _('Height'),
+            'total_cholesterol': _('Total Cholesterol'),
+            'ldl_cholesterol': _('LDL Cholesterol'),
+            'hdl_cholesterol': _('HDL Cholesterol'),
+            'triglycerides': _('Triglycerides'),
+            'blood_glucose': _('Blood Glucose'),
+            'lvef': _('LVEF'),
+            'nt_probnp': _('NT-proBNP'),
+            'qtc_interval': _('QTc Interval'),
+            'pr_interval': _('PR Interval'),
+            'qrs_duration': _('QRS Duration'),
             'notes': _('Notes'),
         }
         widgets = {

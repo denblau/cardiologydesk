@@ -3,11 +3,13 @@ Render one form field with Bootstrap 5 markup.
 
   {% include "includes/form_field.html" with field=form.systolic_bp suffix="mmHg" %}
 
-Optional: prefix / suffix (input-group add-on text, e.g. units),
-wrapper_class (extra classes on the outer div, e.g. "col-md-6").
+Optional: prefix / suffix (input-group add-on text, e.g. units; suffix
+defaults to the form's field_suffixes entry), wrapper_class (extra classes
+on the outer div, e.g. "col-md-6").
 Widget classes and "is-invalid" come from FormControlMixin.
 {% endcomment %}
 {% if field.is_hidden %}{{ field }}{% else %}
+{% firstof suffix field.field.suffix "" as suffix %}
 <div class="mb-3{% if wrapper_class %} {{ wrapper_class }}{% endif %}">
     {% if field.widget_type == "checkbox" %}
     <div class="form-check">
