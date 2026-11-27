@@ -164,13 +164,14 @@ class BillForm(FormControlMixin, forms.ModelForm):
 
     class Meta:
         model = Bill
-        fields = ['patient', 'visit', 'admission', 'consultation_code', 'additional_cost']
+        fields = ['patient', 'visit', 'admission', 'consultation_code', 'additional_cost', 'currency']
         labels = {
             'patient': _('Patient'),
             'visit': _('Visit'),
             'admission': _('Admission'),
             'consultation_code': _('Consultation code'),
             'additional_cost': _('Additional cost'),
+            'currency': _('Currency'),
         }
         widgets = {
             'patient': forms.Select(attrs={}),
@@ -178,12 +179,15 @@ class BillForm(FormControlMixin, forms.ModelForm):
             'admission': forms.Select(attrs={}),
             'consultation_code': forms.Select(attrs={}),
             'additional_cost': forms.NumberInput(attrs={'min': 0, 'step': '0.01'}),
+            'currency': forms.Select(attrs={}),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['patient'].queryset = Patient.objects.order_by('lastname', 'firstname', 'pk')
         self.fields['consultation_code'].queryset = ConsultationCode.objects.order_by('code')
+        # Optional on the form so existing callers keep working; blank means RON.
+        self.fields['currency'].required = False
 
         patient_id = None
         if self.instance.pk:
@@ -219,7 +223,41 @@ class BillForm(FormControlMixin, forms.ModelForm):
         if admission and patient and admission.patient_id != patient.pk:
             self.add_error('admission', _('The selected admission must belong to the selected patient.'))
 
+        if not cleaned_data.get('currency'):
+            cleaned_data['currency'] = Bill._meta.get_field('currency').default
+
         return cleaned_data
+
+
+class BillPaymentForm(FormControlMixin, forms.ModelForm):
+
+    class Meta:
+        model = Bill
+        fields = ['payment_method']
+        labels = {'payment_method': _('Payment method')}
+        widgets = {'payment_method': forms.Select(attrs={})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['payment_method'].required = True
+        # Drop the blank "---------" choice: a payment method is mandatory.
+        self.fields['payment_method'].choices = Bill.PAYMENT_METHOD_CHOICES
+
+
+class BillReportForm(FormControlMixin, forms.Form):
+    PERIOD_DAY = 'day'
+    PERIOD_MONTH = 'month'
+
+    period = forms.ChoiceField(
+        label=_('Period'),
+        choices=[(PERIOD_DAY, _('Day')), (PERIOD_MONTH, _('Month'))],
+        initial=PERIOD_DAY,
+    )
+    date = forms.DateField(
+        label=_('Date'),
+        widget=forms.DateInput(attrs={'type': 'date'}),
+        help_text=_('For a monthly report, any day in that month.'),
+    )
 
 
 class MedicationEntryForm(FormControlMixin, forms.ModelForm):

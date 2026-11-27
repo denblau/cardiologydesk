@@ -438,7 +438,56 @@ class ConsultationCode(models.Model):
         return f"{self.code} - {self.description}"
 
 
+class InvoiceCounter(models.Model):
+    """Monotonic counter for invoice numbers.
+
+    Kept separate from ``Bill`` so numbers are never reused, even when bills
+    are deleted (e.g. via a cascading visit/admission delete).
+    """
+
+    name = models.CharField(max_length=50, unique=True)
+    last_value = models.PositiveIntegerField(default=0)
+
+    history = HistoricalRecords()
+
+    def __str__(self):
+        return f"{self.name}: {self.last_value}"
+
+    @classmethod
+    def next_value(cls, name="invoice"):
+        """Return the next number. Call inside a transaction."""
+        counter, _created = cls.objects.select_for_update().get_or_create(name=name)
+        counter.last_value += 1
+        counter.save(update_fields=["last_value"])
+        return counter.last_value
+
+
 class Bill(models.Model):
+    STATUS_UNPAID = "unpaid"
+    STATUS_PAID = "paid"
+    STATUS_CANCELLED = "cancelled"
+    STATUS_CHOICES = [
+        (STATUS_UNPAID, _("Unpaid")),
+        (STATUS_PAID, _("Paid")),
+        (STATUS_CANCELLED, _("Cancelled")),
+    ]
+
+    PAYMENT_CASH = "cash"
+    PAYMENT_CARD = "card"
+    PAYMENT_TRANSFER = "transfer"
+    PAYMENT_INSURANCE = "insurance"
+    PAYMENT_METHOD_CHOICES = [
+        (PAYMENT_CASH, _("Cash")),
+        (PAYMENT_CARD, _("Card")),
+        (PAYMENT_TRANSFER, _("Bank transfer")),
+        (PAYMENT_INSURANCE, _("Insurance")),
+    ]
+
+    CURRENCY_CHOICES = [
+        ("RON", "RON"),
+        ("EUR", "EUR"),
+    ]
+
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name="bills")
     visit = models.ForeignKey(
         Visit, on_delete=models.CASCADE, null=True, blank=True, related_name="bills"
@@ -450,7 +499,16 @@ class Bill(models.Model):
         ConsultationCode, on_delete=models.PROTECT, related_name="bills"
     )
     additional_cost = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    currency = models.CharField(max_length=3, choices=CURRENCY_CHOICES, default="RON")
     created_at = models.DateTimeField(default=timezone.now)
+    invoice_number = models.PositiveIntegerField(unique=True, editable=False)
+    status = models.CharField(
+        max_length=10, choices=STATUS_CHOICES, default=STATUS_UNPAID
+    )
+    paid_at = models.DateTimeField(null=True, blank=True)
+    payment_method = models.CharField(
+        max_length=20, choices=PAYMENT_METHOD_CHOICES, blank=True
+    )
 
     history = HistoricalRecords()
 
@@ -463,11 +521,84 @@ class Bill(models.Model):
                 ),
                 name="bill_requires_single_encounter",
             ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(status="unpaid")
+                    | (
+                        models.Q(paid_at__isnull=False)
+                        & ~models.Q(payment_method="")
+                    )
+                    | models.Q(status="cancelled")
+                ),
+                name="bill_paid_requires_payment_details",
+            ),
         ]
         ordering = ["-created_at", "-pk"]
 
     def __str__(self):
         return f"Bill {self.pk} for {self.patient.firstname} {self.patient.lastname}"
+
+    @property
+    def invoice_label(self):
+        return f"INV-{self.invoice_number:06d}" if self.invoice_number else ""
+
+    @property
+    def is_editable(self):
+        return self.status == self.STATUS_UNPAID
+
+    # Fields that may still change once a bill is no longer unpaid.
+    _LOCKED_ALLOWED_CHANGES = {"status"}
+
+    def _check_locked_changes(self):
+        """Paid bills can only be cancelled; cancelled bills are final."""
+        original = Bill.objects.filter(pk=self.pk).first()
+        if original is None or original.status == self.STATUS_UNPAID:
+            return
+        if original.status == self.STATUS_CANCELLED:
+            changed = self._changed_fields(original)
+            if changed:
+                raise ValidationError(_("Cancelled bills cannot be changed."))
+            return
+        # original is paid
+        changed = self._changed_fields(original)
+        if changed - self._LOCKED_ALLOWED_CHANGES or (
+            "status" in changed and self.status != self.STATUS_CANCELLED
+        ):
+            raise ValidationError(_("Paid bills cannot be edited, only cancelled."))
+
+    def _changed_fields(self, original):
+        return {
+            f.attname
+            for f in self._meta.concrete_fields
+            if not f.primary_key
+            and f.to_python(getattr(self, f.attname))
+            != getattr(original, f.attname)
+        }
+
+    def save(self, *args, **kwargs):
+        with transaction.atomic():
+            if self.pk:
+                self._check_locked_changes()
+            if not self.invoice_number:
+                self.invoice_number = InvoiceCounter.next_value()
+            super().save(*args, **kwargs)
+
+    def mark_paid(self, payment_method, paid_at=None):
+        if self.status != self.STATUS_UNPAID:
+            raise ValidationError(_("Only unpaid bills can be marked as paid."))
+        valid_methods = {m for m, _label in self.PAYMENT_METHOD_CHOICES}
+        if payment_method not in valid_methods:
+            raise ValidationError(_("Select a valid payment method."))
+        self.status = self.STATUS_PAID
+        self.payment_method = payment_method
+        self.paid_at = paid_at or timezone.now()
+        self.save()
+
+    def cancel(self):
+        if self.status == self.STATUS_CANCELLED:
+            raise ValidationError(_("This bill is already cancelled."))
+        self.status = self.STATUS_CANCELLED
+        self.save()
 
     @property
     def total_cost(self):
@@ -481,6 +612,15 @@ class Bill(models.Model):
 
     def clean(self):
         super().clean()
+        if self.pk:
+            self._check_locked_changes()
+        if self.status == self.STATUS_PAID and not (
+            self.paid_at and self.payment_method
+        ):
+            raise ValidationError(
+                _("Paid bills require a payment date and payment method.")
+            )
+
         if bool(self.visit_id) == bool(self.admission_id):
             raise ValidationError(
                 _("Select either a visit or an admission for the bill.")

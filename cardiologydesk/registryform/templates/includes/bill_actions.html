@@ -1,0 +1,6 @@
+{% load i18n %}{% if bill.status == "unpaid" %}
+<a class="btn btn-sm btn-outline-secondary" href="{% url 'bill_edit' bill.pk %}">{% trans "Edit" %}</a>
+<a class="btn btn-sm btn-outline-success" href="{% url 'bill_pay' bill.pk %}">{% trans "Mark paid" %}</a>
+{% endif %}{% if bill.status != "cancelled" %}
+<a class="btn btn-sm btn-outline-danger" href="{% url 'bill_cancel' bill.pk %}">{% trans "Cancel bill" %}</a>
+{% endif %}

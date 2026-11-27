@@ -6,6 +6,7 @@ from .models import (
     AuditLog,
     Bed,
     Bill,
+    InvoiceCounter,
     ClinicalMeasurement,
     ConsultationCode,
     Doctor,
@@ -93,12 +94,16 @@ class ConsultationCodeAdmin(SimpleHistoryAdmin):
 @admin.register(Bill)
 class BillAdmin(SimpleHistoryAdmin):
     list_display = [
-        "id",
+        "invoice_number",
         "patient",
         "consultation_code",
         "visit",
         "admission",
         "additional_cost",
+        "currency",
+        "status",
+        "payment_method",
+        "paid_at",
         "created_at",
     ]
     search_fields = [
@@ -106,8 +111,48 @@ class BillAdmin(SimpleHistoryAdmin):
         "patient__lastname",
         "consultation_code__code",
     ]
-    list_filter = ["created_at"]
-    history_list_display = ["additional_cost", "created_at"]
+    list_filter = ["status", "payment_method", "currency", "created_at"]
+    readonly_fields = ["invoice_number"]
+    history_list_display = ["status", "payment_method", "additional_cost", "created_at"]
+
+    @staticmethod
+    def _saved_status(obj):
+        # Use the stored status: on a failed POST, obj already holds form input.
+        if obj is None or obj.pk is None:
+            return None
+        return Bill.objects.filter(pk=obj.pk).values_list("status", flat=True).first()
+
+    def get_readonly_fields(self, request, obj=None):
+        # Paid bills can only be cancelled; cancelled bills are final (#68).
+        status = self._saved_status(obj)
+        if status and status != Bill.STATUS_UNPAID:
+            editable = {"status"} if status == Bill.STATUS_PAID else set()
+            return [
+                f.name
+                for f in self.model._meta.concrete_fields
+                if f.name not in editable and not f.primary_key
+            ]
+        return super().get_readonly_fields(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        status = self._saved_status(obj)
+        if status and status != Bill.STATUS_UNPAID:
+            return False
+        return super().has_delete_permission(request, obj)
+
+
+@admin.register(InvoiceCounter)
+class InvoiceCounterAdmin(SimpleHistoryAdmin):
+    """Read-only: editing the counter could make invoice numbers repeat."""
+
+    list_display = ["name", "last_value"]
+    readonly_fields = ["name", "last_value"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 class MedicationEntryInline(admin.TabularInline):
