@@ -112,7 +112,18 @@ erDiagram
         int admission_id FK "XOR visit_id"
         int consultation_code_id FK
         decimal additional_cost
+        string currency "RON | EUR, default RON"
         datetime created_at
+        int invoice_number "unique, sequential, never reused"
+        string status "unpaid | paid | cancelled"
+        datetime paid_at "nullable"
+        string payment_method "cash | card | transfer | insurance, blank until paid"
+    }
+
+    InvoiceCounter {
+        int id PK
+        string name "unique, e.g. invoice"
+        int last_value
     }
 
     AuditLog {
@@ -183,8 +194,8 @@ erDiagram
     Doctor    |o--o{ Admission        : "doctor"
     Bed       ||--o{ Admission        : "bed"
     Patient   ||--o{ Bill             : "bills"
-    Visit     |o--o{ Bill             : "bills"
-    Admission |o--o{ Bill             : "bills"
+    Visit     |o--o{ Bill             : "bills (protects paid/cancelled)"
+    Admission |o--o{ Bill             : "bills (protects paid/cancelled)"
     ConsultationCode ||--o{ Bill      : "bills"
     CustomUser ||--o{ AuditLog        : "user"
     Patient   ||--o| MedicationPlan   : "medication_plan"
@@ -200,6 +211,8 @@ erDiagram
 - `Admission.bed` is mandatory and limited to ward rooms. `Admission.duration` is mandatory with a default of 12 hours. `discharge_date` is mandatory and auto-computed if omitted on the form.
 - `Bill` has a database-level `CheckConstraint` (`bill_requires_single_encounter`) that enforces exactly one of `visit` or `admission` to be set (the XOR relationship shown above).
 - `Bed.room` is limited to rooms with `room_type = 'ward'` via `limit_choices_to`.
+- `Bill.invoice_number` is assigned on first save from `InvoiceCounter` (row locked with `select_for_update`), so numbers stay unique and are never reused, even after deletions. Bills that existed before numbering was introduced were numbered in `created_at` order.
+- `Bill.status` workflow: `unpaid` → `paid` (sets `paid_at` and `payment_method`) or `cancelled`; `paid` → `cancelled`. Paid bills cannot be edited, only cancelled; cancelled bills are final and keep their invoice number. Enforced in `Bill.save()`/`Bill.clean()` and a `CheckConstraint` (`bill_paid_requires_payment_details`). Only unpaid bills can be deleted. `Bill.patient`, `Bill.visit` and `Bill.admission` use `on_delete=PROTECT_FINALIZED_BILLS`: deleting a patient, visit or admission cascades to its unpaid bills but raises `ProtectedError` (and deletes nothing) if any of its bills are paid or cancelled.
 - `MedicationPlan` is a one-to-one extension of `Patient` — created on demand, at most one per patient.
 - `ClinicalMeasurement` stores key cardiology-relevant clinical and biometric parameters per patient. All measurement value fields are optional (nullable) except `patient` and `measured_at`. `sequence` is auto-assigned per patient on first save as the highest existing sequence + 1 (numbers freed by deletions are never reused).
 - All core domain models carry `HistoricalRecords()` from `django-simple-history` for full change history.

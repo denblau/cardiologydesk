@@ -1,11 +1,13 @@
 import re
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from decimal import Decimal
 from io import StringIO
 
 from django import forms
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
+from django.db.models import ProtectedError
 from django.template.loader import render_to_string
 from django.test import TestCase
 from django.utils import timezone
@@ -20,6 +22,7 @@ from .models import (
     ConsultationCode,
     Doctor,
     Encounter,
+    InvoiceCounter,
     MedicationPlan,
     Patient,
     Room,
@@ -1765,3 +1768,401 @@ class LocalTimeZoneDisplayTest(TestCase):
     def test_invalid_query_datetime_is_ignored(self):
         response = self.client.get("/schedule/events/", {"start": "2026-13-45T99:00"})
         self.assertEqual(response.status_code, 200)
+
+
+class BillPaymentTests(TestCase):
+    """Payment status, invoice numbers and the paid-bill report (#68)."""
+
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="cashier", password="pass1234"
+        )
+        self.patient = Patient.objects.create(firstname="Petra", lastname="Pay")
+        self.doc_a = Doctor.objects.create(firstname="Ana", lastname="Alpha")
+        self.doc_b = Doctor.objects.create(firstname="Bob", lastname="Beta")
+        self.room = Room.objects.create(name="Exam Pay", room_type="examination")
+        self.ward = Room.objects.create(name="Ward Pay", room_type="ward")
+        self.bed = Bed.objects.create(label="WP-1", room=self.ward)
+        self.code = ConsultationCode.objects.create(
+            code="PAY-1", description="Consult", fixed_cost="100.00"
+        )
+        self.client.login(username="cashier", password="pass1234")
+
+    def _visit(self, doctor, hour):
+        return Visit.objects.create(
+            patientnumber=self.patient,
+            doctor=doctor,
+            room=self.room,
+            visitdatetime=f"2026-04-07T{hour:02d}:00Z",
+        )
+
+    def _bill(self, doctor=None, extra="0.00", hour=8, **kwargs):
+        return Bill.objects.create(
+            patient=self.patient,
+            visit=self._visit(doctor or self.doc_a, hour),
+            consultation_code=self.code,
+            additional_cost=extra,
+            **kwargs,
+        )
+
+    # --- model ---------------------------------------------------------
+
+    def test_new_bill_is_unpaid_with_sequential_invoice_number(self):
+        first = self._bill(hour=8)
+        second = self._bill(hour=9)
+        self.assertEqual(first.status, Bill.STATUS_UNPAID)
+        self.assertEqual(second.invoice_number, first.invoice_number + 1)
+        self.assertEqual(first.currency, "RON")
+        self.assertEqual(first.invoice_label, f"INV-{first.invoice_number:06d}")
+
+    def test_invoice_numbers_are_never_reused_after_delete(self):
+        first = self._bill(hour=8)
+        last_number = first.invoice_number
+        first.delete()
+        second = self._bill(hour=9)
+        self.assertGreater(second.invoice_number, last_number)
+        self.assertEqual(InvoiceCounter.objects.get().last_value, second.invoice_number)
+
+    def test_cancelled_bill_keeps_its_number(self):
+        bill = self._bill()
+        number = bill.invoice_number
+        bill.cancel()
+        bill.refresh_from_db()
+        self.assertEqual(bill.status, Bill.STATUS_CANCELLED)
+        self.assertEqual(bill.invoice_number, number)
+
+    def test_mark_paid_sets_payment_details(self):
+        bill = self._bill()
+        bill.mark_paid(Bill.PAYMENT_CARD)
+        bill.refresh_from_db()
+        self.assertEqual(bill.status, Bill.STATUS_PAID)
+        self.assertEqual(bill.payment_method, Bill.PAYMENT_CARD)
+        self.assertIsNotNone(bill.paid_at)
+
+    def test_mark_paid_rejects_invalid_method(self):
+        bill = self._bill()
+        with self.assertRaises(ValidationError):
+            bill.mark_paid("bitcoin")
+
+    def test_paid_bill_cannot_be_edited(self):
+        bill = self._bill()
+        bill.mark_paid(Bill.PAYMENT_CASH)
+        bill.additional_cost = "50.00"
+        with self.assertRaises(ValidationError):
+            bill.save()
+        bill.refresh_from_db()
+        self.assertEqual(str(bill.additional_cost), "0.00")
+
+    def test_paid_bill_cannot_go_back_to_unpaid(self):
+        bill = self._bill()
+        bill.mark_paid(Bill.PAYMENT_CASH)
+        bill.status = Bill.STATUS_UNPAID
+        with self.assertRaises(ValidationError):
+            bill.save()
+
+    def test_paid_bill_can_be_cancelled(self):
+        bill = self._bill()
+        bill.mark_paid(Bill.PAYMENT_CASH)
+        bill.cancel()
+        bill.refresh_from_db()
+        self.assertEqual(bill.status, Bill.STATUS_CANCELLED)
+
+    def test_cancelled_bill_is_final(self):
+        bill = self._bill()
+        bill.cancel()
+        bill.status = Bill.STATUS_UNPAID
+        with self.assertRaises(ValidationError):
+            bill.save()
+
+    def test_unpaid_bill_can_still_be_edited(self):
+        bill = self._bill()
+        bill.additional_cost = "5.00"
+        bill.save()
+        bill.refresh_from_db()
+        self.assertEqual(str(bill.additional_cost), "5.00")
+
+    def test_full_clean_rejects_paid_without_method(self):
+        bill = self._bill()
+        bill.status = Bill.STATUS_PAID
+        with self.assertRaises(ValidationError):
+            bill.full_clean()
+
+    def test_status_change_recorded_in_history(self):
+        bill = self._bill()
+        bill.mark_paid(Bill.PAYMENT_CASH)
+        statuses = list(bill.history.order_by("history_id").values_list("status", flat=True))
+        self.assertEqual(statuses, [Bill.STATUS_UNPAID, Bill.STATUS_PAID])
+
+    # --- views ---------------------------------------------------------
+
+    def test_edit_view_redirects_for_paid_bill(self):
+        bill = self._bill()
+        bill.mark_paid(Bill.PAYMENT_CASH)
+        response = self.client.post(
+            f"/bill/edit/{bill.pk}/",
+            {
+                "patient": self.patient.pk,
+                "visit": bill.visit_id,
+                "consultation_code": self.code.pk,
+                "additional_cost": "99.00",
+            },
+            follow=True,
+        )
+        self.assertRedirects(response, "/bills/")
+        self.assertContains(response, "Only unpaid bills can be changed.")
+        bill.refresh_from_db()
+        self.assertEqual(str(bill.additional_cost), "0.00")
+
+    def test_delete_view_refuses_paid_bill(self):
+        bill = self._bill()
+        bill.mark_paid(Bill.PAYMENT_CASH)
+        self.client.post(f"/bill/delete/{bill.pk}/")
+        self.assertTrue(Bill.objects.filter(pk=bill.pk).exists())
+
+    def test_pay_view_marks_bill_paid(self):
+        bill = self._bill()
+        response = self.client.post(
+            f"/bill/pay/{bill.pk}/", {"payment_method": "transfer"}, follow=True
+        )
+        self.assertRedirects(response, "/bills/")
+        self.assertContains(response, "Bill marked as paid.")
+        bill.refresh_from_db()
+        self.assertEqual(bill.status, Bill.STATUS_PAID)
+        self.assertEqual(bill.payment_method, "transfer")
+
+    def test_pay_view_requires_method(self):
+        bill = self._bill()
+        response = self.client.post(f"/bill/pay/{bill.pk}/", {"payment_method": ""})
+        self.assertEqual(response.status_code, 200)
+        bill.refresh_from_db()
+        self.assertEqual(bill.status, Bill.STATUS_UNPAID)
+
+    def test_cancel_view_cancels_paid_bill(self):
+        bill = self._bill()
+        bill.mark_paid(Bill.PAYMENT_CASH)
+        response = self.client.get(f"/bill/cancel/{bill.pk}/")
+        self.assertContains(response, bill.invoice_label)
+        self.client.post(f"/bill/cancel/{bill.pk}/")
+        bill.refresh_from_db()
+        self.assertEqual(bill.status, Bill.STATUS_CANCELLED)
+
+    def test_payment_views_require_login(self):
+        bill = self._bill()
+        self.client.logout()
+        for url in (
+            f"/bill/pay/{bill.pk}/",
+            f"/bill/cancel/{bill.pk}/",
+            "/bills/report/",
+        ):
+            response = self.client.post(url, {"payment_method": "cash"})
+            self.assertEqual(response.status_code, 302, url)
+            self.assertIn("/accounts/login/", response["Location"])
+        bill.refresh_from_db()
+        self.assertEqual(bill.status, Bill.STATUS_UNPAID)
+
+    def test_bill_list_filters_by_status_and_highlights_unpaid(self):
+        unpaid = self._bill(hour=8)
+        paid = self._bill(hour=9)
+        paid.mark_paid(Bill.PAYMENT_CASH)
+        response = self.client.get("/bills/?status=unpaid")
+        self.assertEqual(list(response.context["bills"]), [unpaid])
+        self.assertContains(response, 'class="table-warning"')
+
+    def test_patient_page_shows_unpaid_balance(self):
+        self._bill(extra="20.00", hour=8)
+        paid = self._bill(hour=9)
+        paid.mark_paid(Bill.PAYMENT_CASH)
+        response = self.client.get(f"/patient/edit/{self.patient.pk}/")
+        self.assertEqual(response.context["unpaid_totals"], [("RON", Decimal("120.00"))])
+        self.assertContains(response, "Unpaid balance:")
+
+    # --- report --------------------------------------------------------
+
+    def test_report_matches_sum_of_paid_bills(self):
+        day = timezone.make_aware(datetime(2026, 4, 7, 12, 0))
+        other_day = day + timedelta(days=1)
+        paid_specs = [
+            (self.doc_a, "10.00", Bill.PAYMENT_CASH, day),
+            (self.doc_a, "0.00", Bill.PAYMENT_CARD, day),
+            (self.doc_b, "35.50", Bill.PAYMENT_CASH, day),
+        ]
+        expected = Decimal("0")
+        for hour, (doctor, extra, method, when) in enumerate(paid_specs, start=8):
+            bill = self._bill(doctor=doctor, extra=extra, hour=hour)
+            bill.mark_paid(method, paid_at=when)
+            expected += bill.total_cost
+        # Excluded: unpaid, cancelled after payment, paid on another day.
+        self._bill(hour=12)
+        cancelled = self._bill(hour=13)
+        cancelled.mark_paid(Bill.PAYMENT_CASH, paid_at=day)
+        cancelled.cancel()
+        self._bill(hour=14).mark_paid(Bill.PAYMENT_CASH, paid_at=other_day)
+
+        response = self.client.get("/bills/report/?period=day&date=2026-04-07")
+        ctx = response.context
+        self.assertEqual(
+            [(t["currency"], t["total"], t["count"]) for t in ctx["totals"]],
+            [("RON", expected, 3)],
+        )
+        by_method = {r["payment_method"]: r["total"] for r in ctx["by_method"]}
+        self.assertEqual(by_method, {"cash": Decimal("245.50"), "card": Decimal("100.00")})
+        by_doctor = {r["doctor"].lastname: r["total"] for r in ctx["by_doctor"]}
+        self.assertEqual(by_doctor, {"Alpha": Decimal("210.00"), "Beta": Decimal("135.50")})
+        self.assertEqual(sum(by_method.values()), expected)
+        self.assertEqual(sum(by_doctor.values()), expected)
+
+    def test_monthly_report_covers_whole_month(self):
+        early = timezone.make_aware(datetime(2026, 4, 1, 0, 30))
+        late = timezone.make_aware(datetime(2026, 4, 30, 23, 30))
+        self._bill(hour=8).mark_paid(Bill.PAYMENT_CASH, paid_at=early)
+        self._bill(hour=9).mark_paid(Bill.PAYMENT_CASH, paid_at=late)
+        self._bill(hour=10).mark_paid(
+            Bill.PAYMENT_CASH, paid_at=late + timedelta(hours=1)
+        )
+        response = self.client.get("/bills/report/?period=month&date=2026-04-15")
+        self.assertEqual(response.context["totals"][0]["count"], 2)
+
+    def test_report_groups_admission_bills_by_admission_doctor(self):
+        admission = Admission.objects.create(
+            patient=self.patient,
+            doctor=self.doc_b,
+            bed=self.bed,
+            admission_date="2026-04-07T12:00Z",
+        )
+        bill = Bill.objects.create(
+            patient=self.patient, admission=admission, consultation_code=self.code
+        )
+        when = timezone.make_aware(datetime(2026, 4, 7, 15, 0))
+        bill.mark_paid(Bill.PAYMENT_INSURANCE, paid_at=when)
+        response = self.client.get("/bills/report/?period=day&date=2026-04-07")
+        self.assertEqual(
+            [r["doctor"] for r in response.context["by_doctor"]], [self.doc_b]
+        )
+
+    def test_report_defaults_to_today(self):
+        self._bill().mark_paid(Bill.PAYMENT_CASH)
+        response = self.client.get("/bills/report/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["totals"][0]["count"], 1)
+
+
+    def test_admin_locks_paid_bills(self):
+        admin_user = get_user_model().objects.create_superuser(
+            "billadmin", "billadmin@example.com", "pass1234"
+        )
+        self.client.force_login(admin_user)
+        bill = self._bill()
+        bill.mark_paid(Bill.PAYMENT_CASH)
+        url = f"/admin/registryform/bill/{bill.pk}/change/"
+        response = self.client.get(url)
+        self.assertNotContains(response, 'name="additional_cost"')
+        self.assertContains(response, 'name="status"')
+        response = self.client.post(url, {"status": "unpaid"})
+        self.assertEqual(response.status_code, 200)  # re-rendered with error
+        bill.refresh_from_db()
+        self.assertEqual(bill.status, Bill.STATUS_PAID)
+        response = self.client.get(f"/admin/registryform/bill/{bill.pk}/delete/")
+        self.assertEqual(response.status_code, 403)
+
+    # --- deletion protection ------------------------------------------
+
+    def test_deleting_visit_with_paid_bill_is_refused(self):
+        bill = self._bill()
+        bill.mark_paid(Bill.PAYMENT_CASH)
+        with self.assertRaises(ProtectedError):
+            bill.visit.delete()
+        self.assertTrue(Visit.objects.filter(pk=bill.visit_id).exists())
+        self.assertTrue(Bill.objects.filter(pk=bill.pk).exists())
+
+    def test_deleting_visit_with_cancelled_bill_is_refused(self):
+        bill = self._bill()
+        bill.cancel()
+        with self.assertRaises(ProtectedError):
+            bill.visit.delete()
+
+    def test_deleting_visit_with_only_unpaid_bills_cascades(self):
+        bill = self._bill()
+        bill.visit.delete()
+        self.assertFalse(Bill.objects.filter(pk=bill.pk).exists())
+
+    def test_deleting_patient_with_paid_bill_is_refused(self):
+        bill = self._bill()
+        bill.mark_paid(Bill.PAYMENT_CARD)
+        with self.assertRaises(ProtectedError):
+            self.patient.delete()
+        # Nothing was deleted: the whole cascade is rolled back.
+        self.assertTrue(Visit.objects.filter(pk=bill.visit_id).exists())
+        self.assertTrue(Encounter.objects.filter(visit_id=bill.visit_id).exists())
+
+    def test_deleting_admission_with_paid_bill_is_refused(self):
+        admission = Admission.objects.create(
+            patient=self.patient, bed=self.bed, admission_date="2026-04-07T12:00Z"
+        )
+        Bill.objects.create(
+            patient=self.patient, admission=admission, consultation_code=self.code
+        ).mark_paid(Bill.PAYMENT_INSURANCE)
+        with self.assertRaises(ProtectedError):
+            admission.delete()
+
+    def test_paid_bill_cannot_be_deleted_directly(self):
+        bill = self._bill()
+        bill.mark_paid(Bill.PAYMENT_CASH)
+        with self.assertRaises(ProtectedError):
+            bill.delete()
+
+    def test_visit_delete_view_explains_and_refuses(self):
+        bill = self._bill()
+        bill.mark_paid(Bill.PAYMENT_CASH)
+        url = f"/visit/delete/{bill.visit_id}/"
+        response = self.client.get(url)
+        self.assertContains(response, bill.invoice_label)
+        self.assertContains(response, "cannot be deleted")
+        response = self.client.post(url, follow=True)
+        self.assertContains(response, "Cannot delete this record")
+        self.assertNotContains(response, "Visit deleted successfully.")
+        self.assertTrue(Visit.objects.filter(pk=bill.visit_id).exists())
+
+    def test_patient_delete_view_refuses_with_paid_bill(self):
+        self._bill().mark_paid(Bill.PAYMENT_CASH)
+        response = self.client.post(f"/patient/delete/{self.patient.pk}/", follow=True)
+        self.assertContains(response, "Cannot delete this record")
+        self.assertTrue(Patient.objects.filter(pk=self.patient.pk).exists())
+
+    def test_visit_delete_view_still_works_with_unpaid_bill(self):
+        bill = self._bill()
+        response = self.client.post(f"/visit/delete/{bill.visit_id}/", follow=True)
+        self.assertContains(response, "Visit deleted successfully.")
+        self.assertFalse(Bill.objects.filter(pk=bill.pk).exists())
+
+    def test_admin_shows_paid_bills_as_protected_on_visit_delete(self):
+        admin_user = get_user_model().objects.create_superuser(
+            "visitadmin", "visitadmin@example.com", "pass1234"
+        )
+        self.client.force_login(admin_user)
+        bill = self._bill()
+        bill.mark_paid(Bill.PAYMENT_CASH)
+        url = f"/admin/registryform/visit/{bill.visit_id}/delete/"
+        response = self.client.get(url)
+        self.assertContains(response, "Cannot delete visit")
+        self.client.post(url, {"post": "yes"})
+        self.assertTrue(Visit.objects.filter(pk=bill.visit_id).exists())
+
+    def test_admin_bulk_delete_refuses_selection_with_paid_bills(self):
+        admin_user = get_user_model().objects.create_superuser(
+            "bulkadmin", "bulkadmin@example.com", "pass1234"
+        )
+        self.client.force_login(admin_user)
+        unpaid = self._bill(hour=8)
+        paid = self._bill(hour=9)
+        paid.mark_paid(Bill.PAYMENT_CASH)
+        self.client.post(
+            "/admin/registryform/bill/",
+            {
+                "action": "delete_selected",
+                "_selected_action": [unpaid.pk, paid.pk],
+                "post": "yes",
+            },
+        )
+        # The whole action is refused; nothing is deleted.
+        self.assertTrue(Bill.objects.filter(pk=unpaid.pk).exists())
+        self.assertTrue(Bill.objects.filter(pk=paid.pk).exists())

@@ -1,10 +1,21 @@
+from datetime import datetime, time, timedelta
+
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
-from django.db.models import Q
+from django.db.models import (
+    Count,
+    DecimalField,
+    ExpressionWrapper,
+    F,
+    ProtectedError,
+    Q,
+    Sum,
+)
+from django.db.models.functions import Coalesce
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
@@ -21,6 +32,8 @@ from django.views.generic import (
 from .forms import (
     AdmissionForm,
     BillForm,
+    BillPaymentForm,
+    BillReportForm,
     ClinicalMeasurementForm,
     MedicationEntryForm,
     PatientForm,
@@ -234,9 +247,17 @@ class PatientEditView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["patient_bills"] = self.object.bills.select_related(
-            "consultation_code", "visit", "admission"
+        bills = list(
+            self.object.bills.select_related("consultation_code", "visit", "admission")
         )
+        context["patient_bills"] = bills
+        unpaid_totals = {}
+        for bill in bills:
+            if bill.status == Bill.STATUS_UNPAID:
+                unpaid_totals[bill.currency] = (
+                    unpaid_totals.get(bill.currency, 0) + bill.total_cost
+                )
+        context["unpaid_totals"] = sorted(unpaid_totals.items())
         return context
 
 
@@ -250,24 +271,54 @@ class VisitEditView(
     success_message = _("Visit saved successfully.")
 
 
-class PatientDeleteView(LoginRequiredMixin, DeleteView):
+PROTECTED_DELETE_MESSAGE = _(
+    "Cannot delete this record because it has paid or cancelled bills. "
+    "Bills with an invoice number must be kept."
+)
+
+
+class ProtectedDeleteMixin:
+    """Refuse deletes that would remove paid or cancelled bills (#68).
+
+    Subclasses set ``delete_success_message``. The confirm page lists the
+    blocking bills; ``ProtectedError`` from the model is the backstop.
+    """
+
+    delete_success_message = None
+
+    def get_finalized_bills(self):
+        return self.object.bills.exclude(status=Bill.STATUS_UNPAID)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["finalized_bills"] = self.get_finalized_bills()
+        return context
+
+    def form_valid(self, form):
+        if self.get_finalized_bills().exists():
+            messages.error(self.request, PROTECTED_DELETE_MESSAGE)
+            return redirect(self.request.path)
+        try:
+            response = super().form_valid(form)
+        except ProtectedError:
+            messages.error(self.request, PROTECTED_DELETE_MESSAGE)
+            return redirect(self.request.path)
+        messages.success(self.request, self.delete_success_message)
+        return response
+
+
+class PatientDeleteView(LoginRequiredMixin, ProtectedDeleteMixin, DeleteView):
     model = Patient
     template_name = "registryform/confirm_delete.html"
     success_url = "/patients"
-
-    def form_valid(self, form):
-        messages.success(self.request, _("Patient deleted successfully."))
-        return super().form_valid(form)
+    delete_success_message = _("Patient deleted successfully.")
 
 
-class VisitDeleteView(LoginRequiredMixin, DeleteView):
+class VisitDeleteView(LoginRequiredMixin, ProtectedDeleteMixin, DeleteView):
     model = Visit
     template_name = "registryform/confirm_delete.html"
     success_url = "/visits"
-
-    def form_valid(self, form):
-        messages.success(self.request, _("Visit deleted successfully."))
-        return super().form_valid(form)
+    delete_success_message = _("Visit deleted successfully.")
 
 
 class AdmissionCreateView(
@@ -322,14 +373,11 @@ class AdmissionEditView(
     success_message = _("Admission saved successfully.")
 
 
-class AdmissionDeleteView(LoginRequiredMixin, DeleteView):
+class AdmissionDeleteView(LoginRequiredMixin, ProtectedDeleteMixin, DeleteView):
     model = Admission
     template_name = "registryform/confirm_delete.html"
     success_url = "/admissions"
-
-    def form_valid(self, form):
-        messages.success(self.request, _("Admission deleted successfully."))
-        return super().form_valid(form)
+    delete_success_message = _("Admission deleted successfully.")
 
 
 class BillListView(LoginRequiredMixin, SearchableListMixin, ListView):
@@ -343,9 +391,13 @@ class BillListView(LoginRequiredMixin, SearchableListMixin, ListView):
         patient_id = self.request.GET.get("patient", "").strip()
         visit_id = self.request.GET.get("visit", "").strip()
         admission_id = self.request.GET.get("admission", "").strip()
+        status = self.request.GET.get("status", "").strip()
 
         if patient_id:
             qs = qs.filter(patient_id=patient_id)
+
+        if status in dict(Bill.STATUS_CHOICES):
+            qs = qs.filter(status=status)
 
         if visit_id:
             qs = qs.filter(visit_id=visit_id)
@@ -373,6 +425,8 @@ class BillListView(LoginRequiredMixin, SearchableListMixin, ListView):
             if admission_id
             else None
         )
+        context["status_choices"] = Bill.STATUS_CHOICES
+        context["selected_status"] = self.request.GET.get("status", "")
         return context
 
 
@@ -409,7 +463,27 @@ class BillCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
         return initial
 
 
-class BillEditView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
+class UnpaidBillRequiredMixin:
+    """Redirect with an error if the bill is no longer unpaid.
+
+    Paid bills can only be cancelled and cancelled bills are final (#68).
+    Place after LoginRequiredMixin so anonymous users are redirected to login.
+    """
+
+    def dispatch(self, request, *args, **kwargs):
+        bill = get_object_or_404(Bill, pk=kwargs["pk"])
+        if not bill.is_editable:
+            messages.error(
+                request,
+                _("Only unpaid bills can be changed. Cancel the bill instead."),
+            )
+            return redirect("bill_list")
+        return super().dispatch(request, *args, **kwargs)
+
+
+class BillEditView(
+    LoginRequiredMixin, UnpaidBillRequiredMixin, SuccessMessageMixin, UpdateView
+):
     model = Bill
     form_class = BillForm
     template_name = "registryform/bill_form.html"
@@ -417,7 +491,7 @@ class BillEditView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     success_message = _("Bill saved successfully.")
 
 
-class BillDeleteView(LoginRequiredMixin, DeleteView):
+class BillDeleteView(LoginRequiredMixin, UnpaidBillRequiredMixin, DeleteView):
     model = Bill
     template_name = "registryform/confirm_delete.html"
     success_url = "/bills"
@@ -425,6 +499,131 @@ class BillDeleteView(LoginRequiredMixin, DeleteView):
     def form_valid(self, form):
         messages.success(self.request, _("Bill deleted successfully."))
         return super().form_valid(form)
+
+
+class BillPayView(
+    LoginRequiredMixin, UnpaidBillRequiredMixin, SuccessMessageMixin, UpdateView
+):
+    model = Bill
+    form_class = BillPaymentForm
+    template_name = "registryform/bill_pay.html"
+    success_url = "/bills"
+    success_message = _("Bill marked as paid.")
+
+    def form_valid(self, form):
+        self.object.mark_paid(form.cleaned_data["payment_method"])
+        messages.success(self.request, self.success_message)
+        return redirect(self.get_success_url())
+
+
+class BillCancelView(LoginRequiredMixin, TemplateView):
+    template_name = "registryform/bill_cancel.html"
+
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return super().dispatch(request, *args, **kwargs)
+        self.bill = get_object_or_404(
+            Bill.objects.select_related("patient", "consultation_code"), pk=kwargs["pk"]
+        )
+        if self.bill.status == Bill.STATUS_CANCELLED:
+            messages.error(request, _("This bill is already cancelled."))
+            return redirect("bill_list")
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["bill"] = self.bill
+        return context
+
+    def post(self, request, *args, **kwargs):
+        self.bill.cancel()
+        messages.success(request, _("Bill cancelled."))
+        return redirect("bill_list")
+
+
+def _bill_total_expression():
+    return ExpressionWrapper(
+        F("consultation_code__fixed_cost") + F("additional_cost"),
+        output_field=DecimalField(max_digits=12, decimal_places=2),
+    )
+
+
+class BillReportView(LoginRequiredMixin, TemplateView):
+    """Daily/monthly totals of paid bills, by payment method and by doctor."""
+
+    template_name = "registryform/bill_report.html"
+
+    def get_period(self):
+        form = BillReportForm(self.request.GET or None)
+        today = timezone.localdate()
+        if form.is_valid():
+            period = form.cleaned_data["period"]
+            day = form.cleaned_data["date"]
+        else:
+            period = BillReportForm.PERIOD_DAY
+            day = today
+            form = BillReportForm(initial={"period": period, "date": day})
+
+        if period == BillReportForm.PERIOD_MONTH:
+            first = day.replace(day=1)
+            next_first = (first + timedelta(days=32)).replace(day=1)
+        else:
+            first = day
+            next_first = day + timedelta(days=1)
+        start = timezone.make_aware(datetime.combine(first, time.min))
+        end = timezone.make_aware(datetime.combine(next_first, time.min))
+        return form, period, first, start, end
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        form, period, first, start, end = self.get_period()
+        paid = Bill.objects.filter(
+            status=Bill.STATUS_PAID, paid_at__gte=start, paid_at__lt=end
+        )
+        total = _bill_total_expression()
+
+        method_labels = dict(Bill.PAYMENT_METHOD_CHOICES)
+        by_method = list(
+            paid.values("payment_method", "currency")
+            .annotate(total=Sum(total), count=Count("pk"))
+            .order_by("currency", "payment_method")
+        )
+        for row in by_method:
+            row["label"] = method_labels.get(row["payment_method"], row["payment_method"])
+
+        by_doctor = list(
+            paid.annotate(doctor_pk=Coalesce("visit__doctor", "admission__doctor"))
+            .values("doctor_pk", "currency")
+            .annotate(total=Sum(total), count=Count("pk"))
+            .order_by("currency", "doctor_pk")
+        )
+        doctors = Doctor.objects.in_bulk(
+            [row["doctor_pk"] for row in by_doctor if row["doctor_pk"]]
+        )
+        for row in by_doctor:
+            doctor = doctors.get(row["doctor_pk"])
+            row["doctor"] = doctor
+        by_doctor.sort(
+            key=lambda r: (
+                r["currency"],
+                r["doctor"] is None,
+                (r["doctor"].lastname, r["doctor"].firstname) if r["doctor"] else ("", ""),
+            )
+        )
+
+        context.update(
+            form=form,
+            period=period,
+            period_start=first,
+            by_method=by_method,
+            by_doctor=by_doctor,
+            totals=list(
+                paid.values("currency")
+                .annotate(total=Sum(total), count=Count("pk"))
+                .order_by("currency")
+            ),
+        )
+        return context
 
 
 class MedicationPlanView(LoginRequiredMixin, TemplateView):

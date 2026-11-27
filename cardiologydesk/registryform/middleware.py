@@ -34,6 +34,7 @@ class AuditLoggingMiddleware(MiddlewareMixin):
                 or "admission" in path
                 or "measurement" in path
                 or "encounter" in path
+                or "bill" in path
             ):
                 AuditLog.objects.create(
                     user=user,
