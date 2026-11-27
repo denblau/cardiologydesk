@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CardiologyDesk 1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-27 20:55+0200\n"
+"POT-Creation-Date: 2026-11-27 21:36+0200\n"
 "PO-Revision-Date: 2026-04-14 18:40+0000\n"
 "Last-Translator: \n"
 "Language-Team: Romanian\n"
@@ -312,7 +312,7 @@ msgid "Reason"
 msgstr "Motiv"
 
 #: registryform/forms.py:124 registryform/forms.py:351
-#: registryform/models.py:776
+#: registryform/models.py:812
 #: registryform/templates/registryform/measurement_list.html:29
 msgid "Notes"
 msgstr "Note"
@@ -353,11 +353,11 @@ msgstr "Cost suplimentar"
 msgid "Currency"
 msgstr "Monedă"
 
-#: registryform/forms.py:221 registryform/models.py:635
+#: registryform/forms.py:221 registryform/models.py:671
 msgid "The selected visit must belong to the selected patient."
 msgstr "Vizita selectată trebuie să aparțină pacientului selectat."
 
-#: registryform/forms.py:224 registryform/models.py:644
+#: registryform/forms.py:224 registryform/models.py:680
 msgid "The selected admission must belong to the selected patient."
 msgstr "Internarea selectată trebuie să aparțină pacientului selectat."
 
@@ -426,7 +426,7 @@ msgstr "bpm"
 msgid "breaths/min"
 msgstr "resp/min"
 
-#: registryform/forms.py:332 registryform/models.py:677
+#: registryform/forms.py:332 registryform/models.py:713
 msgid "Measurement Date"
 msgstr "Data măsurătorii"
 
@@ -438,11 +438,11 @@ msgstr "TA sistolică"
 msgid "Diastolic BP"
 msgstr "TA diastolică"
 
-#: registryform/forms.py:335 registryform/models.py:687
+#: registryform/forms.py:335 registryform/models.py:723
 msgid "Heart Rate"
 msgstr "Frecvență cardiacă"
 
-#: registryform/forms.py:336 registryform/models.py:690
+#: registryform/forms.py:336 registryform/models.py:726
 msgid "Respiratory Rate"
 msgstr "Frecvență respiratorie"
 
@@ -450,35 +450,35 @@ msgstr "Frecvență respiratorie"
 msgid "SpO₂"
 msgstr "SpO₂"
 
-#: registryform/forms.py:338 registryform/models.py:704
+#: registryform/forms.py:338 registryform/models.py:740
 msgid "Body Temperature"
 msgstr "Temperatură corporală"
 
-#: registryform/forms.py:339 registryform/models.py:708
+#: registryform/forms.py:339 registryform/models.py:744
 msgid "Weight"
 msgstr "Greutate"
 
-#: registryform/forms.py:340 registryform/models.py:711
+#: registryform/forms.py:340 registryform/models.py:747
 msgid "Height"
 msgstr "Înălțime"
 
-#: registryform/forms.py:341 registryform/models.py:719
+#: registryform/forms.py:341 registryform/models.py:755
 msgid "Total Cholesterol"
 msgstr "Colesterol total"
 
-#: registryform/forms.py:342 registryform/models.py:726
+#: registryform/forms.py:342 registryform/models.py:762
 msgid "LDL Cholesterol"
 msgstr "Colesterol LDL"
 
-#: registryform/forms.py:343 registryform/models.py:733
+#: registryform/forms.py:343 registryform/models.py:769
 msgid "HDL Cholesterol"
 msgstr "Colesterol HDL"
 
-#: registryform/forms.py:344 registryform/models.py:740
+#: registryform/forms.py:344 registryform/models.py:776
 msgid "Triglycerides"
 msgstr "Trigliceride"
 
-#: registryform/forms.py:345 registryform/models.py:748
+#: registryform/forms.py:345 registryform/models.py:784
 msgid "Blood Glucose"
 msgstr "Glicemie"
 
@@ -486,19 +486,19 @@ msgstr "Glicemie"
 msgid "LVEF"
 msgstr "LVEF"
 
-#: registryform/forms.py:347 registryform/models.py:763
+#: registryform/forms.py:347 registryform/models.py:799
 msgid "NT-proBNP"
 msgstr "NT-proBNP"
 
-#: registryform/forms.py:348 registryform/models.py:767
+#: registryform/forms.py:348 registryform/models.py:803
 msgid "QTc Interval"
 msgstr "Interval QTc"
 
-#: registryform/forms.py:349 registryform/models.py:770
+#: registryform/forms.py:349 registryform/models.py:806
 msgid "PR Interval"
 msgstr "Interval PR"
 
-#: registryform/forms.py:350 registryform/models.py:773
+#: registryform/forms.py:350 registryform/models.py:809
 msgid "QRS Duration"
 msgstr "Durata QRS"
 
@@ -550,110 +550,122 @@ msgid ""
 msgstr ""
 "Pacientul '%(patient)s' are deja o programare între %(start)s și %(end)s."
 
-#: registryform/models.py:470
+#: registryform/models.py:452 registryform/views.py:275
+msgid ""
+"Cannot delete this record because it has paid or cancelled bills. Bills with"
+" an invoice number must be kept."
+msgstr ""
+"Această înregistrare nu poate fi ștearsă deoarece are facturi plătite sau "
+"anulate. Facturile cu număr de factură trebuie păstrate."
+
+#: registryform/models.py:489
 msgid "Unpaid"
 msgstr "Neplătită"
 
-#: registryform/models.py:471
+#: registryform/models.py:490
 msgid "Paid"
 msgstr "Plătită"
 
-#: registryform/models.py:472
+#: registryform/models.py:491
 msgid "Cancelled"
 msgstr "Anulată"
 
-#: registryform/models.py:480
+#: registryform/models.py:499
 msgid "Cash"
 msgstr "Numerar"
 
-#: registryform/models.py:481
+#: registryform/models.py:500
 msgid "Card"
 msgstr "Card"
 
-#: registryform/models.py:482
+#: registryform/models.py:501
 msgid "Bank transfer"
 msgstr "Transfer bancar"
 
-#: registryform/models.py:483
+#: registryform/models.py:502
 msgid "Insurance"
 msgstr "Asigurare"
 
-#: registryform/models.py:560
+#: registryform/models.py:589
 msgid "Cancelled bills cannot be changed."
 msgstr "Facturile anulate nu pot fi modificate."
 
-#: registryform/models.py:567
+#: registryform/models.py:596
 msgid "Paid bills cannot be edited, only cancelled."
 msgstr "Facturile plătite nu pot fi editate, doar anulate."
 
-#: registryform/models.py:588
+#: registryform/models.py:618
+msgid "Paid or cancelled bills cannot be deleted."
+msgstr "Facturile plătite sau anulate nu pot fi șterse."
+
+#: registryform/models.py:624
 msgid "Only unpaid bills can be marked as paid."
 msgstr "Doar facturile neplătite pot fi marcate ca plătite."
 
-#: registryform/models.py:591
+#: registryform/models.py:627
 msgid "Select a valid payment method."
 msgstr "Selectați o metodă de plată validă."
 
-#: registryform/models.py:599 registryform/views.py:494
+#: registryform/models.py:635 registryform/views.py:529
 msgid "This bill is already cancelled."
 msgstr "Această factură este deja anulată."
 
-#: registryform/models.py:621
+#: registryform/models.py:657
 msgid "Paid bills require a payment date and payment method."
 msgstr "Facturile plătite necesită data și metoda de plată."
 
-#: registryform/models.py:626
+#: registryform/models.py:662
 msgid "Select either a visit or an admission for the bill."
 msgstr "Selectați fie o vizită, fie o internare pentru factură."
 
-#: registryform/models.py:678
+#: registryform/models.py:714
 #: registryform/templates/registryform/measurement_form.html:29
 msgid "Sequence"
 msgstr "Secvență"
 
-#: registryform/models.py:681
+#: registryform/models.py:717
 msgid "Systolic Blood Pressure"
 msgstr "Tensiune arterială sistolică"
 
-#: registryform/models.py:684
+#: registryform/models.py:720
 msgid "Diastolic Blood Pressure"
 msgstr "Tensiune arterială diastolică"
 
-#: registryform/models.py:697
+#: registryform/models.py:733
 msgid "Oxygen Saturation (SpO₂)"
 msgstr "Saturație oxigen (SpO₂)"
 
-#: registryform/models.py:756
+#: registryform/models.py:792
 msgid "Left Ventricular Ejection Fraction (LVEF)"
 msgstr "Fracție de ejecție VS (LVEF)"
 
-#: registryform/models.py:782
+#: registryform/models.py:818
 msgid "Clinical Measurement"
 msgstr "Măsurătoare clinică"
 
-#: registryform/models.py:783
+#: registryform/models.py:819
 #: registryform/templates/registryform/measurement_list.html:5
 #: registryform/templates/registryform/measurement_list.html:11
 #: registryform/templates/registryform/patient_form.html:109
 msgid "Clinical Measurements"
 msgstr "Măsurători clinice"
 
-#: registryform/models.py:824
+#: registryform/models.py:860
 msgid "Read"
 msgstr "Citire"
 
-#: registryform/models.py:825
+#: registryform/models.py:861
 msgid "Create"
 msgstr "Creare"
 
-#: registryform/models.py:826
+#: registryform/models.py:862
 msgid "Update"
 msgstr "Actualizare"
 
-#: registryform/models.py:827
+#: registryform/models.py:863
 #: registryform/templates/registryform/admission_form.html:47
 #: registryform/templates/registryform/bill_form.html:40
-#: registryform/templates/registryform/confirm_delete.html:18
+#: registryform/templates/registryform/confirm_delete.html:33
 #: registryform/templates/registryform/measurement_form.html:131
 #: registryform/templates/registryform/measurement_list.html:44
 #: registryform/templates/registryform/medication_entry_form.html:37
@@ -663,7 +675,7 @@ msgstr "Actualizare"
 msgid "Delete"
 msgstr "Ștergere"
 
-#: registryform/models.py:828
+#: registryform/models.py:864
 msgid "Partial Update"
 msgstr "Actualizare parțială"
 
@@ -879,7 +891,7 @@ msgstr "Salvează"
 #: registryform/templates/registryform/admission_form.html:37
 #: registryform/templates/registryform/bill_form.html:36
 #: registryform/templates/registryform/bill_pay.html:26
-#: registryform/templates/registryform/confirm_delete.html:21
+#: registryform/templates/registryform/confirm_delete.html:36
 #: registryform/templates/registryform/measurement_form.html:126
 #: registryform/templates/registryform/medication_entry_form.html:32
 #: registryform/templates/registryform/patient_form.html:29
@@ -918,6 +930,7 @@ msgstr ""
 "evidență."
 
 #: registryform/templates/registryform/bill_cancel.html:24
+#: registryform/templates/registryform/confirm_delete.html:23
 msgid "Back"
 msgstr "Înapoi"
 
@@ -995,7 +1008,15 @@ msgstr[2] "%(counter)s de facturi"
 msgid "Confirm Delete"
 msgstr "Confirmare ștergere"
 
-#: registryform/templates/registryform/confirm_delete.html:12
+#: registryform/templates/registryform/confirm_delete.html:14
+msgid ""
+"This record cannot be deleted because it has paid or cancelled bills. Bills "
+"with an invoice number must be kept."
+msgstr ""
+"Această înregistrare nu poate fi ștearsă deoarece are facturi plătite sau "
+"anulate. Facturile cu număr de factură trebuie păstrate."
+
+#: registryform/templates/registryform/confirm_delete.html:27
 #, python-format
 msgid "Are you sure you want to delete %(object)s?"
 msgstr "Sunteți sigur că doriți să ștergeți %(object)s?"
@@ -1368,72 +1389,72 @@ msgstr "Adaugă vizită nouă"
 msgid "Patient Nr.:"
 msgstr "Nr. pacient:"
 
-#: registryform/views.py:187 registryform/views.py:238
+#: registryform/views.py:195 registryform/views.py:246
 msgid "Patient saved successfully."
 msgstr "Pacientul a fost salvat cu succes."
 
-#: registryform/views.py:197 registryform/views.py:263
+#: registryform/views.py:205 registryform/views.py:271
 msgid "Visit saved successfully."
 msgstr "Vizita a fost salvată cu succes."
 
-#: registryform/views.py:272
+#: registryform/views.py:314
 msgid "Patient deleted successfully."
 msgstr "Pacientul a fost șters cu succes."
 
-#: registryform/views.py:282
+#: registryform/views.py:321
 msgid "Visit deleted successfully."
 msgstr "Vizita a fost ștearsă cu succes."
 
-#: registryform/views.py:293 registryform/views.py:335
+#: registryform/views.py:331 registryform/views.py:373
 msgid "Admission saved successfully."
 msgstr "Internarea a fost salvată cu succes."
 
-#: registryform/views.py:344
+#: registryform/views.py:380
 msgid "Admission deleted successfully."
 msgstr "Internarea a fost ștearsă cu succes."
 
-#: registryform/views.py:403 registryform/views.py:456
+#: registryform/views.py:438 registryform/views.py:491
 msgid "Bill saved successfully."
 msgstr "Factura a fost salvată cu succes."
 
-#: registryform/views.py:443
+#: registryform/views.py:478
 msgid "Only unpaid bills can be changed. Cancel the bill instead."
 msgstr ""
 "Doar facturile neplătite pot fi modificate. Anulați factura în schimb."
 
-#: registryform/views.py:465
+#: registryform/views.py:500
 msgid "Bill deleted successfully."
 msgstr "Factura a fost ștearsă cu succes."
 
-#: registryform/views.py:476
+#: registryform/views.py:511
 msgid "Bill marked as paid."
 msgstr "Factura a fost marcată ca plătită."
 
-#: registryform/views.py:505
+#: registryform/views.py:540
 msgid "Bill cancelled."
 msgstr "Factura a fost anulată."
 
-#: registryform/views.py:611
+#: registryform/views.py:646
 msgid "Medication added successfully."
 msgstr "Medicația a fost adăugată cu succes."
 
-#: registryform/views.py:641
+#: registryform/views.py:676
 msgid "Medication updated successfully."
 msgstr "Medicația a fost actualizată cu succes."
 
-#: registryform/views.py:659
+#: registryform/views.py:694
 msgid "Medication removed successfully."
 msgstr "Medicația a fost eliminată cu succes."
 
-#: registryform/views.py:689
+#: registryform/views.py:724
 msgid "Measurement saved successfully."
 msgstr "Măsurătoarea a fost salvată cu succes."
 
-#: registryform/views.py:720
+#: registryform/views.py:755
 msgid "Measurement updated successfully."
 msgstr "Măsurătoarea a fost actualizată cu succes."
 
-#: registryform/views.py:738
+#: registryform/views.py:773
 msgid "Measurement deleted successfully."
 msgstr "Măsurătoarea a fost ștearsă cu succes."
 

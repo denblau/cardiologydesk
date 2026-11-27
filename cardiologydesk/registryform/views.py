@@ -4,7 +4,15 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
-from django.db.models import Count, DecimalField, ExpressionWrapper, F, Q, Sum
+from django.db.models import (
+    Count,
+    DecimalField,
+    ExpressionWrapper,
+    F,
+    ProtectedError,
+    Q,
+    Sum,
+)
 from django.db.models.functions import Coalesce
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
@@ -263,24 +271,54 @@ class VisitEditView(
     success_message = _("Visit saved successfully.")
 
 
-class PatientDeleteView(LoginRequiredMixin, DeleteView):
+PROTECTED_DELETE_MESSAGE = _(
+    "Cannot delete this record because it has paid or cancelled bills. "
+    "Bills with an invoice number must be kept."
+)
+
+
+class ProtectedDeleteMixin:
+    """Refuse deletes that would remove paid or cancelled bills (#68).
+
+    Subclasses set ``delete_success_message``. The confirm page lists the
+    blocking bills; ``ProtectedError`` from the model is the backstop.
+    """
+
+    delete_success_message = None
+
+    def get_finalized_bills(self):
+        return self.object.bills.exclude(status=Bill.STATUS_UNPAID)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["finalized_bills"] = self.get_finalized_bills()
+        return context
+
+    def form_valid(self, form):
+        if self.get_finalized_bills().exists():
+            messages.error(self.request, PROTECTED_DELETE_MESSAGE)
+            return redirect(self.request.path)
+        try:
+            response = super().form_valid(form)
+        except ProtectedError:
+            messages.error(self.request, PROTECTED_DELETE_MESSAGE)
+            return redirect(self.request.path)
+        messages.success(self.request, self.delete_success_message)
+        return response
+
+
+class PatientDeleteView(LoginRequiredMixin, ProtectedDeleteMixin, DeleteView):
     model = Patient
     template_name = "registryform/confirm_delete.html"
     success_url = "/patients"
-
-    def form_valid(self, form):
-        messages.success(self.request, _("Patient deleted successfully."))
-        return super().form_valid(form)
+    delete_success_message = _("Patient deleted successfully.")
 
 
-class VisitDeleteView(LoginRequiredMixin, DeleteView):
+class VisitDeleteView(LoginRequiredMixin, ProtectedDeleteMixin, DeleteView):
     model = Visit
     template_name = "registryform/confirm_delete.html"
     success_url = "/visits"
-
-    def form_valid(self, form):
-        messages.success(self.request, _("Visit deleted successfully."))
-        return super().form_valid(form)
+    delete_success_message = _("Visit deleted successfully.")
 
 
 class AdmissionCreateView(
@@ -335,14 +373,11 @@ class AdmissionEditView(
     success_message = _("Admission saved successfully.")
 
 
-class AdmissionDeleteView(LoginRequiredMixin, DeleteView):
+class AdmissionDeleteView(LoginRequiredMixin, ProtectedDeleteMixin, DeleteView):
     model = Admission
     template_name = "registryform/confirm_delete.html"
     success_url = "/admissions"
-
-    def form_valid(self, form):
-        messages.success(self.request, _("Admission deleted successfully."))
-        return super().form_valid(form)
+    delete_success_message = _("Admission deleted successfully.")
 
 
 class BillListView(LoginRequiredMixin, SearchableListMixin, ListView):

@@ -438,6 +438,25 @@ class ConsultationCode(models.Model):
         return f"{self.code} - {self.description}"
 
 
+def PROTECT_FINALIZED_BILLS(collector, field, sub_objs, using):
+    """``on_delete`` for Bill FKs: cascade unpaid bills, protect the rest.
+
+    Paid and cancelled bills are financial records with an invoice number,
+    so deleting their patient, visit or admission is refused (#68). Raises
+    ``ProtectedError``, which the admin and delete views report cleanly.
+    """
+    finalized = [bill for bill in sub_objs if bill.status != Bill.STATUS_UNPAID]
+    if finalized:
+        raise models.ProtectedError(
+            _(
+                "Cannot delete this record because it has paid or cancelled bills. "
+                "Bills with an invoice number must be kept."
+            ),
+            finalized,
+        )
+    models.CASCADE(collector, field, sub_objs, using)
+
+
 class InvoiceCounter(models.Model):
     """Monotonic counter for invoice numbers.
 
@@ -488,12 +507,22 @@ class Bill(models.Model):
         ("EUR", "EUR"),
     ]
 
-    patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name="bills")
+    patient = models.ForeignKey(
+        Patient, on_delete=PROTECT_FINALIZED_BILLS, related_name="bills"
+    )
     visit = models.ForeignKey(
-        Visit, on_delete=models.CASCADE, null=True, blank=True, related_name="bills"
+        Visit,
+        on_delete=PROTECT_FINALIZED_BILLS,
+        null=True,
+        blank=True,
+        related_name="bills",
     )
     admission = models.ForeignKey(
-        Admission, on_delete=models.CASCADE, null=True, blank=True, related_name="bills"
+        Admission,
+        on_delete=PROTECT_FINALIZED_BILLS,
+        null=True,
+        blank=True,
+        related_name="bills",
     )
     consultation_code = models.ForeignKey(
         ConsultationCode, on_delete=models.PROTECT, related_name="bills"
@@ -582,6 +611,13 @@ class Bill(models.Model):
             if not self.invoice_number:
                 self.invoice_number = InvoiceCounter.next_value()
             super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        if Bill.objects.filter(pk=self.pk).exclude(status=self.STATUS_UNPAID).exists():
+            raise models.ProtectedError(
+                _("Paid or cancelled bills cannot be deleted."), [self]
+            )
+        return super().delete(*args, **kwargs)
 
     def mark_paid(self, payment_method, paid_at=None):
         if self.status != self.STATUS_UNPAID:

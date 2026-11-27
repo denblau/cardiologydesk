@@ -7,6 +7,7 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
+from django.db.models import ProtectedError
 from django.template.loader import render_to_string
 from django.test import TestCase
 from django.utils import timezone
@@ -2062,3 +2063,106 @@ class BillPaymentTests(TestCase):
         self.assertEqual(bill.status, Bill.STATUS_PAID)
         response = self.client.get(f"/admin/registryform/bill/{bill.pk}/delete/")
         self.assertEqual(response.status_code, 403)
+
+    # --- deletion protection ------------------------------------------
+
+    def test_deleting_visit_with_paid_bill_is_refused(self):
+        bill = self._bill()
+        bill.mark_paid(Bill.PAYMENT_CASH)
+        with self.assertRaises(ProtectedError):
+            bill.visit.delete()
+        self.assertTrue(Visit.objects.filter(pk=bill.visit_id).exists())
+        self.assertTrue(Bill.objects.filter(pk=bill.pk).exists())
+
+    def test_deleting_visit_with_cancelled_bill_is_refused(self):
+        bill = self._bill()
+        bill.cancel()
+        with self.assertRaises(ProtectedError):
+            bill.visit.delete()
+
+    def test_deleting_visit_with_only_unpaid_bills_cascades(self):
+        bill = self._bill()
+        bill.visit.delete()
+        self.assertFalse(Bill.objects.filter(pk=bill.pk).exists())
+
+    def test_deleting_patient_with_paid_bill_is_refused(self):
+        bill = self._bill()
+        bill.mark_paid(Bill.PAYMENT_CARD)
+        with self.assertRaises(ProtectedError):
+            self.patient.delete()
+        # Nothing was deleted: the whole cascade is rolled back.
+        self.assertTrue(Visit.objects.filter(pk=bill.visit_id).exists())
+        self.assertTrue(Encounter.objects.filter(visit_id=bill.visit_id).exists())
+
+    def test_deleting_admission_with_paid_bill_is_refused(self):
+        admission = Admission.objects.create(
+            patient=self.patient, bed=self.bed, admission_date="2026-04-07T12:00Z"
+        )
+        Bill.objects.create(
+            patient=self.patient, admission=admission, consultation_code=self.code
+        ).mark_paid(Bill.PAYMENT_INSURANCE)
+        with self.assertRaises(ProtectedError):
+            admission.delete()
+
+    def test_paid_bill_cannot_be_deleted_directly(self):
+        bill = self._bill()
+        bill.mark_paid(Bill.PAYMENT_CASH)
+        with self.assertRaises(ProtectedError):
+            bill.delete()
+
+    def test_visit_delete_view_explains_and_refuses(self):
+        bill = self._bill()
+        bill.mark_paid(Bill.PAYMENT_CASH)
+        url = f"/visit/delete/{bill.visit_id}/"
+        response = self.client.get(url)
+        self.assertContains(response, bill.invoice_label)
+        self.assertContains(response, "cannot be deleted")
+        response = self.client.post(url, follow=True)
+        self.assertContains(response, "Cannot delete this record")
+        self.assertNotContains(response, "Visit deleted successfully.")
+        self.assertTrue(Visit.objects.filter(pk=bill.visit_id).exists())
+
+    def test_patient_delete_view_refuses_with_paid_bill(self):
+        self._bill().mark_paid(Bill.PAYMENT_CASH)
+        response = self.client.post(f"/patient/delete/{self.patient.pk}/", follow=True)
+        self.assertContains(response, "Cannot delete this record")
+        self.assertTrue(Patient.objects.filter(pk=self.patient.pk).exists())
+
+    def test_visit_delete_view_still_works_with_unpaid_bill(self):
+        bill = self._bill()
+        response = self.client.post(f"/visit/delete/{bill.visit_id}/", follow=True)
+        self.assertContains(response, "Visit deleted successfully.")
+        self.assertFalse(Bill.objects.filter(pk=bill.pk).exists())
+
+    def test_admin_shows_paid_bills_as_protected_on_visit_delete(self):
+        admin_user = get_user_model().objects.create_superuser(
+            "visitadmin", "visitadmin@example.com", "pass1234"
+        )
+        self.client.force_login(admin_user)
+        bill = self._bill()
+        bill.mark_paid(Bill.PAYMENT_CASH)
+        url = f"/admin/registryform/visit/{bill.visit_id}/delete/"
+        response = self.client.get(url)
+        self.assertContains(response, "Cannot delete visit")
+        self.client.post(url, {"post": "yes"})
+        self.assertTrue(Visit.objects.filter(pk=bill.visit_id).exists())
+
+    def test_admin_bulk_delete_refuses_selection_with_paid_bills(self):
+        admin_user = get_user_model().objects.create_superuser(
+            "bulkadmin", "bulkadmin@example.com", "pass1234"
+        )
+        self.client.force_login(admin_user)
+        unpaid = self._bill(hour=8)
+        paid = self._bill(hour=9)
+        paid.mark_paid(Bill.PAYMENT_CASH)
+        self.client.post(
+            "/admin/registryform/bill/",
+            {
+                "action": "delete_selected",
+                "_selected_action": [unpaid.pk, paid.pk],
+                "post": "yes",
+            },
+        )
+        # The whole action is refused; nothing is deleted.
+        self.assertTrue(Bill.objects.filter(pk=unpaid.pk).exists())
+        self.assertTrue(Bill.objects.filter(pk=paid.pk).exists())

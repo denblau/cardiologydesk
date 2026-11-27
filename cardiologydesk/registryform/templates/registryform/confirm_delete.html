@@ -8,6 +8,21 @@
     <h1 class="h3 mb-3">{% trans "Confirm Delete" %}</h1>
     <div class="card border-danger-subtle">
         <div class="card-body">
+            {% if finalized_bills %}
+            <div class="alert alert-danger" role="alert">
+                <p class="mb-2">
+                    {% trans "This record cannot be deleted because it has paid or cancelled bills. Bills with an invoice number must be kept." %}
+                </p>
+                <ul class="mb-0">
+                    {% for bill in finalized_bills %}
+                    <li>{{ bill.invoice_label }} — {{ bill.get_status_display }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            <a class="btn btn-outline-secondary" href="javascript:history.back()">
+                {% trans "Back" %}
+            </a>
+            {% else %}
             <p class="mb-3">
                 {% blocktrans %}Are you sure you want to delete {{ object }}?{% endblocktrans %}
             </p>
@@ -22,6 +37,7 @@
                     </a>
                 </div>
             </form>
+            {% endif %}
         </div>
     </div>
 </div>
