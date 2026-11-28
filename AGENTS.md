@@ -87,15 +87,6 @@ python manage.py migrate --check
 python manage.py runserver
 ```
 
-### Seed Test Data
-
-Generate realistic cardiology test data for development and manual testing:
-
-```bash
-python manage.py seed_data
-python manage.py seed_data --clear   # reset before re-seeding
-```
-
 ### Django Shell
 
 ```bash
