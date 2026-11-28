@@ -7,10 +7,13 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
+from django.db import connection
+from django.db.migrations.executor import MigrationExecutor
 from django.db.models import ProtectedError
 from django.template.loader import render_to_string
-from django.test import TestCase
+from django.test import TestCase, TransactionTestCase
 from django.utils import timezone
+from encrypted_model_fields.fields import decrypt_str
 
 from .form_mixins import FormControlMixin
 from .forms import AdmissionForm, ClinicalMeasurementForm, PatientForm, VisitForm
@@ -2166,3 +2169,81 @@ class BillPaymentTests(TestCase):
         # The whole action is refused; nothing is deleted.
         self.assertTrue(Bill.objects.filter(pk=unpaid.pk).exists())
         self.assertTrue(Bill.objects.filter(pk=paid.pk).exists())
+
+
+class MeasurementNotesEncryptionTests(TestCase):
+    """ClinicalMeasurement.notes is PHI and must be stored encrypted (#50)."""
+
+    def _raw_notes(self, table, pk_col, pk):
+        with connection.cursor() as cursor:
+            cursor.execute(f"SELECT notes FROM {table} WHERE {pk_col} = %s", [pk])
+            return cursor.fetchone()[0]
+
+    def test_notes_stored_as_ciphertext(self):
+        patient = Patient.objects.create(firstname="Enc", lastname="Rypt")
+        m = ClinicalMeasurement.objects.create(
+            patient=patient, measured_at=date(2026, 4, 1), notes="Palpitations at night"
+        )
+        raw = self._raw_notes("registryform_clinicalmeasurement", "id", m.pk)
+        self.assertNotIn("Palpitations", raw)
+        m.refresh_from_db()
+        self.assertEqual(m.notes, "Palpitations at night")
+
+    def test_history_notes_stored_as_ciphertext(self):
+        patient = Patient.objects.create(firstname="Enc", lastname="Hist")
+        m = ClinicalMeasurement.objects.create(
+            patient=patient, measured_at=date(2026, 4, 1), notes="Syncope episode"
+        )
+        h = m.history.get()
+        raw = self._raw_notes(
+            "registryform_historicalclinicalmeasurement", "history_id", h.history_id
+        )
+        self.assertNotIn("Syncope", raw)
+        self.assertEqual(h.notes, "Syncope episode")
+
+
+class MeasurementNotesMigrationTests(TransactionTestCase):
+    """Existing plaintext notes are encrypted by migration 0007 (#50)."""
+
+    migrate_from = ("registryform", "0006_encrypt_measurement_notes")
+    migrate_to = ("registryform", "0007_encrypt_existing_measurement_notes")
+
+    def setUp(self):
+        executor = MigrationExecutor(connection)
+        executor.migrate([self.migrate_from])
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "INSERT INTO registryform_patient (firstname, lastname, registration_date)"
+                " VALUES ('Old', 'Row', %s)",
+                [timezone.now()],
+            )
+            patient_id = cursor.lastrowid
+            # Simulate rows written before the field was encrypted.
+            cursor.execute(
+                "INSERT INTO registryform_clinicalmeasurement"
+                " (patient_id, measured_at, sequence, notes) VALUES (%s, %s, 1, %s)",
+                [patient_id, "2026-01-01", "Legacy plaintext note"],
+            )
+            self.measurement_id = cursor.lastrowid
+
+    def tearDown(self):
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        executor.migrate(executor.loader.graph.leaf_nodes())
+
+    def test_existing_notes_encrypted_and_still_readable(self):
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        executor.migrate([self.migrate_to])
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT notes FROM registryform_clinicalmeasurement WHERE id = %s",
+                [self.measurement_id],
+            )
+            raw = cursor.fetchone()[0]
+        self.assertNotIn("Legacy", raw)
+        self.assertEqual(decrypt_str(raw), "Legacy plaintext note")
+        self.assertEqual(
+            ClinicalMeasurement.objects.get(pk=self.measurement_id).notes,
+            "Legacy plaintext note",
+        )
