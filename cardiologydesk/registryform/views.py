@@ -62,6 +62,14 @@ class PatientDatalistMixin:
         return context
 
 
+class CreatedByMixin:
+    """Stamp ``created_by`` with the signed-in user on create (#69)."""
+
+    def form_valid(self, form):
+        form.instance.created_by = self.request.user
+        return super().form_valid(form)
+
+
 class SearchableListMixin:
     search_fields = []
 
@@ -196,7 +204,7 @@ class PatientCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
 
 
 class VisitCreateView(
-    LoginRequiredMixin, PatientDatalistMixin, SuccessMessageMixin, CreateView
+    LoginRequiredMixin, CreatedByMixin, PatientDatalistMixin, SuccessMessageMixin, CreateView
 ):
     model = Visit
     form_class = VisitForm
@@ -322,7 +330,7 @@ class VisitDeleteView(LoginRequiredMixin, ProtectedDeleteMixin, DeleteView):
 
 
 class AdmissionCreateView(
-    LoginRequiredMixin, PatientDatalistMixin, SuccessMessageMixin, CreateView
+    LoginRequiredMixin, CreatedByMixin, PatientDatalistMixin, SuccessMessageMixin, CreateView
 ):
     model = Admission
     form_class = AdmissionForm
@@ -430,7 +438,7 @@ class BillListView(LoginRequiredMixin, SearchableListMixin, ListView):
         return context
 
 
-class BillCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
+class BillCreateView(LoginRequiredMixin, CreatedByMixin, SuccessMessageMixin, CreateView):
     model = Bill
     form_class = BillForm
     template_name = "registryform/bill_form.html"
@@ -716,7 +724,7 @@ class ClinicalMeasurementListView(LoginRequiredMixin, ListView):
 
 
 class ClinicalMeasurementCreateView(
-    LoginRequiredMixin, SuccessMessageMixin, CreateView
+    LoginRequiredMixin, CreatedByMixin, SuccessMessageMixin, CreateView
 ):
     model = ClinicalMeasurement
     form_class = ClinicalMeasurementForm

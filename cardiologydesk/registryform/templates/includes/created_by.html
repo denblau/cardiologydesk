@@ -1,0 +1,4 @@
+{% load i18n %}{% if object.pk %}<p class="text-body-secondary small mb-3">
+    {% trans "Created by" %}
+    {% if object.created_by %}{{ object.created_by.get_full_name|default:object.created_by.get_username }}{% else %}{% trans "unknown" %}{% endif %}
+</p>{% endif %}

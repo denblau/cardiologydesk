@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
@@ -13,6 +14,23 @@ from encrypted_model_fields.fields import (
     EncryptedTextField,
 )
 from simple_history.models import HistoricalRecords
+
+
+def created_by_field():
+    """Who created the record (#69). Attribution only, not permissions.
+
+    Points at the user account, not a Doctor: receptionists without a Doctor
+    record also book visits and admissions.
+    """
+    return models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        editable=False,
+        related_name="+",
+        verbose_name=_("Created by"),
+    )
 
 
 def _ensure_datetime(val):
@@ -81,6 +99,16 @@ class Doctor(models.Model):
     specialization = models.CharField(
         max_length=100, null=True, choices=CATEGORY_CHOICES, default="General"
     )
+    # Optional: doctors without a login, and accounts that aren't doctors
+    # (e.g. receptionists), are both valid (#69).
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="doctor_profile",
+        verbose_name=_("User account"),
+    )
 
     history = HistoricalRecords()
 
@@ -135,6 +163,8 @@ class Visit(models.Model):
         on_delete=models.PROTECT,
         limit_choices_to={"room_type": "examination"},
     )
+
+    created_by = created_by_field()
 
     history = HistoricalRecords()
 
@@ -207,6 +237,8 @@ class Admission(models.Model):
     discharge_date = models.DateTimeField(blank=True)
     reason = EncryptedTextField(max_length=1000, null=True)
     notes = EncryptedTextField(max_length=2000, null=True, blank=True)
+
+    created_by = created_by_field()
 
     history = HistoricalRecords()
 
@@ -539,6 +571,8 @@ class Bill(models.Model):
         max_length=20, choices=PAYMENT_METHOD_CHOICES, blank=True
     )
 
+    created_by = created_by_field()
+
     history = HistoricalRecords()
 
     class Meta:
@@ -810,6 +844,8 @@ class ClinicalMeasurement(models.Model):
     )
 
     notes = EncryptedTextField(null=True, blank=True, verbose_name=_("Notes"))
+    created_by = created_by_field()
+
     history = HistoricalRecords()
 
     class Meta:

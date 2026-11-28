@@ -9,6 +9,7 @@
 <h1 class="h3 mb-3">
     {% if form.instance.pk %}{% trans "Edit Bill" %} {{ form.instance.invoice_label }}{% else %}{% trans "Add New Bill" %}{% endif %}
 </h1>
+{% include "includes/created_by.html" with object=form.instance %}
 
 <form method="post">
     {% csrf_token %}

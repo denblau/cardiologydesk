@@ -13,6 +13,7 @@
         {% trans "New Measurement" %}
     {% endif %}
 </h1>
+{% include "includes/created_by.html" with object=form.instance %}
 
 <form method="post">
     {% csrf_token %}
