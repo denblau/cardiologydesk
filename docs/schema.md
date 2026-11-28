@@ -72,6 +72,7 @@ erDiagram
         int duration "minutes, default 30"
         int doctor_id FK
         int room_id FK "examination rooms only"
+        string status "scheduled | checked_in | in_progress | completed | cancelled | no_show"
         int created_by_id FK "nullable, CustomUser"
     }
 
@@ -217,6 +218,7 @@ erDiagram
 
 - Fields marked **`encrypted`** use `django-encrypted-model-fields` and are stored ciphertext-only in the database (`Patient.medicalhistory`, `Patient.dateofbirth`, `Visit.details`, `Admission.reason`, `Admission.notes`, `MedicationEntry.name`, `MedicationEntry.quantity`, `MedicationEntry.frequency`, `MedicationEntry.extra_indications`, `ClinicalMeasurement.notes`).
 - `Encounter` represents a scheduled booking in a `Room` (examination room for visits, bed in ward room for admissions). Every `Room` tracks its scheduled bookings via `room.encounters`. `Encounter` enforces non-overlapping bookings via validation logic and constraints (`start_time < end_time` and XOR on `visit`/`admission`).
+- `Visit.status` workflow: `scheduled` → `checked_in` → `in_progress` → `completed`, plus `cancelled` / `no_show` (allowed moves are in `Visit.TRANSITIONS`, applied with `Visit.set_status()`; backward moves undo mis-clicks). Cancelled and no-show visits keep their `Encounter` (still in history and on the calendar) but are excluded from conflict checks, so their slot can be rebooked. Reinstating one re-runs conflict detection.
 - `Visit.room` is limited to examination rooms (`room_type = 'examination'`) and is mandatory. `Visit.duration` is mandatory with a default of 30 minutes.
 - `Admission.bed` is mandatory and limited to ward rooms. `Admission.duration` is mandatory with a default of 12 hours. `discharge_date` is mandatory and auto-computed if omitted on the form.
 - `Bill` has a database-level `CheckConstraint` (`bill_requires_single_encounter`) that enforces exactly one of `visit` or `admission` to be set (the XOR relationship shown above).

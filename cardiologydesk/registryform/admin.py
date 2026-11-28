@@ -50,9 +50,11 @@ class VisitAdmin(CreatedByAdminMixin, SimpleHistoryAdmin):
         "duration",
         "creationdate",
         "doctor",
+        "status",
     ]
     search_fields = ["patientnumber__id"]
-    history_list_display = ["visitdatetime", "duration", "creationdate"]
+    list_filter = ["status"]
+    history_list_display = ["status", "visitdatetime", "duration", "creationdate"]
 
 
 # Doctor model is only managed in admin

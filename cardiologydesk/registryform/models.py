@@ -150,6 +150,34 @@ class Bed(models.Model):
 
 
 class Visit(models.Model):
+    STATUS_SCHEDULED = "scheduled"
+    STATUS_CHECKED_IN = "checked_in"
+    STATUS_IN_PROGRESS = "in_progress"
+    STATUS_COMPLETED = "completed"
+    STATUS_CANCELLED = "cancelled"
+    STATUS_NO_SHOW = "no_show"
+    STATUS_CHOICES = [
+        (STATUS_SCHEDULED, _("Scheduled")),
+        (STATUS_CHECKED_IN, _("Checked in")),
+        (STATUS_IN_PROGRESS, _("In progress")),
+        (STATUS_COMPLETED, _("Completed")),
+        (STATUS_CANCELLED, _("Cancelled")),
+        (STATUS_NO_SHOW, _("No-show")),
+    ]
+    # Visits in these states don't occupy their slot (#66): they are left out
+    # of conflict checks but stay in the records and the calendar.
+    INACTIVE_STATUSES = (STATUS_CANCELLED, STATUS_NO_SHOW)
+    # Allowed status changes. The backward steps undo a mis-click (e.g. a
+    # late patient marked no-show); reinstating re-checks for conflicts.
+    TRANSITIONS = {
+        STATUS_SCHEDULED: (STATUS_CHECKED_IN, STATUS_CANCELLED, STATUS_NO_SHOW),
+        STATUS_CHECKED_IN: (STATUS_IN_PROGRESS, STATUS_SCHEDULED, STATUS_CANCELLED),
+        STATUS_IN_PROGRESS: (STATUS_COMPLETED, STATUS_CHECKED_IN),
+        STATUS_COMPLETED: (STATUS_IN_PROGRESS,),
+        STATUS_CANCELLED: (STATUS_SCHEDULED,),
+        STATUS_NO_SHOW: (STATUS_SCHEDULED,),
+    }
+
     patientnumber = models.ForeignKey(Patient, on_delete=models.CASCADE)
     details = EncryptedTextField(max_length=1000, null=True)
     creationdate = models.DateField(auto_now_add=True)
@@ -162,6 +190,12 @@ class Visit(models.Model):
         Room,
         on_delete=models.PROTECT,
         limit_choices_to={"room_type": "examination"},
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default=STATUS_SCHEDULED,
+        verbose_name=_("Status"),
     )
 
     created_by = created_by_field()
@@ -183,10 +217,84 @@ class Visit(models.Model):
             return vdt + timedelta(minutes=self.duration)
         return None
 
+    # Bootstrap badge style, calendar colour and calendar text colour per status.
+    STATUS_STYLES = {
+        STATUS_SCHEDULED: ("primary", "#0d6efd", "#ffffff"),
+        STATUS_CHECKED_IN: ("info", "#0dcaf0", "#000000"),
+        STATUS_IN_PROGRESS: ("warning", "#fd7e14", "#000000"),
+        STATUS_COMPLETED: ("success", "#198754", "#ffffff"),
+        STATUS_CANCELLED: ("secondary", "#dee2e6", "#495057"),
+        STATUS_NO_SHOW: ("dark", "#6c757d", "#ffffff"),
+    }
+
+    @property
+    def status_badge(self):
+        return self.STATUS_STYLES.get(self.status, ("primary", "#0d6efd", "#ffffff"))[0]
+
+    @property
+    def status_color(self):
+        return self.STATUS_STYLES.get(self.status, ("primary", "#0d6efd", "#ffffff"))[1]
+
+    @property
+    def status_text_color(self):
+        return self.STATUS_STYLES.get(self.status, ("primary", "#0d6efd", "#ffffff"))[2]
+
+    @property
+    def is_active(self):
+        """False for cancelled/no-show visits, which free their slot."""
+        return self.status not in self.INACTIVE_STATUSES
+
+    @property
+    def next_statuses(self):
+        return self.TRANSITIONS.get(self.status, ())
+
+    # Button label and Bootstrap style for each (from, to) transition.
+    _ACTIONS = {
+        (STATUS_SCHEDULED, STATUS_CHECKED_IN): (_("Check in"), "primary"),
+        (STATUS_SCHEDULED, STATUS_CANCELLED): (_("Cancel visit"), "danger"),
+        (STATUS_SCHEDULED, STATUS_NO_SHOW): (_("No-show"), "secondary"),
+        (STATUS_CHECKED_IN, STATUS_IN_PROGRESS): (_("Start"), "primary"),
+        (STATUS_CHECKED_IN, STATUS_SCHEDULED): (_("Undo check-in"), "secondary"),
+        (STATUS_CHECKED_IN, STATUS_CANCELLED): (_("Cancel visit"), "danger"),
+        (STATUS_IN_PROGRESS, STATUS_COMPLETED): (_("Complete"), "success"),
+        (STATUS_IN_PROGRESS, STATUS_CHECKED_IN): (_("Back to checked in"), "secondary"),
+        (STATUS_COMPLETED, STATUS_IN_PROGRESS): (_("Reopen"), "secondary"),
+        (STATUS_CANCELLED, STATUS_SCHEDULED): (_("Reinstate"), "secondary"),
+        (STATUS_NO_SHOW, STATUS_SCHEDULED): (_("Reinstate"), "secondary"),
+    }
+
+    @property
+    def status_actions(self):
+        """[(target_status, label, style)] for the buttons shown in the UI."""
+        return [
+            (target, *self._ACTIONS[(self.status, target)])
+            for target in self.next_statuses
+        ]
+
+    def set_status(self, new_status):
+        """Move to ``new_status`` if the transition is allowed, then save.
+
+        Reinstating a cancelled/no-show visit re-runs conflict detection,
+        because its slot may have been booked in the meantime.
+        """
+        if new_status not in self.next_statuses:
+            raise ValidationError(
+                _("A visit cannot go from %(old)s to %(new)s.")
+                % {
+                    "old": self.get_status_display(),
+                    "new": dict(self.STATUS_CHOICES).get(new_status, new_status),
+                }
+            )
+        reinstating = not self.is_active
+        self.status = new_status
+        if reinstating and self.is_active:
+            self.clean()
+        self.save()
+
     def clean(self):
         super().clean()
         vdt = _ensure_datetime(self.visitdatetime)
-        if vdt and self.duration and self.room_id:
+        if vdt and self.duration and self.room_id and self.is_active:
             end_time = vdt + timedelta(minutes=self.duration)
             exclude_id = None
             if self.pk:
@@ -394,6 +502,9 @@ class Encounter(models.Model):
         )
         if exclude_encounter_id:
             base_qs = base_qs.exclude(pk=exclude_encounter_id)
+        # Cancelled and no-show visits free their slot (#66). Admissions have
+        # no visit, so they are never excluded here.
+        base_qs = base_qs.exclude(visit__status__in=Visit.INACTIVE_STATUSES)
 
         # 1. Examination room conflict
         if room and room.room_type == "examination":

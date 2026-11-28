@@ -4,6 +4,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
+from django.core.exceptions import ValidationError
 from django.db.models import (
     Count,
     DecimalField,
@@ -18,7 +19,8 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.dateparse import parse_datetime
+from django.utils.dateparse import parse_date, parse_datetime
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext_lazy as _
 from django.views import View
 from django.views.generic import (
@@ -146,12 +148,28 @@ def _encounter_event(encounter):
         edit_url = reverse("admission_edit", args=[encounter.admission_id])
     else:
         edit_url = ""
+    title = f"{patient_name} ({type_label})"
+    color = "#20c997"  # admissions
+    text_color = "#000000"
+    class_names = []
+    status = ""
+    if encounter.visit_id:
+        visit = encounter.visit
+        status = visit.status
+        color = visit.status_color
+        text_color = visit.status_text_color
+        if visit.status != Visit.STATUS_SCHEDULED:
+            title = f"{title} · {visit.get_status_display()}"
+        if not visit.is_active:
+            class_names.append("encounter-inactive")
     return {
         "id": f"encounter-{encounter.pk}",
-        "title": f"{patient_name} ({type_label})",
+        "title": title,
         "start": _calendar_wall_time(encounter.start_time),
         "end": _calendar_wall_time(encounter.end_time),
-        "color": "#0d6efd" if encounter.encounter_type == "visit" else "#198754",
+        "color": color,
+        "textColor": text_color,
+        "classNames": class_names,
         "extendedProps": {
             "patient_id": encounter.patient_id,
             "doctor": f"{encounter.doctor.firstname} {encounter.doctor.lastname}"
@@ -162,6 +180,7 @@ def _encounter_event(encounter):
             "visit_id": encounter.visit_id,
             "admission_id": encounter.admission_id,
             "edit_url": edit_url,
+            "status": status,
         },
     }
 
@@ -175,6 +194,10 @@ class ScheduleView(LoginRequiredMixin, TemplateView):
         context["doctors"] = Doctor.objects.order_by("lastname", "firstname", "pk")
         context["initial_date"] = self.request.GET.get("date", "")
         context["time_zone"] = settings.TIME_ZONE
+        context["visit_statuses"] = [
+            (label, Visit.STATUS_STYLES[value][1])
+            for value, label in Visit.STATUS_CHOICES
+        ]
         return context
 
 
@@ -184,7 +207,7 @@ class ScheduleEventsView(LoginRequiredMixin, View):
         end = _parse_query_datetime(request.GET.get("end", ""))
         resource = request.GET.get("resource", "").strip()
 
-        qs = Encounter.objects.select_related("patient", "doctor", "room", "bed")
+        qs = Encounter.objects.select_related("patient", "doctor", "room", "bed", "visit")
         if start:
             qs = qs.filter(end_time__gte=start)
         if end:
@@ -244,6 +267,111 @@ class VisitListView(LoginRequiredMixin, SearchableListMixin, ListView):
     template_name = "registryform/list_visits.html"
     context_object_name = "visits"
     search_fields = ["patientnumber__firstname", "patientnumber__lastname"]
+
+    def get_queryset(self):
+        qs = super().get_queryset().select_related("patientnumber")
+        status = self.request.GET.get("status", "").strip()
+        if status in dict(Visit.STATUS_CHOICES):
+            qs = qs.filter(status=status)
+        return qs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["status_choices"] = Visit.STATUS_CHOICES
+        context["selected_status"] = self.request.GET.get("status", "")
+        return context
+
+
+class VisitTodayView(LoginRequiredMixin, ListView):
+    """Daily reception list (#66), also the "My day" view for doctors (#69).
+
+    Defaults to the signed-in user's own visits when the account is linked to
+    a Doctor, and to all doctors otherwise (e.g. receptionists).
+    """
+
+    model = Visit
+    template_name = "registryform/visit_today.html"
+    context_object_name = "visits"
+
+    def get_day(self):
+        return parse_date(self.request.GET.get("date", "")) or timezone.localdate()
+
+    def get_doctor_filter(self):
+        """Return (doctor_id or None, raw value for the select)."""
+        raw = self.request.GET.get("doctor")
+        if raw is None:
+            own = Doctor.objects.filter(user=self.request.user).first()
+            return (own.pk, str(own.pk)) if own else (None, "all")
+        pk = _parse_positive_int(raw)
+        return (pk, str(pk)) if pk else (None, "all")
+
+    def get_queryset(self):
+        day = self.get_day()
+        start = timezone.make_aware(datetime.combine(day, time.min))
+        end = start + timedelta(days=1)
+        qs = (
+            Visit.objects.filter(visitdatetime__gte=start, visitdatetime__lt=end)
+            .select_related("patientnumber", "doctor", "room")
+            .order_by("visitdatetime", "pk")
+        )
+        doctor_id, _raw = self.get_doctor_filter()
+        if doctor_id:
+            qs = qs.filter(doctor_id=doctor_id)
+        room_id = _parse_positive_int(self.request.GET.get("room", ""))
+        if room_id:
+            qs = qs.filter(room_id=room_id)
+        return qs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        day = self.get_day()
+        _doctor_id, doctor_raw = self.get_doctor_filter()
+        counts = {}
+        for visit in context["visits"]:
+            counts[visit.status] = counts.get(visit.status, 0) + 1
+        context.update(
+            day=day,
+            is_today=day == timezone.localdate(),
+            prev_day=day - timedelta(days=1),
+            next_day=day + timedelta(days=1),
+            doctors=Doctor.objects.order_by("lastname", "firstname", "pk"),
+            rooms=Room.objects.filter(room_type="examination").order_by("name"),
+            selected_doctor=doctor_raw,
+            selected_room=self.request.GET.get("room", ""),
+            status_counts=[
+                (label, counts[value])
+                for value, label in Visit.STATUS_CHOICES
+                if counts.get(value)
+            ],
+        )
+        return context
+
+
+class VisitStatusView(LoginRequiredMixin, View):
+    """POST-only: move a visit to another status (#66)."""
+
+    def post(self, request, pk):
+        visit = get_object_or_404(Visit.objects.select_related("patientnumber"), pk=pk)
+        new_status = request.POST.get("status", "")
+        try:
+            visit.set_status(new_status)
+        except ValidationError as exc:
+            messages.error(request, " ".join(exc.messages))
+        else:
+            messages.success(
+                request,
+                _("%(patient)s: %(status)s.")
+                % {
+                    "patient": f"{visit.patientnumber.firstname} {visit.patientnumber.lastname}",
+                    "status": visit.get_status_display(),
+                },
+            )
+        next_url = request.POST.get("next", "")
+        if not url_has_allowed_host_and_scheme(
+            next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+        ):
+            next_url = reverse("visit_today")
+        return redirect(next_url)
 
 
 class PatientEditView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
