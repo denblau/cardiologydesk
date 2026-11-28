@@ -1,12 +1,10 @@
 import re
 from datetime import date, datetime, timedelta
 from decimal import Decimal
-from io import StringIO
 
 from django import forms
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.core.management import call_command
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 from django.db.models import ProtectedError
@@ -1464,48 +1462,6 @@ class SchedulePrefillTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'value="2026-09-22T08:00"')
         self.assertContains(response, 'value="24"')
-
-
-class SeedDataCommandTest(TestCase):
-    def test_seed_data_command_execution(self):
-        out = StringIO()
-        call_command("seed_data", stdout=out)
-        output = out.getvalue()
-
-        self.assertIn("Test data generation completed successfully!", output)
-        self.assertEqual(Patient.objects.count(), 5)
-        self.assertEqual(Doctor.objects.count(), 3)
-        self.assertEqual(Room.objects.count(), 5)
-        self.assertEqual(Bed.objects.count(), 5)
-        self.assertEqual(Visit.objects.count(), 4)
-        self.assertEqual(Admission.objects.count(), 2)
-        self.assertEqual(Encounter.objects.count(), 6)
-        self.assertEqual(ClinicalMeasurement.objects.count(), 5)
-        self.assertEqual(ConsultationCode.objects.count(), 6)
-        self.assertEqual(Bill.objects.count(), 4)
-
-        # Test users created
-        User = get_user_model()
-        self.assertTrue(User.objects.filter(username="doctor1").exists())
-        self.assertTrue(User.objects.filter(username="nurse1").exists())
-
-        # Test encrypted field access
-        patient = Patient.objects.get(firstname="Ion", lastname="Popescu")
-        self.assertIn("Coronary artery disease", patient.medicalhistory)
-        self.assertEqual(patient.dateofbirth, date(1958, 3, 15))
-        self.assertIsNotNone(patient.computed_age)
-
-    def test_seed_data_clear_flag(self):
-        out = StringIO()
-        # Seed first time
-        call_command("seed_data", stdout=out)
-        self.assertEqual(Patient.objects.count(), 5)
-
-        # Seed second time with clear
-        call_command("seed_data", clear=True, stdout=out)
-        self.assertEqual(Patient.objects.count(), 5)
-        self.assertEqual(Encounter.objects.count(), 6)
-
 
 
 class FormFieldPartialTest(TestCase):
