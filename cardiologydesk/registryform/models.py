@@ -809,7 +809,7 @@ class ClinicalMeasurement(models.Model):
         null=True, blank=True, verbose_name=_("QRS Duration")
     )
 
-    notes = models.TextField(null=True, blank=True, verbose_name=_("Notes"))
+    notes = EncryptedTextField(null=True, blank=True, verbose_name=_("Notes"))
     history = HistoricalRecords()
 
     class Meta:
