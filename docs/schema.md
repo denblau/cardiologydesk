@@ -47,6 +47,7 @@ erDiagram
         string firstname
         string lastname
         string specialization "General | Cardiologist"
+        int user_id FK "nullable, one-to-one CustomUser"
     }
 
     Room {
@@ -71,6 +72,7 @@ erDiagram
         int duration "minutes, default 30"
         int doctor_id FK
         int room_id FK "examination rooms only"
+        int created_by_id FK "nullable, CustomUser"
     }
 
     Admission {
@@ -83,6 +85,7 @@ erDiagram
         datetime discharge_date
         encrypted reason
         encrypted notes
+        int created_by_id FK "nullable, CustomUser"
     }
 
     Encounter {
@@ -118,6 +121,7 @@ erDiagram
         string status "unpaid | paid | cancelled"
         datetime paid_at "nullable"
         string payment_method "cash | card | transfer | insurance, blank until paid"
+        int created_by_id FK "nullable, CustomUser"
     }
 
     InvoiceCounter {
@@ -174,11 +178,17 @@ erDiagram
         int pr_interval "ms"
         int qrs_duration "ms"
         encrypted notes
+        int created_by_id FK "nullable, CustomUser"
     }
 
     %% ── relationships ─────────────────────────────────────────────
 
     CustomUser ||--o{ RegistrationToken : "created_by"
+    CustomUser |o--o| Doctor          : "doctor_profile"
+    CustomUser |o--o{ Visit           : "created_by"
+    CustomUser |o--o{ Admission       : "created_by"
+    CustomUser |o--o{ Bill            : "created_by"
+    CustomUser |o--o{ ClinicalMeasurement : "created_by"
 
     Room      ||--o{ Bed              : "beds"
     Room      ||--o{ Encounter        : "encounters"
@@ -215,5 +225,6 @@ erDiagram
 - `Bill.status` workflow: `unpaid` → `paid` (sets `paid_at` and `payment_method`) or `cancelled`; `paid` → `cancelled`. Paid bills cannot be edited, only cancelled; cancelled bills are final and keep their invoice number. Enforced in `Bill.save()`/`Bill.clean()` and a `CheckConstraint` (`bill_paid_requires_payment_details`). Only unpaid bills can be deleted. `Bill.patient`, `Bill.visit` and `Bill.admission` use `on_delete=PROTECT_FINALIZED_BILLS`: deleting a patient, visit or admission cascades to its unpaid bills but raises `ProtectedError` (and deletes nothing) if any of its bills are paid or cancelled.
 - `MedicationPlan` is a one-to-one extension of `Patient` — created on demand, at most one per patient.
 - `ClinicalMeasurement` stores key cardiology-relevant clinical and biometric parameters per patient. All measurement value fields are optional (nullable) except `patient` and `measured_at`. `sequence` is auto-assigned per patient on first save as the highest existing sequence + 1 (numbers freed by deletions are never reused).
-- All core domain models carry `HistoricalRecords()` from `django-simple-history` for full change history.
+- `Doctor.user` optionally links a doctor to a login. Accounts without a `Doctor` record (e.g. receptionists) are normal. `created_by` (on `Visit`, `Admission`, `Bill`, `ClinicalMeasurement`) records the account that created the record — who booked it, not who treats the patient — and is `SET_NULL` if the account is deleted. Attribution only, not permissions.
+- All core domain models carry `HistoricalRecords()` from `django-simple-history` for full change history; `HistoryRequestMiddleware` stores the acting user in each row's `history_user`.
 - `AuditLog` is immutable — no update or delete operations are permitted through any interface.

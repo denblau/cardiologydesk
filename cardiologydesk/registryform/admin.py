@@ -19,6 +19,21 @@ from .models import (
 )
 
 
+class CreatedByAdminMixin:
+    """Show ``created_by`` read-only and stamp it on admin creates (#69)."""
+
+    def get_readonly_fields(self, request, obj=None):
+        fields = list(super().get_readonly_fields(request, obj))
+        if "created_by" not in fields:
+            fields.append("created_by")
+        return fields
+
+    def save_model(self, request, obj, form, change):
+        if not change and obj.created_by_id is None:
+            obj.created_by = request.user
+        super().save_model(request, obj, form, change)
+
+
 @admin.register(Patient)
 class PatientAdmin(SimpleHistoryAdmin):
     list_display = ["id", "firstname", "lastname", "dateofbirth", "computed_age"]
@@ -27,7 +42,7 @@ class PatientAdmin(SimpleHistoryAdmin):
 
 
 @admin.register(Visit)
-class VisitAdmin(SimpleHistoryAdmin):
+class VisitAdmin(CreatedByAdminMixin, SimpleHistoryAdmin):
     list_display = [
         "id",
         "patientnumber",
@@ -43,8 +58,8 @@ class VisitAdmin(SimpleHistoryAdmin):
 # Doctor model is only managed in admin
 @admin.register(Doctor)
 class DoctorAdmin(SimpleHistoryAdmin):
-    list_display = ["id", "firstname", "lastname", "specialization"]
-    search_fields = ["id"]
+    list_display = ["id", "firstname", "lastname", "specialization", "user"]
+    search_fields = ["id", "firstname", "lastname", "user__username"]
     history_list_display = ["id"]
 
 
@@ -70,7 +85,7 @@ class BedAdmin(SimpleHistoryAdmin):
 
 
 @admin.register(Admission)
-class AdmissionAdmin(SimpleHistoryAdmin):
+class AdmissionAdmin(CreatedByAdminMixin, SimpleHistoryAdmin):
     list_display = [
         "id",
         "patient",
@@ -92,7 +107,7 @@ class ConsultationCodeAdmin(SimpleHistoryAdmin):
 
 
 @admin.register(Bill)
-class BillAdmin(SimpleHistoryAdmin):
+class BillAdmin(CreatedByAdminMixin, SimpleHistoryAdmin):
     list_display = [
         "invoice_number",
         "patient",
@@ -207,7 +222,7 @@ class AuditLogAdmin(admin.ModelAdmin):
 
 
 @admin.register(ClinicalMeasurement)
-class ClinicalMeasurementAdmin(SimpleHistoryAdmin):
+class ClinicalMeasurementAdmin(CreatedByAdminMixin, SimpleHistoryAdmin):
     list_display = [
         "id",
         "patient",

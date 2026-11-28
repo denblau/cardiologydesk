@@ -80,6 +80,8 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'registryform.middleware.AuditLoggingMiddleware',
+    # Records the signed-in user as history_user on every history row (#69).
+    'simple_history.middleware.HistoryRequestMiddleware',
 ]
 
 LOGIN_URL = '/accounts/login/'

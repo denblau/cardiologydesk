@@ -44,6 +44,12 @@ Implications of this decision:
 - If the clinic ever hires non-clinical staff, adds a patient portal, or must prove record-level access separation for compliance, this model must be revisited — the agreed fallback is a single `staff` group used as a gate plus restricted delete rights.
 - Document any future change to this policy here.
 
+**Decision (2026-11, #69): receptionists/secretaries are in scope of the flat model.** The clinic may have one or more receptionists or secretaries who schedule visits and admissions. They are treated as trusted support staff with the same full access as everyone else, including clinical text (medical history, visit and admission notes, medication). This was a deliberate choice over a reception-only role. Consequences:
+
+- Not every account is a doctor. `Doctor.user` is an optional one-to-one link; receptionist accounts have no `Doctor` record. Never assume `request.user.doctor_profile` exists.
+- Record **who did it** against the user account, not a `Doctor`: `created_by` on `Visit`, `Admission`, `ClinicalMeasurement` and `Bill` (set by `CreatedByMixin` in create views and by the admin), and `history_user` on every history row (via `simple_history`'s `HistoryRequestMiddleware`). `created_by` is attribution only, never a permission check.
+- Screens that default to "my" data (e.g. a "my day" view) must fall back to clinic-wide data for users without a `Doctor` record.
+
 ## View and Form Principles
 
 - All data views use class-based generic views (`CreateView`/`UpdateView`/`DeleteView`/`ListView`).
