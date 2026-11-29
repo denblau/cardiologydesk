@@ -16,11 +16,12 @@
 {% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">{% trans "Schedule" %}</h1>
-    <div class="d-flex gap-2 align-items-center">
+{# Phones: title + buttons on one line, filter full-width below. md+: one row. #}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0 me-auto">{% trans "Schedule" %}</h1>
+    <div class="col-12 col-md-auto order-last order-md-0">
         <label class="visually-hidden" for="resource-filter">{% trans "Filter by resource" %}</label>
-        <select id="resource-filter" class="form-select form-select-sm w-auto">
+        <select id="resource-filter" class="form-select form-select-sm">
             <option value="">{% trans "All resources" %}</option>
             <optgroup label="{% trans 'Doctors' %}">
                 {% for d in doctors %}
@@ -33,15 +34,19 @@
                 {% endfor %}
             </optgroup>
         </select>
-        <a class="btn btn-sm btn-outline-primary" href="{% url 'visit_new' %}">{% trans "New visit" %}</a>
-        <a class="btn btn-sm btn-outline-success" href="{% url 'admission_new' %}">{% trans "New admission" %}</a>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-sm btn-outline-primary text-nowrap" href="{% url 'visit_new' %}">{% trans "New visit" %}</a>
+        <a class="btn btn-sm btn-outline-success text-nowrap" href="{% url 'admission_new' %}">{% trans "New admission" %}</a>
     </div>
 </div>
 
-<div class="d-flex flex-wrap gap-3 small mb-2" aria-label="{% trans 'Legend' %}">
+<div class="d-flex flex-wrap column-gap-3 row-gap-1 small mb-2" aria-label="{% trans 'Legend' %}">
+    <span class="text-body-secondary">{% trans "Visits" %}:</span>
     {% for label, color in visit_statuses %}
-    <span class="d-inline-flex align-items-center gap-1"><span class="legend-swatch" style="background: {{ color }}"></span>{% trans "Visit" %}: {{ label }}</span>
+    <span class="d-inline-flex align-items-center gap-1"><span class="legend-swatch" style="background: {{ color }}"></span>{{ label }}</span>
     {% endfor %}
+    <span class="text-body-secondary" aria-hidden="true">|</span>
     <span class="d-inline-flex align-items-center gap-1"><span class="legend-swatch" style="background: #20c997"></span>{% trans "Admission" %}</span>
 </div>
 

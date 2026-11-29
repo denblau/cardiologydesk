@@ -36,7 +36,10 @@
   var calendar = new FullCalendar.Calendar(calendarEl, {
     themeSystem: 'bootstrap5',
     locale: locale,
-    initialView: 'timeGridWeek',
+    // A 7-day grid is unreadable on phones, so start them on a single day.
+    initialView: window.matchMedia('(max-width: 767.98px)').matches
+      ? 'timeGridDay'
+      : 'timeGridWeek',
     initialDate: initialDate || undefined,
     timeZone: 'UTC',
     now: clinicNow,
