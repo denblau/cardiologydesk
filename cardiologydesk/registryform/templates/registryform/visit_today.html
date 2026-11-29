@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Today" %} — CardiologyDesk{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="h3 mb-0">
+        {% if is_today %}{% trans "Today" %} — {% endif %}{{ day|date:"l" }}, {{ day|date:"DATE_FORMAT" }}
+    </h1>
+    <div class="d-flex gap-2">
+        <a class="btn btn-sm btn-outline-secondary" href="?date={{ prev_day|date:'Y-m-d' }}&doctor={{ selected_doctor }}&room={{ selected_room }}" aria-label="{% trans 'Previous day' %}">&larr;</a>
+        {% if not is_today %}
+        <a class="btn btn-sm btn-outline-secondary" href="?doctor={{ selected_doctor }}&room={{ selected_room }}">{% trans "Today" %}</a>
+        {% endif %}
+        <a class="btn btn-sm btn-outline-secondary" href="?date={{ next_day|date:'Y-m-d' }}&doctor={{ selected_doctor }}&room={{ selected_room }}" aria-label="{% trans 'Next day' %}">&rarr;</a>
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'visit_new' %}">{% trans "New visit" %}</a>
+    </div>
+</div>
+
+<form method="get" class="row g-2 align-items-end mb-3">
+    <input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">
+    <div class="col-sm-auto">
+        <label class="form-label small mb-1" for="today-doctor">{% trans "Doctor" %}</label>
+        <select id="today-doctor" name="doctor" class="form-select form-select-sm">
+            <option value="all">{% trans "All doctors" %}</option>
+            {% for d in doctors %}
+            <option value="{{ d.pk }}"{% if selected_doctor == d.pk|stringformat:"d" %} selected{% endif %}>{% trans "Dr." %} {{ d.firstname }} {{ d.lastname }}{% if d.user_id == request.user.pk %} ({% trans "me" %}){% endif %}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-sm-auto">
+        <label class="form-label small mb-1" for="today-room">{% trans "Room" %}</label>
+        <select id="today-room" name="room" class="form-select form-select-sm">
+            <option value="">{% trans "All rooms" %}</option>
+            {% for r in rooms %}
+            <option value="{{ r.pk }}"{% if selected_room == r.pk|stringformat:"d" %} selected{% endif %}>{{ r.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-sm-auto">
+        <button type="submit" class="btn btn-sm btn-outline-secondary">{% trans "Filter" %}</button>
+    </div>
+</form>
+
+{% if status_counts %}
+<p class="small text-body-secondary">
+    {% for label, count in status_counts %}{{ label }}: <strong>{{ count }}</strong>{% if not forloop.last %} · {% endif %}{% endfor %}
+</p>
+{% endif %}
+
+<div class="table-responsive">
+    <table class="table table-sm align-middle">
+        <thead>
+            <tr>
+                <th>{% trans "Time" %}</th>
+                <th>{% trans "Patient" %}</th>
+                <th>{% trans "Doctor" %}</th>
+                <th>{% trans "Room" %}</th>
+                <th>{% trans "Status" %}</th>
+                <th>{% trans "Actions" %}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for visit in visits %}
+            <tr{% if not visit.is_active %} class="text-body-secondary"{% endif %}>
+                <td class="text-nowrap">{{ visit.visitdatetime|time:"H:i" }}–{{ visit.end_time|time:"H:i" }}</td>
+                <td><a href="{% url 'visit_edit' visit.pk %}">{{ visit.patientnumber.firstname }} {{ visit.patientnumber.lastname }}</a></td>
+                <td>{% if visit.doctor %}{{ visit.doctor.firstname }} {{ visit.doctor.lastname }}{% else %}&ndash;{% endif %}</td>
+                <td>{{ visit.room.name }}</td>
+                <td>{% include "includes/visit_status_badge.html" %}</td>
+                <td class="text-nowrap">{% include "includes/visit_status_actions.html" with next=request.get_full_path %}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-body-secondary">{% trans "No visits for this day." %}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

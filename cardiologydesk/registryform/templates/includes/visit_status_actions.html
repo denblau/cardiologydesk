@@ -1,0 +1,2 @@
+{% for target, label, style in visit.status_actions %}<form method="post" action="{% url 'visit_status' visit.pk %}" class="d-inline">{% csrf_token %}<input type="hidden" name="status" value="{{ target }}"><input type="hidden" name="next" value="{{ next }}"><button type="submit" class="btn btn-sm btn-outline-{{ style }}">{{ label }}</button></form>
+{% endfor %}

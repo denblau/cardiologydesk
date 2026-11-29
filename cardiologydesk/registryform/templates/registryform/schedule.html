@@ -7,6 +7,12 @@
 {% block extra_head %}
 <script src="{% static 'vendor/fullcalendar/index.global.min.js' %}"></script>
 <script src="{% static 'vendor/fullcalendar/ro.global.min.js' %}"></script>
+<style>
+    .legend-swatch { display: inline-block; width: .75rem; height: .75rem; border-radius: .2rem; }
+    /* Cancelled / no-show visits: shown, but clearly not occupying the slot. */
+    .encounter-inactive { opacity: .85; }
+    .encounter-inactive .fc-event-title { text-decoration: line-through; }
+</style>
 {% endblock %}
 
 {% block content %}
@@ -30,6 +36,13 @@
         <a class="btn btn-sm btn-outline-primary" href="{% url 'visit_new' %}">{% trans "New visit" %}</a>
         <a class="btn btn-sm btn-outline-success" href="{% url 'admission_new' %}">{% trans "New admission" %}</a>
     </div>
+</div>
+
+<div class="d-flex flex-wrap gap-3 small mb-2" aria-label="{% trans 'Legend' %}">
+    {% for label, color in visit_statuses %}
+    <span class="d-inline-flex align-items-center gap-1"><span class="legend-swatch" style="background: {{ color }}"></span>{% trans "Visit" %}: {{ label }}</span>
+    {% endfor %}
+    <span class="d-inline-flex align-items-center gap-1"><span class="legend-swatch" style="background: #20c997"></span>{% trans "Admission" %}</span>
 </div>
 
 <div
