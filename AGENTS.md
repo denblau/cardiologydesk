@@ -9,7 +9,7 @@ A HIPAA-aware Django patient registry. Server-rendered templates only — no RES
 1. Never remove `AuditLoggingMiddleware` from `MIDDLEWARE` in `settings.py`.
 2. Never replace encrypted PHI fields (`EncryptedTextField`, `EncryptedDateField`) with plain text fields.
 3. Never expose `SECRET_KEY` or `FIELD_ENCRYPTION_KEY` in code, tests, logs, or documentation.
-4. Never remove `LoginRequiredMixin` from any view that touches patient, visit, admission, billing, or medication data. The only unauthenticated views are `HomePageView`, `DeskView`, and `AboutPageView`.
+4. Never remove `LoginRequiredMixin` from any view that touches patient, visit, admission, billing, or medication data. The only unauthenticated views are `HomePageView` and `AboutPageView`. (`DeskView` became the login-required dashboard in #46.)
 5. Never allow `AuditLog` records to be edited or deleted through any interface. `AuditLogAdmin` must remain fully read-only.
 
 ## Core Data Principles
