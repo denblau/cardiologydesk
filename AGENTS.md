@@ -17,7 +17,7 @@ A HIPAA-aware Django patient registry. Server-rendered templates only — no RES
 - **PHI encryption**: All sensitive patient fields use `django-encrypted-model-fields` at the model level. Never store plaintext PHI.
 - **Age is derived, never stored**: `Patient.computed_age` computes age at runtime — no age/dob field in the DB stores raw values (dateofbirth is encrypted).
 - **Model history is mandatory**: Every domain model registers `HistoricalRecords` and is registered with `SimpleHistoryAdmin`.
-- **Audit logging covers all sensitive endpoints**: `AuditLoggingMiddleware` logs authenticated requests matching sensitive URL path keywords. Add every new sensitive path keyword to the middleware condition.
+- **Audit logging covers all sensitive endpoints**: `AuditLoggingMiddleware` is deny-by-default: it logs every authenticated request to a view in `registryform.views`, plus admin pages under `/admin/registryform/`. New views are covered automatically. Only add a URL name to `AUDIT_EXEMPT_URL_NAMES` (currently `home` and `about`) if the page never shows patient data, and never exempt a view that does. `AuditLoggingCoverageTests` requests every registry URL and fails if one is not logged.
 
 ## Domain Model Principles
 

@@ -1,17 +1,42 @@
 """
 Audit logging middleware for HIPAA compliance.
-Logs all Patient and Visit access with user ID, timestamp, and action type.
+
+Logs every authenticated request to the registry's views with user ID,
+timestamp, method, path and status code.
+
+Logging is deny-by-default: any view defined in ``registryform.views`` is
+audited unless its URL name is listed in ``AUDIT_EXEMPT_URL_NAMES``, so a new
+view cannot be forgotten. Admin pages for registry models (which show PHI)
+are audited too.
 """
 
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.deprecation import MiddlewareMixin
 
 from .models import AuditLog
 
+AUDITED_VIEW_MODULE = "registryform.views"
+
+# Public pages that never show patient data. Keep this list short and
+# deliberate: anything not listed here is audited.
+AUDIT_EXEMPT_URL_NAMES = frozenset({"home", "about"})
+
+
+def is_audited(request):
+    """Return True if this request touches registry data and must be logged."""
+    match = getattr(request, "resolver_match", None)
+    if match is not None:
+        view = getattr(match.func, "view_class", match.func)
+        if view.__module__ == AUDITED_VIEW_MODULE:
+            return match.url_name not in AUDIT_EXEMPT_URL_NAMES
+    admin_prefix = reverse("admin:app_list", kwargs={"app_label": "registryform"})
+    return request.path.startswith(admin_prefix)
+
 
 class AuditLoggingMiddleware(MiddlewareMixin):
     """
-    Middleware to log all Patient and Visit data access.
+    Middleware to log all access to registry data.
     Tracks GET, POST, PUT, DELETE operations with user and timestamp.
     """
 
@@ -21,28 +46,12 @@ class AuditLoggingMiddleware(MiddlewareMixin):
         return None
 
     def process_response(self, request, response):
-        # Log access to patient/visit endpoints
-        if request.user.is_authenticated:
-            path = request.path
-            method = request.method
-            user = request.user
-
-            # Log all patient, visit, and admission operations
-            if (
-                "patient" in path
-                or "visit" in path
-                or "admission" in path
-                or "measurement" in path
-                or "encounter" in path
-                or "bill" in path
-                or "desk" in path
-            ):
-                AuditLog.objects.create(
-                    user=user,
-                    action=method,
-                    path=path,
-                    status_code=response.status_code,
-                    timestamp=timezone.now(),
-                )
-
+        if request.user.is_authenticated and is_audited(request):
+            AuditLog.objects.create(
+                user=request.user,
+                action=request.method,
+                path=request.path,
+                status_code=response.status_code,
+                timestamp=timezone.now(),
+            )
         return response
