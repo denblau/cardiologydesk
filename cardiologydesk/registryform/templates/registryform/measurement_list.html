@@ -27,7 +27,7 @@
                 <th class="text-nowrap">#</th>
                 <th class="text-nowrap">{% trans "Date" %}</th>
                 <th>{% trans "Notes" %}</th>
-                <th class="text-nowrap">{% trans "Actions" %}</th>
+                <th class="cd-row-actions"><span class="visually-hidden">{% trans "Actions" %}</span></th>
             </tr>
         </thead>
         <tbody>
@@ -36,14 +36,7 @@
                 <td class="text-nowrap">{{ m.sequence }}</td>
                 <td class="text-nowrap">{{ m.measured_at }}</td>
                 <td>{{ m.notes|default:"—"|truncatechars:100 }}</td>
-                <td class="text-nowrap">
-                    <a class="btn btn-sm btn-outline-secondary me-1" href="{% url 'measurement_edit' m.pk %}">
-                        {% trans "Edit" %}
-                    </a>
-                    <a class="btn btn-sm btn-outline-danger" href="{% url 'measurement_delete' m.pk %}">
-                        {% trans "Delete" %}
-                    </a>
-                </td>
+                <td class="cd-row-actions">{% include "includes/row_actions/measurement.html" %}</td>
             </tr>
             {% empty %}
             <tr>

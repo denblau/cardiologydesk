@@ -1,0 +1,10 @@
+{% load i18n %}{% comment %}
+"⋯" button that opens a row's action menu (a Bootstrap dropdown styled like
+the site menu). Pass ``label`` (e.g. "Actions for Ana Radu") for screen
+readers. ``strategy: fixed`` lets the pane escape .table-responsive, which
+would otherwise clip it; ``adaptive: false`` makes Popper position it from
+the top-left, because anchoring to the bottom/right edge lands in the wrong
+place on mobile browsers when the pane flips above the button.
+{% endcomment %}<button class="btn btn-sm cd-row-menu-toggle" type="button" data-bs-toggle="dropdown"
+    data-bs-popper-config='{"strategy":"fixed","modifiers":[{"name":"computeStyles","options":{"adaptive":false}}]}' aria-expanded="false" aria-label="{{ label|default:_('Actions') }}"
+    title="{% trans 'Actions' %}"><i class="bi bi-three-dots" aria-hidden="true"></i></button>

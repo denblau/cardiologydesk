@@ -44,7 +44,7 @@
                 <th>{% trans "Admission Date" %}</th>
                 <th>{% trans "Discharge Date" %}</th>
                 <th>{% trans "Reason" %}</th>
-                <th>{% trans "Actions" %}</th>
+                <th class="cd-row-actions"><span class="visually-hidden">{% trans "Actions" %}</span></th>
             </tr>
         </thead>
         <tbody>
@@ -79,11 +79,7 @@
                 <td>
                     {% if admission.reason %}{{ admission.reason }}{% else %}&ndash;{% endif %}
                 </td>
-                <td>
-                    <a class="btn btn-sm btn-outline-secondary" href="{% url 'admission_edit' admission.pk %}">
-                        {% trans "Edit" %}
-                    </a>
-                </td>
+                <td class="cd-row-actions">{% include "includes/row_actions/admission.html" %}</td>
             </tr>
             {% empty %}
             <tr>

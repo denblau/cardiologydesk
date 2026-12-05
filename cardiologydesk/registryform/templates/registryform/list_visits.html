@@ -52,7 +52,7 @@
                 <th>{% trans "Duration" %}</th>
                 <th>{% trans "Details" %}</th>
                 <th>{% trans "Status" %}</th>
-                <th>{% trans "Actions" %}</th>
+                <th class="cd-row-actions"><span class="visually-hidden">{% trans "Actions" %}</span></th>
             </tr>
         </thead>
         <tbody>
@@ -72,11 +72,7 @@
                     {% if visit.details %}{{ visit.details }}{% else %}&ndash;{% endif %}
                 </td>
                 <td>{% include "includes/visit_status_badge.html" %}</td>
-                <td>
-                    <a class="btn btn-sm btn-outline-secondary" href="{% url 'visit_edit' visit.pk %}">
-                        {% trans "Edit" %}
-                    </a>
-                </td>
+                <td class="cd-row-actions">{% include "includes/row_actions/visit.html" %}</td>
             </tr>
             {% empty %}
             <tr>

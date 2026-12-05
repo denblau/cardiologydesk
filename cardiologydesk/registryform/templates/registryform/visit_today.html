@@ -58,7 +58,7 @@
                 <th>{% trans "Doctor" %}</th>
                 <th>{% trans "Room" %}</th>
                 <th>{% trans "Status" %}</th>
-                <th>{% trans "Actions" %}</th>
+                <th class="cd-row-actions"><span class="visually-hidden">{% trans "Actions" %}</span></th>
             </tr>
         </thead>
         <tbody>
@@ -69,7 +69,7 @@
                 <td>{% if visit.doctor %}{{ visit.doctor.firstname }} {{ visit.doctor.lastname }}{% else %}&ndash;{% endif %}</td>
                 <td>{{ visit.room.name }}</td>
                 <td>{% include "includes/visit_status_badge.html" %}</td>
-                <td class="text-nowrap">{% include "includes/visit_status_actions.html" with next=request.get_full_path %}</td>
+                <td class="cd-row-actions">{% include "includes/row_actions/visit_today.html" with next=request.get_full_path %}</td>
             </tr>
             {% empty %}
             <tr><td colspan="6" class="text-body-secondary">{% trans "No visits for this day." %}</td></tr>
