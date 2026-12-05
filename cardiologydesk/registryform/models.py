@@ -219,25 +219,25 @@ class Visit(models.Model):
 
     # Bootstrap badge style, calendar colour and calendar text colour per status.
     STATUS_STYLES = {
-        STATUS_SCHEDULED: ("primary", "#0d6efd", "#ffffff"),
+        STATUS_SCHEDULED: ("primary", "#1d4f91", "#ffffff"),
         STATUS_CHECKED_IN: ("info", "#0dcaf0", "#000000"),
         STATUS_IN_PROGRESS: ("warning", "#fd7e14", "#000000"),
-        STATUS_COMPLETED: ("success", "#198754", "#ffffff"),
+        STATUS_COMPLETED: ("success", "#1f8a5b", "#ffffff"),
         STATUS_CANCELLED: ("secondary", "#dee2e6", "#495057"),
         STATUS_NO_SHOW: ("dark", "#6c757d", "#ffffff"),
     }
 
     @property
     def status_badge(self):
-        return self.STATUS_STYLES.get(self.status, ("primary", "#0d6efd", "#ffffff"))[0]
+        return self.STATUS_STYLES.get(self.status, ("primary", "#1d4f91", "#ffffff"))[0]
 
     @property
     def status_color(self):
-        return self.STATUS_STYLES.get(self.status, ("primary", "#0d6efd", "#ffffff"))[1]
+        return self.STATUS_STYLES.get(self.status, ("primary", "#1d4f91", "#ffffff"))[1]
 
     @property
     def status_text_color(self):
-        return self.STATUS_STYLES.get(self.status, ("primary", "#0d6efd", "#ffffff"))[2]
+        return self.STATUS_STYLES.get(self.status, ("primary", "#1d4f91", "#ffffff"))[2]
 
     @property
     def is_active(self):
