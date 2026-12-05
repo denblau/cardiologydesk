@@ -119,5 +119,6 @@ Translation files live in `cardiologydesk/locale/ro/`.
 - Match existing style in models, views, forms, templates, and tests.
 - Keep changes minimal and focused on the task.
 - Templates extend `base.html`, use vendored third-party assets from `static/vendor/` (e.g. Bootstrap, FullCalendar, or any other library as needed), and include `{% csrf_token %}` in every POST form.
+- The look comes from the theme at the top of `static/css/site.css`, built only from Bootstrap CSS variables. Never edit the vendored Bootstrap. Use Bootstrap classes and theme variables rather than hard-coded colours, and keep `Visit.STATUS_STYLES` (calendar colours) in line with the palette.
 - Auth URLs are namespaced `accounts:` and live under `/accounts/`.
 - i18n: use `gettext_lazy as _` in models and forms; Romanian translations live in `cardiologydesk/locale/ro/`.
