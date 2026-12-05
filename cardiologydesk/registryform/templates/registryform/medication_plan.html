@@ -37,7 +37,7 @@
                 <td>{{ entry.name }}</td>
                 <td>{{ entry.quantity }}</td>
                 <td>{{ entry.frequency }}</td>
-                <td>{{ entry.extra_indications|default:"—" }}</td>
+                <td>{% if entry.extra_indications %}<span class="cd-truncate" title="{{ entry.extra_indications }}">{{ entry.extra_indications }}</span>{% else %}—{% endif %}</td>
                 <td class="cd-row-actions">{% include "includes/row_actions/medication_entry.html" %}</td>
             </tr>
             {% empty %}

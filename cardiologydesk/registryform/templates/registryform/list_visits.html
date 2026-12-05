@@ -69,7 +69,7 @@
                     {% if visit.duration %}{{ visit.duration }} {% trans "min" %}{% else %}&ndash;{% endif %}
                 </td>
                 <td>
-                    {% if visit.details %}{{ visit.details }}{% else %}&ndash;{% endif %}
+                    {% if visit.details %}<span class="cd-truncate" title="{{ visit.details }}">{{ visit.details }}</span>{% else %}&ndash;{% endif %}
                 </td>
                 <td>{% include "includes/visit_status_badge.html" %}</td>
                 <td class="cd-row-actions">{% include "includes/row_actions/visit.html" %}</td>
