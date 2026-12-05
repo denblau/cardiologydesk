@@ -116,7 +116,10 @@ body {
 }
 
 /* Tables: white panel, small uppercase headers, faint stripes. Row
-   highlights (.table-warning etc.) keep Bootstrap's colours. */
+   highlights (.table-warning etc.) keep Bootstrap's colours. Headers and
+   cells stay on one line: tables sit in .table-responsive and scroll
+   sideways instead. Free-text cells (details, notes) are cut short with
+   .cd-truncate; the full text is on the edit page and in the tooltip. */
 .table {
   --bs-table-bg: var(--bs-body-bg);
   --bs-table-striped-bg: var(--bs-tertiary-bg);
@@ -128,6 +131,16 @@ body {
   text-transform: uppercase;
   color: var(--bs-secondary-color);
   background-color: var(--bs-tertiary-bg);
+  white-space: nowrap;
+}
+.table > tbody td {
+  white-space: nowrap;
+}
+.cd-truncate {
+  display: block;
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .table-responsive {
   border: 1px solid var(--bs-border-color);

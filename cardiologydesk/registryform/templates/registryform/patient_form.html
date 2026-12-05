@@ -70,7 +70,7 @@
         <tbody>
             {% for bill in patient_bills %}
             <tr{% if bill.status == "unpaid" %} class="table-warning"{% endif %}>
-                <td class="text-nowrap">{{ bill.invoice_label }}</td>
+                <td>{{ bill.invoice_label }}</td>
                 <td>{{ bill.consultation_code.code }}</td>
                 <td>
                     {% if bill.visit %}
@@ -79,7 +79,7 @@
                         {% trans "Admission" %} #{{ bill.admission.pk }}
                     {% endif %}
                 </td>
-                <td class="text-nowrap">{{ bill.total_cost }} {{ bill.currency }}</td>
+                <td>{{ bill.total_cost }} {{ bill.currency }}</td>
                 <td>{% include "includes/bill_status_badge.html" %}</td>
                 <td class="cd-row-actions">{% include "includes/bill_actions.html" %}</td>
             </tr>

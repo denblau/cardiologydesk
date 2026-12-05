@@ -87,7 +87,7 @@
         <tbody>
             {% for bill in bills %}
             <tr{% if bill.status == "unpaid" %} class="table-warning"{% endif %}>
-                <td class="text-nowrap">{{ bill.invoice_label }}</td>
+                <td>{{ bill.invoice_label }}</td>
                 <td>
                     {{ bill.patient.firstname }} {{ bill.patient.lastname }}
                 </td>
@@ -105,7 +105,7 @@
                 </td>
                 <td>{{ bill.consultation_code.fixed_cost }}</td>
                 <td>{{ bill.additional_cost }}</td>
-                <td class="text-nowrap">{{ bill.total_cost }} {{ bill.currency }}</td>
+                <td>{{ bill.total_cost }} {{ bill.currency }}</td>
                 <td>{% include "includes/bill_status_badge.html" %}</td>
                 <td class="cd-row-actions">{% include "includes/bill_actions.html" %}</td>
             </tr>

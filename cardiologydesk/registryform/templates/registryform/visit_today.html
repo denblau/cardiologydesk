@@ -64,7 +64,7 @@
         <tbody>
             {% for visit in visits %}
             <tr{% if not visit.is_active %} class="text-body-secondary"{% endif %}>
-                <td class="text-nowrap">{{ visit.visitdatetime|time:"H:i" }}–{{ visit.end_time|time:"H:i" }}</td>
+                <td>{{ visit.visitdatetime|time:"H:i" }}–{{ visit.end_time|time:"H:i" }}</td>
                 <td><a href="{% url 'visit_edit' visit.pk %}">{{ visit.patientnumber.firstname }} {{ visit.patientnumber.lastname }}</a></td>
                 <td>{% if visit.doctor %}{{ visit.doctor.firstname }} {{ visit.doctor.lastname }}{% else %}&ndash;{% endif %}</td>
                 <td>{{ visit.room.name }}</td>

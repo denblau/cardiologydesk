@@ -77,7 +77,7 @@
                     {% endif %}
                 </td>
                 <td>
-                    {% if admission.reason %}{{ admission.reason }}{% else %}&ndash;{% endif %}
+                    {% if admission.reason %}<span class="cd-truncate" title="{{ admission.reason }}">{{ admission.reason }}</span>{% else %}&ndash;{% endif %}
                 </td>
                 <td class="cd-row-actions">{% include "includes/row_actions/admission.html" %}</td>
             </tr>
