@@ -116,7 +116,8 @@ body {
 }
 
 /* Tables: white panel, small uppercase headers, faint stripes. Row
-   highlights (.table-warning etc.) keep Bootstrap's colours. */
+   highlights (.table-warning etc.) keep Bootstrap's colours. Headers stay
+   on one line: tables sit in .table-responsive and scroll sideways instead. */
 .table {
   --bs-table-bg: var(--bs-body-bg);
   --bs-table-striped-bg: var(--bs-tertiary-bg);
@@ -128,6 +129,7 @@ body {
   text-transform: uppercase;
   color: var(--bs-secondary-color);
   background-color: var(--bs-tertiary-bg);
+  white-space: nowrap;
 }
 .table-responsive {
   border: 1px solid var(--bs-border-color);

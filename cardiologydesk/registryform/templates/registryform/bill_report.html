@@ -31,6 +31,7 @@
 <div class="row g-4">
     <div class="col-lg-6">
         <h2 class="h5">{% trans "By payment method" %}</h2>
+        <div class="table-responsive">
         <table class="table table-sm">
             <thead><tr><th>{% trans "Payment method" %}</th><th class="text-end">{% trans "Bills" %}</th><th class="text-end">{% trans "Total" %}</th></tr></thead>
             <tbody>
@@ -41,9 +42,11 @@
                 {% endfor %}
             </tbody>
         </table>
+        </div>
     </div>
     <div class="col-lg-6">
         <h2 class="h5">{% trans "By doctor" %}</h2>
+        <div class="table-responsive">
         <table class="table table-sm">
             <thead><tr><th>{% trans "Doctor" %}</th><th class="text-end">{% trans "Bills" %}</th><th class="text-end">{% trans "Total" %}</th></tr></thead>
             <tbody>
@@ -58,6 +61,7 @@
                 {% endfor %}
             </tbody>
         </table>
+        </div>
     </div>
 </div>
 
