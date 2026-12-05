@@ -1,6 +1,12 @@
-{% load i18n %}{% if bill.status == "unpaid" %}
-<a class="btn btn-sm btn-outline-secondary" href="{% url 'bill_edit' bill.pk %}">{% trans "Edit" %}</a>
-<a class="btn btn-sm btn-outline-success" href="{% url 'bill_pay' bill.pk %}">{% trans "Mark paid" %}</a>
-{% endif %}{% if bill.status != "cancelled" %}
-<a class="btn btn-sm btn-outline-danger" href="{% url 'bill_cancel' bill.pk %}">{% trans "Cancel bill" %}</a>
-{% endif %}
+{% load i18n %}{% comment %}Row action menu for a bill. Cancelled bills are final, so they get none.{% endcomment %}{% if bill.status != "cancelled" %}{% blocktrans asvar label with invoice=bill.invoice_label %}Actions for {{ invoice }}{% endblocktrans %}
+<div class="dropdown cd-row-menu">
+    {% include "includes/row_menu_toggle.html" with label=label %}
+    <ul class="dropdown-menu dropdown-menu-end cd-dropdown">
+        {% if bill.status == "unpaid" %}
+        <li><a class="dropdown-item" href="{% url 'bill_pay' bill.pk %}"><i class="bi bi-cash-coin cd-ic cd-ic-green" aria-hidden="true"></i>{% trans "Mark paid" %}</a></li>
+        <li><a class="dropdown-item" href="{% url 'bill_edit' bill.pk %}"><i class="bi bi-pencil cd-ic cd-ic-blue" aria-hidden="true"></i>{% trans "Edit" %}</a></li>
+        <li><hr class="dropdown-divider"></li>
+        {% endif %}
+        <li><a class="dropdown-item cd-danger" href="{% url 'bill_cancel' bill.pk %}"><i class="bi bi-x-circle" aria-hidden="true"></i>{% trans "Cancel bill" %}</a></li>
+    </ul>
+</div>{% endif %}

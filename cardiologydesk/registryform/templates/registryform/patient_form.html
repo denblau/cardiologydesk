@@ -64,7 +64,7 @@
                 <th>{% trans "Encounter" %}</th>
                 <th>{% trans "Total" %}</th>
                 <th>{% trans "Status" %}</th>
-                <th>{% trans "Actions" %}</th>
+                <th class="cd-row-actions"><span class="visually-hidden">{% trans "Actions" %}</span></th>
             </tr>
         </thead>
         <tbody>
@@ -81,9 +81,7 @@
                 </td>
                 <td class="text-nowrap">{{ bill.total_cost }} {{ bill.currency }}</td>
                 <td>{% include "includes/bill_status_badge.html" %}</td>
-                <td class="text-nowrap">
-                    {% include "includes/bill_actions.html" %}
-                </td>
+                <td class="cd-row-actions">{% include "includes/bill_actions.html" %}</td>
             </tr>
             {% empty %}
             <tr>

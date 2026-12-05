@@ -1,0 +1,11 @@
+{% load i18n %}{% comment %}No Delete here on purpose: records are deleted from their edit page only.{% endcomment %}{% blocktrans asvar label with name=visit.patientnumber.firstname|add:" "|add:visit.patientnumber.lastname %}Actions for {{ name }}{% endblocktrans %}
+<div class="dropdown cd-row-menu">
+    {% include "includes/row_menu_toggle.html" with label=label %}
+    <ul class="dropdown-menu dropdown-menu-end cd-dropdown">
+        <li><a class="dropdown-item" href="{% url 'visit_edit' visit.pk %}"><i class="bi bi-pencil cd-ic cd-ic-blue" aria-hidden="true"></i>{% trans "Edit" %}</a></li>
+        <li><a class="dropdown-item" href="{% url 'patient_edit' visit.patientnumber_id %}"><i class="bi bi-person cd-ic cd-ic-purple" aria-hidden="true"></i>{% trans "Patient" %}</a></li>
+        <li><hr class="dropdown-divider"></li>
+        <li><a class="dropdown-item" href="{% url 'bill_new' %}?visit={{ visit.pk }}"><i class="bi bi-receipt cd-ic cd-ic-orange" aria-hidden="true"></i>{% trans "New bill" %}</a></li>
+        <li><a class="dropdown-item" href="{% url 'bill_list' %}?visit={{ visit.pk }}"><i class="bi bi-receipt-cutoff cd-ic cd-ic-orange" aria-hidden="true"></i>{% trans "Bills" %}</a></li>
+    </ul>
+</div>

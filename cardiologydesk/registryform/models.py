@@ -271,6 +271,25 @@ class Visit(models.Model):
             for target in self.next_statuses
         ]
 
+    # Forward steps of the reception workflow, shown as a one-tap button on
+    # the Today page; everything else goes in the row's action menu.
+    _PRIMARY_ACTION_STYLES = ("primary", "success")
+
+    @property
+    def primary_status_action(self):
+        """The next workflow step (Check in, Start, Complete), or None."""
+        actions = self.status_actions
+        if actions and actions[0][2] in self._PRIMARY_ACTION_STYLES:
+            return actions[0]
+        return None
+
+    @property
+    def other_status_actions(self):
+        """The remaining status changes, destructive ones (e.g. Cancel) last."""
+        primary = self.primary_status_action
+        rest = [a for a in self.status_actions if a != primary]
+        return sorted(rest, key=lambda action: action[2] == "danger")
+
     def set_status(self, new_status):
         """Move to ``new_status`` if the transition is allowed, then save.
 

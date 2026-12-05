@@ -1,0 +1,14 @@
+{% load i18n %}{% comment %}No Delete here on purpose: records are deleted from their edit page only.{% endcomment %}{% blocktrans asvar label with name=patient.firstname|add:" "|add:patient.lastname %}Actions for {{ name }}{% endblocktrans %}
+<div class="dropdown cd-row-menu">
+    {% include "includes/row_menu_toggle.html" with label=label %}
+    <ul class="dropdown-menu dropdown-menu-end cd-dropdown">
+        <li><a class="dropdown-item" href="{% url 'patient_edit' patient.pk %}"><i class="bi bi-pencil cd-ic cd-ic-blue" aria-hidden="true"></i>{% trans "Edit" %}</a></li>
+        <li><hr class="dropdown-divider"></li>
+        <li><a class="dropdown-item" href="{% url 'visit_new' %}?patient={{ patient.pk }}"><i class="bi bi-calendar-plus cd-ic cd-ic-blue" aria-hidden="true"></i>{% trans "New visit" %}</a></li>
+        <li><a class="dropdown-item" href="{% url 'admission_new' %}?patient={{ patient.pk }}"><i class="bi bi-hospital cd-ic cd-ic-green" aria-hidden="true"></i>{% trans "New admission" %}</a></li>
+        <li><hr class="dropdown-divider"></li>
+        <li><a class="dropdown-item" href="{% url 'measurement_list' patient.pk %}"><i class="bi bi-activity cd-ic cd-ic-red" aria-hidden="true"></i>{% trans "Measurements" %}</a></li>
+        <li><a class="dropdown-item" href="{% url 'medication_plan' patient.pk %}"><i class="bi bi-capsule cd-ic cd-ic-teal" aria-hidden="true"></i>{% trans "Medication plan" %}</a></li>
+        <li><a class="dropdown-item" href="{% url 'bill_list' %}?patient={{ patient.pk }}"><i class="bi bi-receipt cd-ic cd-ic-orange" aria-hidden="true"></i>{% trans "Bills" %}</a></li>
+    </ul>
+</div>

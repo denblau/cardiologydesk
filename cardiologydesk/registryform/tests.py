@@ -2974,3 +2974,91 @@ class SiteMenuTests(TestCase):
         self.client.force_login(self.user)
         response = self.client.get("/bills/?status=unpaid")
         self.assertContains(response, 'name="next" value="/bills/?status=unpaid"')
+
+
+class RowActionMenuTests(TestCase):
+    """Row actions live in a "⋯" menu per table row."""
+
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="rowmenu", email="rowmenu@example.com", password="pw"
+        )
+        self.client.force_login(self.user)
+        self.patient = Patient.objects.create(firstname="Ana", lastname="Radu")
+        self.room = Room.objects.create(name="Cab 1", room_type="examination")
+        now = timezone.localtime().replace(hour=10, minute=0, second=0, microsecond=0)
+        self.visit = Visit.objects.create(
+            patientnumber=self.patient, room=self.room, visitdatetime=now, duration=30
+        )
+
+    def test_patient_list_menu_links(self):
+        response = self.client.get("/patients/")
+        self.assertContains(response, 'aria-label="Actions for Ana Radu"')
+        for url in (
+            f"/patient/edit/{self.patient.pk}/",
+            f"/visit/new/?patient={self.patient.pk}",
+            f"/admission/new/?patient={self.patient.pk}",
+            f"/patient/{self.patient.pk}/measurements/",
+            f"/patient/{self.patient.pk}/medication-plan/",
+            f"/bills/?patient={self.patient.pk}",
+        ):
+            with self.subTest(url=url):
+                self.assertContains(response, f'href="{url}"')
+
+    def test_visit_list_menu_offers_billing(self):
+        response = self.client.get("/visits/")
+        self.assertContains(response, f'href="/bill/new/?visit={self.visit.pk}"')
+        self.assertContains(response, f'href="/bills/?visit={self.visit.pk}"')
+
+    def test_admission_list_has_no_delete(self):
+        ward = Room.objects.create(name="Ward A", room_type="ward")
+        bed = Bed.objects.create(label="A1", room=ward)
+        admission = Admission.objects.create(
+            patient=self.patient, bed=bed, admission_date=timezone.now() + timedelta(days=2)
+        )
+        response = self.client.get("/admissions/")
+        self.assertContains(response, f'href="/bill/new/?admission={admission.pk}"')
+        self.assertNotContains(response, "/admission/delete/")
+
+    def test_today_keeps_next_step_as_button_and_rest_in_menu(self):
+        response = self.client.get("/visits/today/")
+        html = response.content.decode()
+        button, menu = html.split('class="dropdown cd-row-menu"', 1)
+        self.assertIn(">Check in</button>", button)
+        self.assertIn("Cancel visit", menu)
+        self.assertIn("No-show", menu)
+        self.assertLess(menu.index("No-show"), menu.index("Cancel visit"))
+
+    def test_cancelled_bill_has_no_menu(self):
+        code = ConsultationCode.objects.create(code="C1", description="Consult", fixed_cost=Decimal("100"))
+        bill = Bill.objects.create(patient=self.patient, visit=self.visit, consultation_code=code)
+        bill.cancel()
+        response = self.client.get("/bills/")
+        self.assertNotContains(response, f"Actions for {bill.invoice_label}")
+
+
+class VisitStatusActionSplitTests(TestCase):
+    """Visit.primary_status_action / other_status_actions (Today page)."""
+
+    def _visit(self, status):
+        return Visit(status=status)
+
+    def test_forward_step_is_primary(self):
+        for status, target in (
+            (Visit.STATUS_SCHEDULED, Visit.STATUS_CHECKED_IN),
+            (Visit.STATUS_CHECKED_IN, Visit.STATUS_IN_PROGRESS),
+            (Visit.STATUS_IN_PROGRESS, Visit.STATUS_COMPLETED),
+        ):
+            with self.subTest(status=status):
+                self.assertEqual(self._visit(status).primary_status_action[0], target)
+
+    def test_no_primary_for_undo_only_states(self):
+        for status in (Visit.STATUS_COMPLETED, Visit.STATUS_CANCELLED, Visit.STATUS_NO_SHOW):
+            with self.subTest(status=status):
+                visit = self._visit(status)
+                self.assertIsNone(visit.primary_status_action)
+                self.assertEqual(len(visit.other_status_actions), len(visit.status_actions))
+
+    def test_other_actions_put_destructive_last(self):
+        others = self._visit(Visit.STATUS_SCHEDULED).other_status_actions
+        self.assertEqual([a[0] for a in others], [Visit.STATUS_NO_SHOW, Visit.STATUS_CANCELLED])
