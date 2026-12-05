@@ -2923,3 +2923,54 @@ class AuditLoggingCoverageTests(TestCase):
         self.assertIn("/admin/registryform/medicationentry/", paths)
         self.assertIn("/admin/registryform/patient/", paths)
         self.assertNotIn("/admin/", paths)
+
+
+class SiteMenuTests(TestCase):
+    """Site menu (#58): links per login state and active-page highlighting."""
+
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="menuuser", email="menu@example.com", password="pw"
+        )
+
+    def test_anonymous_menu_has_no_registry_links(self):
+        response = self.client.get("/")
+        self.assertContains(response, 'data-cd-menu-trigger')
+        self.assertContains(response, 'href="/about/"')
+        self.assertNotContains(response, 'href="/patients/"')
+        self.assertNotContains(response, 'href="/visit/new/"')
+        self.assertContains(response, 'href="/accounts/login/"')
+
+    def test_signed_in_menu_lists_sections_and_quick_actions(self):
+        self.client.force_login(self.user)
+        response = self.client.get("/desk/")
+        for url in (
+            "/visits/today/", "/schedule/", "/patients/", "/visits/", "/admissions/",
+            "/bills/", "/bills/report/", "/patient/new/", "/visit/new/",
+            "/admission/new/", "/bill/new/", "/measurement/new/",
+        ):
+            with self.subTest(url=url):
+                self.assertContains(response, f'href="{url}"')
+        self.assertContains(response, "Signed in as")
+
+    def test_current_page_is_marked(self):
+        self.client.force_login(self.user)
+        response = self.client.get("/desk/")
+        self.assertRegex(
+            response.content.decode(),
+            r'class="cd-menu-item active" href="/desk/" aria-current="page"',
+        )
+
+    def test_section_is_marked_for_pages_inside_it(self):
+        self.client.force_login(self.user)
+        response = self.client.get("/bills/")
+        self.assertEqual(response.context["nav"], {"url_name": "bill_list", "section": "registry"})
+        self.assertRegex(
+            response.content.decode(),
+            r'class="cd-menu-item active"[^>]*aria-controls="cd-sub-registry"',
+        )
+
+    def test_language_switch_returns_to_the_same_page(self):
+        self.client.force_login(self.user)
+        response = self.client.get("/bills/?status=unpaid")
+        self.assertContains(response, 'name="next" value="/bills/?status=unpaid"')

@@ -1,0 +1,109 @@
+{% load i18n %}
+{% comment %}
+Site menu (#58): the brand button opens a compact panel on every screen size.
+Items with a chevron open a second pane beside the panel. Behaviour lives in
+static/js/site-menu.js, styles under "Site menu" in static/css/site.css.
+{% endcomment %}
+<div class="cd-menu" data-cd-menu>
+    <button class="cd-menu-trigger" type="button" aria-expanded="false" aria-controls="cd-menu-panel" data-cd-menu-trigger>
+        <i class="bi bi-heart-pulse-fill cd-brand-mark" aria-hidden="true"></i>
+        <span class="cd-brand-name">CardiologyDesk</span>
+        <i class="bi bi-chevron-down cd-menu-chevron" aria-hidden="true"></i>
+    </button>
+
+    <nav class="cd-menu-panel" id="cd-menu-panel" aria-label="{% trans 'Main menu' %}" hidden>
+        <ul class="cd-menu-list">
+            {% if user.is_authenticated %}
+            <li>
+                <a class="cd-menu-item{% if nav.url_name == 'desk' %} active{% endif %}" href="{% url 'desk' %}"{% if nav.url_name == 'desk' %} aria-current="page"{% endif %}>
+                    <i class="bi bi-house-door cd-ic cd-ic-purple" aria-hidden="true"></i>{% trans "Desk" %}
+                </a>
+            </li>
+            <li><hr class="cd-menu-divider"></li>
+            <li>
+                <a class="cd-menu-item{% if nav.url_name == 'visit_today' %} active{% endif %}" href="{% url 'visit_today' %}"{% if nav.url_name == 'visit_today' %} aria-current="page"{% endif %}>{% trans "Today" %}</a>
+            </li>
+            <li>
+                <a class="cd-menu-item{% if nav.url_name == 'schedule' %} active{% endif %}" href="{% url 'schedule' %}"{% if nav.url_name == 'schedule' %} aria-current="page"{% endif %}>{% trans "Schedule" %}</a>
+            </li>
+
+            <li class="cd-has-sub">
+                <button class="cd-menu-item{% if nav.section == 'registry' %} active{% endif %}" type="button" aria-expanded="false" aria-controls="cd-sub-registry" data-cd-sub-trigger>
+                    {% trans "Registry" %}<i class="bi bi-chevron-right cd-sub-chevron" aria-hidden="true"></i>
+                </button>
+                <div class="cd-submenu" id="cd-sub-registry" hidden>
+                    <div class="cd-menu-heading">{% trans "Records" %}</div>
+                    <ul class="cd-menu-list">
+                        <li><a class="cd-menu-item{% if nav.url_name == 'patient_list' %} active{% endif %}" href="{% url 'patient_list' %}"><i class="bi bi-people cd-ic cd-ic-blue" aria-hidden="true"></i>{% trans "Patients" %}</a></li>
+                        <li><a class="cd-menu-item{% if nav.url_name == 'visit_list' %} active{% endif %}" href="{% url 'visit_list' %}"><i class="bi bi-clipboard2-pulse cd-ic cd-ic-teal" aria-hidden="true"></i>{% trans "Visits" %}</a></li>
+                        <li><a class="cd-menu-item{% if nav.url_name == 'admission_list' %} active{% endif %}" href="{% url 'admission_list' %}"><i class="bi bi-hospital cd-ic cd-ic-green" aria-hidden="true"></i>{% trans "Admissions" %}</a></li>
+                    </ul>
+                    <hr class="cd-menu-divider">
+                    <div class="cd-menu-heading">{% trans "Billing" %}</div>
+                    <ul class="cd-menu-list">
+                        <li><a class="cd-menu-item{% if nav.url_name == 'bill_list' %} active{% endif %}" href="{% url 'bill_list' %}"><i class="bi bi-receipt cd-ic cd-ic-orange" aria-hidden="true"></i>{% trans "Bills" %}</a></li>
+                        <li><a class="cd-menu-item{% if nav.url_name == 'bill_report' %} active{% endif %}" href="{% url 'bill_report' %}"><i class="bi bi-bar-chart-line cd-ic cd-ic-purple" aria-hidden="true"></i>{% trans "Payment report" %}</a></li>
+                    </ul>
+                </div>
+            </li>
+
+            <li class="cd-has-sub">
+                <button class="cd-menu-item{% if nav.section == 'new' %} active{% endif %}" type="button" aria-expanded="false" aria-controls="cd-sub-new" data-cd-sub-trigger>
+                    {% trans "New" %}<i class="bi bi-chevron-right cd-sub-chevron" aria-hidden="true"></i>
+                </button>
+                <div class="cd-submenu" id="cd-sub-new" hidden>
+                    <div class="cd-menu-heading">{% trans "Schedule" %}</div>
+                    <ul class="cd-menu-list">
+                        <li><a class="cd-menu-item" href="{% url 'visit_new' %}"><i class="bi bi-calendar-plus cd-ic cd-ic-blue" aria-hidden="true"></i>{% trans "Visit" %}</a></li>
+                        <li><a class="cd-menu-item" href="{% url 'admission_new' %}"><i class="bi bi-hospital cd-ic cd-ic-green" aria-hidden="true"></i>{% trans "Admission" %}</a></li>
+                    </ul>
+                    <hr class="cd-menu-divider">
+                    <div class="cd-menu-heading">{% trans "Records" %}</div>
+                    <ul class="cd-menu-list">
+                        <li><a class="cd-menu-item" href="{% url 'patient_new' %}"><i class="bi bi-person-plus cd-ic cd-ic-purple" aria-hidden="true"></i>{% trans "Patient" %}</a></li>
+                        <li><a class="cd-menu-item" href="{% url 'measurement_new' %}"><i class="bi bi-activity cd-ic cd-ic-red" aria-hidden="true"></i>{% trans "Measurement" %}</a></li>
+                        <li><a class="cd-menu-item" href="{% url 'bill_new' %}"><i class="bi bi-receipt cd-ic cd-ic-orange" aria-hidden="true"></i>{% trans "Bill" %}</a></li>
+                    </ul>
+                </div>
+            </li>
+            {% else %}
+            <li>
+                <a class="cd-menu-item{% if nav.url_name == 'home' %} active{% endif %}" href="{% url 'home' %}"{% if nav.url_name == 'home' %} aria-current="page"{% endif %}>
+                    <i class="bi bi-house-door cd-ic cd-ic-purple" aria-hidden="true"></i>{% trans "Home" %}
+                </a>
+            </li>
+            {% endif %}
+
+            <li><hr class="cd-menu-divider"></li>
+            <li>
+                <a class="cd-menu-item{% if nav.url_name == 'about' %} active{% endif %}" href="{% url 'about' %}"{% if nav.url_name == 'about' %} aria-current="page"{% endif %}>
+                    <i class="bi bi-heart-pulse cd-ic cd-ic-red" aria-hidden="true"></i>{% trans "About CardiologyDesk" %}
+                </a>
+            </li>
+            <li class="cd-has-sub">
+                <button class="cd-menu-item" type="button" aria-expanded="false" aria-controls="cd-sub-language" data-cd-sub-trigger>
+                    <i class="bi bi-translate cd-ic cd-ic-orange" aria-hidden="true"></i>{% trans "Language" %}<i class="bi bi-chevron-right cd-sub-chevron" aria-hidden="true"></i>
+                </button>
+                <div class="cd-submenu cd-submenu-narrow" id="cd-sub-language" hidden>
+                    <ul class="cd-menu-list">
+                        {% get_available_languages as languages %}
+                        {% for lang_code, lang_name in languages %}
+                        <li>
+                            <form method="post" action="{% url 'set_language' %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="language" value="{{ lang_code }}">
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                <button type="submit" class="cd-menu-item{% if lang_code == LANGUAGE_CODE %} active{% endif %}"{% if lang_code == LANGUAGE_CODE %} aria-current="true"{% endif %}>
+                                    {% get_language_info for lang_code as lang %}
+                                    <span class="cd-lang-code" aria-hidden="true">{{ lang_code|upper }}</span><span lang="{{ lang_code }}">{{ lang.name_local|capfirst }}</span>
+                                    {% if lang_code == LANGUAGE_CODE %}<i class="bi bi-check2 cd-sub-chevron" aria-hidden="true"></i>{% endif %}
+                                </button>
+                            </form>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </li>
+        </ul>
+    </nav>
+</div>
