@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CardiologyDesk 1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 19:12+0200\n"
+"POT-Creation-Date: 2026-12-06 00:11+0200\n"
 "PO-Revision-Date: 2026-04-14 18:40+0000\n"
 "Last-Translator: \n"
 "Language-Team: Romanian\n"
@@ -104,7 +104,7 @@ msgstr "tokenuri de înregistrare"
 #: accounts/templates/accounts/login.html:4
 #: accounts/templates/accounts/login.html:46
 #: accounts/templates/accounts/logout.html:11
-#: registryform/templates/base.html:83
+#: registryform/templates/base.html:45
 #: registryform/templates/registryform/home.html:79
 msgid "Login"
 msgstr "Autentificare"
@@ -120,14 +120,14 @@ msgstr "Ține-mă minte"
 #: accounts/templates/accounts/login.html:47
 #: accounts/templates/accounts/register.html:4
 #: accounts/templates/accounts/register.html:61
-#: registryform/templates/base.html:84
+#: registryform/templates/base.html:46
 #: registryform/templates/registryform/home.html:80
 msgid "Register"
 msgstr "Înregistrare"
 
 #: accounts/templates/accounts/logout.html:4
 #: accounts/templates/accounts/logout.html:9
-#: registryform/templates/base.html:80
+#: registryform/templates/base.html:38
 msgid "Logout"
 msgstr "Deconectare"
 
@@ -208,11 +208,11 @@ msgid "Registration successful! Please log in with your credentials."
 msgstr ""
 "Înregistrare reușită! Vă rugăm să vă autentificați cu datele dumneavoastră."
 
-#: cardiologydesk/settings.py:167
+#: cardiologydesk/settings.py:168
 msgid "English"
 msgstr "Engleză"
 
-#: cardiologydesk/settings.py:168
+#: cardiologydesk/settings.py:169
 msgid "Romanian"
 msgstr "Română"
 
@@ -289,7 +289,7 @@ msgid "h"
 msgstr "h"
 
 #: registryform/forms.py:98 registryform/forms.py:117
-#: registryform/forms.py:169
+#: registryform/forms.py:169 registryform/templates/includes/site_menu.html:63
 #: registryform/templates/registryform/bill_pay.html:10
 #: registryform/templates/registryform/list_admissions.html:41
 #: registryform/templates/registryform/list_bills.html:77
@@ -332,6 +332,7 @@ msgid "Discharge date must be after admission date."
 msgstr "Data externării trebuie să fie după data internării."
 
 #: registryform/forms.py:170 registryform/models.py:413
+#: registryform/templates/includes/site_menu.html:57
 #: registryform/templates/registryform/list_bills.html:98
 #: registryform/templates/registryform/patient_form.html:77
 #: registryform/views.py:213
@@ -339,6 +340,7 @@ msgid "Visit"
 msgstr "Vizită"
 
 #: registryform/forms.py:171 registryform/models.py:414
+#: registryform/templates/includes/site_menu.html:58
 #: registryform/templates/registryform/list_bills.html:102
 #: registryform/templates/registryform/patient_form.html:79
 #: registryform/templates/registryform/schedule.html:50
@@ -764,75 +766,15 @@ msgstr "Ștergere"
 msgid "Partial Update"
 msgstr "Actualizare parțială"
 
-#: registryform/templates/base.html:23
-msgid "Toggle navigation"
-msgstr "Comutare navigare"
+#: registryform/templates/base.html:27
+msgid "Account"
+msgstr "Cont"
 
-#: registryform/templates/base.html:50
-#: registryform/templates/registryform/desk.html:4
-#: registryform/templates/registryform/desk.html:9
-msgid "Desk"
-msgstr "Birou"
-
-#: registryform/templates/base.html:53
-#: registryform/templates/registryform/list_visits.html:11
-#: registryform/templates/registryform/visit_today.html:4
-#: registryform/templates/registryform/visit_today.html:9
-#: registryform/templates/registryform/visit_today.html:14
-msgid "Today"
-msgstr "Azi"
-
-#: registryform/templates/base.html:56
-#: registryform/templates/registryform/schedule.html:5
-#: registryform/templates/registryform/schedule.html:21
-msgid "Schedule"
-msgstr "Programări"
-
-#: registryform/templates/base.html:60
-msgid "Registry"
-msgstr "Registru"
-
-#: registryform/templates/base.html:63
-#: registryform/templates/registryform/list_patients.html:4
-#: registryform/templates/registryform/list_patients.html:8
-msgid "Patients"
-msgstr "Pacienți"
-
-#: registryform/templates/base.html:64
-#: registryform/templates/registryform/list_visits.html:4
-#: registryform/templates/registryform/list_visits.html:8
-#: registryform/templates/registryform/schedule.html:45
-msgid "Visits"
-msgstr "Vizite"
-
-#: registryform/templates/base.html:65
-#: registryform/templates/registryform/list_admissions.html:4
-#: registryform/templates/registryform/list_admissions.html:8
-msgid "Admissions"
-msgstr "Internări"
-
-#: registryform/templates/base.html:66
-#: registryform/templates/registryform/admission_form.html:42
-#: registryform/templates/registryform/bill_report.html:12
-#: registryform/templates/registryform/bill_report.html:35
-#: registryform/templates/registryform/bill_report.html:48
-#: registryform/templates/registryform/list_bills.html:12
-#: registryform/templates/registryform/list_bills.html:26
-#: registryform/templates/registryform/list_patients.html:63
-#: registryform/templates/registryform/visit_form.html:47
-msgid "Bills"
-msgstr "Facturi"
-
-#: registryform/templates/base.html:71
-#: registryform/templates/registryform/about.html:5
-msgid "About"
-msgstr "Despre"
-
-#: registryform/templates/base.html:77
+#: registryform/templates/base.html:32
 msgid "Signed in as"
 msgstr "Autentificat ca"
 
-#: registryform/templates/base.html:95
+#: registryform/templates/base.html:56
 #: registryform/templates/registryform/schedule.html:68
 msgid "Close"
 msgstr "Închide"
@@ -864,9 +806,109 @@ msgstr "necunoscut"
 msgid "Type a name or patient number…"
 msgstr "Introduceți un nume sau număr de pacient…"
 
+#: registryform/templates/includes/site_menu.html:14
+msgid "Main menu"
+msgstr "Meniu principal"
+
+#: registryform/templates/includes/site_menu.html:19
+#: registryform/templates/registryform/desk.html:4
+#: registryform/templates/registryform/desk.html:9
+msgid "Desk"
+msgstr "Birou"
+
+#: registryform/templates/includes/site_menu.html:24
+#: registryform/templates/registryform/list_visits.html:11
+#: registryform/templates/registryform/visit_today.html:4
+#: registryform/templates/registryform/visit_today.html:9
+#: registryform/templates/registryform/visit_today.html:14
+msgid "Today"
+msgstr "Azi"
+
+#: registryform/templates/includes/site_menu.html:27
+#: registryform/templates/includes/site_menu.html:55
+#: registryform/templates/registryform/schedule.html:5
+#: registryform/templates/registryform/schedule.html:21
+msgid "Schedule"
+msgstr "Programări"
+
+#: registryform/templates/includes/site_menu.html:32
+msgid "Registry"
+msgstr "Registru"
+
+#: registryform/templates/includes/site_menu.html:35
+#: registryform/templates/includes/site_menu.html:61
+msgid "Records"
+msgstr "Evidențe"
+
+#: registryform/templates/includes/site_menu.html:37
+#: registryform/templates/registryform/list_patients.html:4
+#: registryform/templates/registryform/list_patients.html:8
+msgid "Patients"
+msgstr "Pacienți"
+
+#: registryform/templates/includes/site_menu.html:38
+#: registryform/templates/registryform/list_visits.html:4
+#: registryform/templates/registryform/list_visits.html:8
+#: registryform/templates/registryform/schedule.html:45
+msgid "Visits"
+msgstr "Vizite"
+
+#: registryform/templates/includes/site_menu.html:39
+#: registryform/templates/registryform/list_admissions.html:4
+#: registryform/templates/registryform/list_admissions.html:8
+msgid "Admissions"
+msgstr "Internări"
+
+#: registryform/templates/includes/site_menu.html:42
+#: registryform/templates/registryform/patient_form.html:42
+msgid "Billing"
+msgstr "Facturare"
+
+#: registryform/templates/includes/site_menu.html:44
+#: registryform/templates/registryform/admission_form.html:42
+#: registryform/templates/registryform/bill_report.html:12
+#: registryform/templates/registryform/bill_report.html:35
+#: registryform/templates/registryform/bill_report.html:48
+#: registryform/templates/registryform/list_bills.html:12
+#: registryform/templates/registryform/list_bills.html:26
+#: registryform/templates/registryform/list_patients.html:63
+#: registryform/templates/registryform/visit_form.html:47
+msgid "Bills"
+msgstr "Facturi"
+
+#: registryform/templates/includes/site_menu.html:45
+#: registryform/templates/registryform/list_bills.html:31
+msgid "Payment report"
+msgstr "Raport de plăți"
+
+#: registryform/templates/includes/site_menu.html:52
+msgid "New"
+msgstr "Nou"
+
+#: registryform/templates/includes/site_menu.html:64 registryform/views.py:216
+msgid "Measurement"
+msgstr "Măsurătoare"
+
+#: registryform/templates/includes/site_menu.html:65 registryform/views.py:215
+msgid "Bill"
+msgstr "Factură"
+
+#: registryform/templates/includes/site_menu.html:72
+msgid "Home"
+msgstr "Acasă"
+
+#: registryform/templates/includes/site_menu.html:80
 #: registryform/templates/registryform/about.html:10
 msgid "About CardiologyDesk"
 msgstr "Despre CardiologyDesk"
+
+#: registryform/templates/includes/site_menu.html:85
+msgid "Language"
+msgstr "Limbă"
+
+#: registryform/templates/registryform/about.html:5
+msgid "About"
+msgstr "Despre"
 
 #: registryform/templates/registryform/about.html:12
 msgid ""
@@ -1386,10 +1428,6 @@ msgstr "Facturi pentru internare"
 msgid "Bills for"
 msgstr "Facturi pentru"
 
-#: registryform/templates/registryform/list_bills.html:31
-msgid "Payment report"
-msgstr "Raport de plăți"
-
 #: registryform/templates/registryform/list_bills.html:45
 msgid "Search by patient or code…"
 msgstr "Căutare după pacient sau cod…"
@@ -1535,10 +1573,6 @@ msgstr "Editare pacient"
 msgid "Add New Patient"
 msgstr "Adaugă pacient nou"
 
-#: registryform/templates/registryform/patient_form.html:42
-msgid "Billing"
-msgstr "Facturare"
-
 #: registryform/templates/registryform/patient_form.html:45
 msgid "View bills"
 msgstr "Vizualizare facturi"
@@ -1629,14 +1663,6 @@ msgstr "Ora"
 msgid "No visits for this day."
 msgstr "Nicio vizită în această zi."
 
-#: registryform/views.py:215
-msgid "Bill"
-msgstr "Factură"
-
-#: registryform/views.py:216
-msgid "Measurement"
-msgstr "Măsurătoare"
-
 #: registryform/views.py:218
 msgid "created"
 msgstr "a creat"
@@ -1722,6 +1748,9 @@ msgstr "Măsurătoarea a fost actualizată cu succes."
 #: registryform/views.py:1057
 msgid "Measurement deleted successfully."
 msgstr "Măsurătoarea a fost ștearsă cu succes."
+
+#~ msgid "Toggle navigation"
+#~ msgstr "Comutare navigare"
 
 #~ msgid "Desk Page"
 #~ msgstr "Pagina Birou"
@@ -1844,6 +1873,3 @@ msgstr "Măsurătoarea a fost ștearsă cu succes."
 #~ "Aplicația este construită folosind Django, un framework web Python puternic,"
 #~ " și include autentificarea utilizatorilor pentru a asigura securitatea "
 #~ "datelor."
-
-#~ msgid "Home Page"
-#~ msgstr "Pagina principală"

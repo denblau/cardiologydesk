@@ -8,85 +8,46 @@
     <title>{% block title %}CardiologyDesk{% endblock %}</title>
 
     <link href="{% static 'vendor/bootstrap/css/bootstrap.min.css' %}" rel="stylesheet">
+    <link href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}" rel="stylesheet">
     <script src="{% static 'vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
     {% block extra_head %}{% endblock %}
     <link href="{% static 'css/site.css' %}" rel="stylesheet">
     <script src="{% static 'js/patient-search.js' %}" defer></script>
+    <script src="{% static 'js/site-menu.js' %}" defer></script>
 </head>
 
 <body>
-    <nav class="navbar navbar-expand-lg bg-body-tertiary">
-        <div class="container-fluid">
-            <a class="navbar-brand" href="/">CardiologyDesk</a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
-                data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false"
-                aria-label="{% trans 'Toggle navigation' %}">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="dropdown ms-auto me-2">
-                <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                    {{ LANGUAGE_CODE|upper }}
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end">
-                    {% get_available_languages as languages %}
-                    {% for lang_code, lang_name in languages %}
-                    <li>
-                        <form method="post" action="{% url 'set_language' %}">
-                            {% csrf_token %}
-                            <input type="hidden" name="language" value="{{ lang_code }}">
-                            <input type="hidden" name="next" value="{{ request.path }}">
-                            <button type="submit" class="dropdown-item{% if lang_code == LANGUAGE_CODE %} active{% endif %}">
-                                {{ lang_name }}
-                            </button>
-                        </form>
-                    </li>
-                    {% endfor %}
-                </ul>
-            </div>
-            <div class="collapse navbar-collapse" id="navbarSupportedContent">
-                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-                    {% if user.is_authenticated %}
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'desk' %}">{% trans "Desk" %}</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'visit_today' %}">{% trans "Today" %}</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'schedule' %}">{% trans "Schedule" %}</a>
-                    </li>
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                            {% trans "Registry" %}
-                        </a>
-                        <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" href="{% url 'patient_list' %}">{% trans "Patients" %}</a></li>
-                            <li><a class="dropdown-item" href="{% url 'visit_list' %}">{% trans "Visits" %}</a></li>
-                            <li><a class="dropdown-item" href="{% url 'admission_list' %}">{% trans "Admissions" %}</a></li>
-                            <li><a class="dropdown-item" href="{% url 'bill_list' %}">{% trans "Bills" %}</a></li>
-                        </ul>
-                    </li>
-                    {% else %}
-                    <li class="nav-item">
-                        <a class="nav-link active" aria-current="page" href="{% url 'about' %}">{% trans "About" %}</a>
-                    </li>
-                    {% endif %}
-                </ul>
-                <div class="d-flex align-items-center gap-2">
-                    {% if user.is_authenticated %}
-                        <span class="navbar-text">{% trans "Signed in as" %} <strong>{{ user.get_username }}</strong></span>
-                        <form class="mb-0" method="post" action="{% url 'accounts:logout' %}">
-                            {% csrf_token %}
-                            <button type="submit" class="btn btn-outline-danger me-2">{% trans "Logout" %}</button>
-                        </form>
-                    {% else %}
-                        <a class="btn btn-outline-primary me-2" href="{% url 'accounts:login' %}">{% trans "Login" %}</a>
-                        <a class="btn btn-primary" href="{% url 'accounts:register' %}">{% trans "Register" %}</a>
-                    {% endif %}
+    <header class="navbar cd-header">
+        <div class="container-fluid gap-2">
+            {% include "includes/site_menu.html" %}
+            <div class="d-flex align-items-center gap-2 ms-auto">
+                {% if user.is_authenticated %}
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle d-inline-flex align-items-center gap-1" type="button"
+                        data-bs-toggle="dropdown" aria-expanded="false" aria-label="{% trans 'Account' %}">
+                        <i class="bi bi-person-circle" aria-hidden="true"></i>
+                        <span class="cd-account-name">{{ user.get_username }}</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end cd-account-menu">
+                        <li><span class="dropdown-item-text small text-body-secondary">{% trans "Signed in as" %} <strong>{{ user.get_username }}</strong></span></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form class="mb-0" method="post" action="{% url 'accounts:logout' %}">
+                                {% csrf_token %}
+                                <button type="submit" class="dropdown-item text-danger">
+                                    <i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>{% trans "Logout" %}
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
                 </div>
+                {% else %}
+                <a class="btn btn-sm btn-outline-primary" href="{% url 'accounts:login' %}">{% trans "Login" %}</a>
+                <a class="btn btn-sm btn-primary" href="{% url 'accounts:register' %}">{% trans "Register" %}</a>
+                {% endif %}
             </div>
         </div>
-    </nav>
+    </header>
     {% if messages %}
     <div class="container mt-3">
         {% for message in messages %}

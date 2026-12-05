@@ -203,6 +203,169 @@ body {
   line-height: 1;
 }
 
+/* ── Site menu (#58) ─────────────────────────────────────────────────
+   Compact menu opened from the brand, on every screen size. Items with a
+   chevron open a second pane beside the panel (see static/js/site-menu.js). */
+.cd-header {
+  --bs-navbar-padding-y: .4rem;
+}
+.cd-menu {
+  --cd-menu-pad: .375rem;
+  --cd-menu-radius: .75rem;
+  --cd-menu-shadow: 0 10px 30px rgba(16, 24, 40, .12), 0 2px 6px rgba(16, 24, 40, .06);
+  position: relative;
+}
+.cd-menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .3rem .55rem;
+  border: 0;
+  border-radius: var(--bs-border-radius);
+  background: transparent;
+  color: var(--bs-body-color);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.cd-menu-trigger:hover,
+.cd-menu-trigger[aria-expanded="true"] {
+  background-color: var(--bs-tertiary-bg);
+}
+.cd-menu-trigger:focus-visible,
+.cd-menu-item:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 .2rem var(--bs-focus-ring-color);
+}
+.cd-brand-mark {
+  color: var(--bs-danger);
+  font-size: 1.2rem;
+}
+.cd-menu-chevron {
+  font-size: .8rem;
+  color: var(--bs-secondary-color);
+  -webkit-text-stroke: .5px;
+  transition: transform .2s ease;
+}
+.cd-menu-trigger[aria-expanded="true"] .cd-menu-chevron {
+  transform: rotate(180deg);
+}
+
+.cd-menu-panel,
+.cd-submenu {
+  position: absolute;
+  z-index: 1050;
+  padding: var(--cd-menu-pad);
+  background-color: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--cd-menu-radius);
+  box-shadow: var(--cd-menu-shadow);
+}
+.cd-menu-panel {
+  top: calc(100% + .35rem);
+  left: 0;
+  width: 14.5rem;
+}
+.cd-menu-panel[hidden],
+.cd-submenu[hidden] {
+  display: none;
+}
+.cd-menu-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cd-has-sub {
+  position: relative;
+}
+.cd-submenu {
+  top: calc(-1 * var(--cd-menu-pad) - 1px);
+  left: calc(100% + var(--cd-menu-pad) + 2px);
+  width: 13.5rem;
+}
+.cd-submenu-narrow {
+  width: 11rem;
+}
+
+.cd-menu-item {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  width: 100%;
+  padding: .42rem .6rem;
+  border: 0;
+  border-radius: calc(var(--cd-menu-radius) - var(--cd-menu-pad));
+  background: transparent;
+  color: var(--bs-body-color);
+  font-size: .95rem;
+  line-height: 1.3;
+  text-align: left;
+  text-decoration: none;
+}
+.cd-menu-item:hover,
+.cd-menu-item[aria-expanded="true"] {
+  background-color: var(--bs-tertiary-bg);
+  color: var(--bs-body-color);
+}
+.cd-menu-item.active {
+  background-color: var(--bs-primary-bg-subtle);
+  color: var(--bs-primary-text-emphasis);
+  font-weight: 600;
+}
+.cd-sub-chevron {
+  margin-left: auto;
+  font-size: .8rem;
+  color: var(--bs-secondary-color);
+}
+.cd-menu-divider {
+  margin: var(--cd-menu-pad) .4rem;
+  border-color: var(--bs-border-color);
+  opacity: 1;
+}
+.cd-menu-heading {
+  padding: .45rem .6rem .2rem;
+  font-size: .7rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--bs-secondary-color);
+}
+.cd-lang-code {
+  min-width: 1.6rem;
+  font-size: .75rem;
+  font-weight: 600;
+  color: var(--bs-secondary-color);
+}
+
+/* Coloured icons, like a launcher: one colour per kind of item. */
+.cd-ic {
+  width: 1.1rem;
+  font-size: 1.05rem;
+  text-align: center;
+}
+.cd-ic-purple { color: #7c3aed; }
+.cd-ic-blue { color: #2563eb; }
+.cd-ic-teal { color: #0d9488; }
+.cd-ic-green { color: #1f8a5b; }
+.cd-ic-orange { color: #ea7a0c; }
+.cd-ic-red { color: #c2334d; }
+
+.cd-account-menu {
+  --bs-dropdown-font-size: .95rem;
+  border-radius: var(--cd-menu-radius, .75rem);
+  box-shadow: 0 10px 30px rgba(16, 24, 40, .12);
+}
+@media (max-width: 575.98px) {
+  .cd-account-name {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cd-menu-chevron {
+    transition: none;
+  }
+}
+
 /* FullCalendar picks up the theme too. `body .fc` outranks the styles
    FullCalendar injects at runtime. */
 body .fc {
