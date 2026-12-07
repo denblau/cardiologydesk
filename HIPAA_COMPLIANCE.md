@@ -4,7 +4,7 @@
 
 This document outlines HIPAA (Health Insurance Portability and Accountability Act) compliance requirements and implementation strategies for the Cardiology Desk Django application. HIPAA protects patient privacy and security of Protected Health Information (PHI).
 
-**Last Updated**: February 4, 2026
+**Last Updated**: December 7, 2026
 
 ---
 
@@ -87,14 +87,7 @@ This document outlines HIPAA (Health Insurance Portability and Accountability Ac
 ### Technical Controls
 
 #### 1. **Encryption** [OK] Partially Implemented
-**In Transit (HTTPS)**:
-```bash
-# production settings
-SECURE_SSL_REDIRECT = True
-SESSION_COOKIE_SECURE = True
-CSRF_COOKIE_SECURE = True
-SECURE_HSTS_SECONDS = 31536000
-```
+**In Transit (HTTPS)**: [OK] Implemented (#89). When `DEBUG` is off (the default), `settings.py` redirects HTTP to HTTPS, marks session and CSRF cookies secure and sends HSTS. See [Settings Configuration](#settings-configuration).
 
 **At Rest**:
 - Database field encryption: [OK] Already in place
@@ -106,7 +99,8 @@ Current: `LoginRequiredMixin` for all views
 Needed: 
 - Fine-grained permissions (view own patients only, edit restrictions)
 - API token authentication if building APIs
-- Session timeouts
+
+Session timeout: [OK] 30 minutes of inactivity (#89)
 
 #### 3. **Audit Controls** [OK] Partially Implemented
 Current: `AuditLog` model tracks access
@@ -127,11 +121,11 @@ Needed:
 
 ### Priority 1: Critical (Implement ASAP)
 
-- [ ] **HTTPS/SSL Certificate**
-  - [ ] Obtain SSL certificate (Let's Encrypt free option)
-  - [ ] Enable HTTPS in production
-  - [ ] Redirect HTTP to HTTPS
-  - [ ] Set secure cookie flags in settings.py
+- [x] **HTTPS/SSL Certificate**
+  - [x] Obtain SSL certificate (provided by Railway)
+  - [x] Enable HTTPS in production
+  - [x] Redirect HTTP to HTTPS
+  - [x] Set secure cookie flags in settings.py
 
 - [ ] **Database Encryption**
   - [ ] Ensure all PHI fields use `EncryptedDateField` or similar
@@ -148,10 +142,10 @@ Needed:
   - [ ] Implement decorator for role-based access
   - [ ] Restrict users to their own patient records
 
-- [ ] **Session Security**
-  - [ ] Set session timeout (15-30 minutes of inactivity)
-  - [ ] Enable session CSRF protection
-  - [ ] Invalidate sessions on logout
+- [x] **Session Security**
+  - [x] Set session timeout (30 minutes of inactivity)
+  - [x] Enable session CSRF protection (`CsrfViewMiddleware`)
+  - [x] Invalidate sessions on logout (Django's `logout()` flushes the session)
 
 ### Priority 2: Important (Within 1 month)
 
@@ -233,51 +227,36 @@ def clean_patient_form(data):
 
 ### Settings Configuration
 
-```python
-# settings.py - Production HIPAA-compliant config
+What `cardiologydesk/settings.py` actually does. `python manage.py check --deploy` with production settings reports no issues, and `ProductionSettingsTests` checks this.
 
-# [OK] HTTPS & Cookies
+```python
+# [OK] Debug off unless DEBUG=1; refuses to start without SECRET_KEY,
+#      FIELD_ENCRYPTION_KEY and DATABASE_URL when debug is off
+
+# [OK] Session security (all environments)
+SESSION_COOKIE_AGE = 30 * 60            # 30 minutes...
+SESSION_SAVE_EVERY_REQUEST = True       # ...of inactivity
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+# SESSION_COOKIE_HTTPONLY is True by Django default
+
+# [OK] HTTPS & cookies (when DEBUG is off)
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')  # Railway terminates TLS
 SECURE_SSL_REDIRECT = True
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
-SECURE_HSTS_SECONDS = 31536000
-SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+SECURE_HSTS_SECONDS = 3600              # SECURE_HSTS_SECONDS variable; raise to 31536000
+SECURE_HSTS_INCLUDE_SUBDOMAINS = True   # once HTTPS is confirmed working
+# HSTS preload deliberately off (security.W021 silenced)
 
-# [OK] Session Security
-SESSION_COOKIE_HTTPONLY = True
-SESSION_COOKIE_AGE = 1800  # 30 minutes
-SESSION_EXPIRE_AT_BROWSER_CLOSE = True
-
-# [OK] Security Headers
-SECURE_CONTENT_SECURITY_POLICY = {
-    'default-src': ("'self'",),
-    'script-src': ("'self'", "'unsafe-inline'"),  # Consider stricter
-}
-
-# [OK] Logging (don't log PHI)
-LOGGING = {
-    'version': 1,
-    'disable_existing_loggers': False,
-    'handlers': {
-        'file': {
-            'level': 'INFO',
-            'class': 'logging.FileHandler',
-            'filename': '/var/log/cardiologydesk/app.log',
-        },
-    },
-    'loggers': {
-        'django': {
-            'handlers': ['file'],
-            'level': 'INFO',
-            'propagate': True,
-        },
-    },
-}
-
-# [OK] Encryption Key Management
-import os
+# [OK] Encryption key management
 FIELD_ENCRYPTION_KEY = os.environ.get('FIELD_ENCRYPTION_KEY')
 ```
+
+Not implemented yet:
+
+- [ ] Content Security Policy header
+- [ ] Application log configuration that keeps PHI out of logs (Django's default logging is used)
+
 
 ### Query Security
 
@@ -350,24 +329,19 @@ def get_patients():
 ### Development Environment
 
 ```bash
-# .env (local, NEVER commit)
-DEBUG=False
-SECRET_KEY=your-very-long-random-key
-FIELD_ENCRYPTION_KEY=your-encryption-key
-DATABASE_URL=sqlite:///db.sqlite3
-ALLOWED_HOSTS=localhost,127.0.0.1
+# Development: turn debug on; development fallbacks are used for the keys
+# and SQLite for the database. Never use real patient data here.
+DEBUG=1
 ```
 
 ### Production Environment
 
 ```bash
-# Use Django-Environ or similar
-DEBUG=False
-SECRET_KEY=$(openssl rand -base64 32)
-FIELD_ENCRYPTION_KEY=$(openssl rand -base64 32)
-DATABASE_URL=postgresql://user:pass@host/dbname
-ALLOWED_HOSTS=cardiologydesk.example.com
-SECURE_SSL_REDIRECT=True
+# Railway variables. DEBUG is off when unset.
+SECRET_KEY=<python -c "import secrets; print(secrets.token_urlsafe(50))">
+FIELD_ENCRYPTION_KEY=<python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())">
+DATABASE_URL=<provided by Railway PostgreSQL>
+SECURE_HSTS_SECONDS=31536000   # optional, once HTTPS is confirmed working
 ```
 
 ---

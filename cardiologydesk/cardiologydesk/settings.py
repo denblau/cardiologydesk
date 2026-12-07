@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/4.0/ref/settings/
 """
 
 import os
+import sys
 from pathlib import Path
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.translation import gettext_lazy as _
@@ -25,7 +26,12 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # SECURITY WARNING: keep the secret key used in production secret!
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get('DEBUG', '1').lower() in ('1', 'true', 'yes', 'on')
+# DEBUG is off unless explicitly turned on (#89), so a production deploy that
+# forgets DEBUG=0 still runs safely and refuses to start without its secrets.
+# Local development sets DEBUG=1. The test suite defaults to the development
+# settings so `python manage.py test` works without extra setup.
+TESTING = sys.argv[1:2] == ['test']
+DEBUG = os.environ.get('DEBUG', '1' if TESTING else '0').lower() in ('1', 'true', 'yes', 'on')
 SECRET_KEY = os.environ.get('SECRET_KEY')
 if not SECRET_KEY and DEBUG:
     SECRET_KEY = 'django-insecure-development-secret-key'
@@ -53,6 +59,31 @@ CSRF_TRUSTED_ORIGINS = [
 
 if railway_public_domain:
     CSRF_TRUSTED_ORIGINS.append(f'https://{railway_public_domain}')
+
+
+# Sessions (#89): log users out after 30 minutes of inactivity, as an automatic
+# logoff safeguard (HIPAA §164.312(a)(2)(iii)). Saving the session on every
+# request makes the 30 minutes count from the last request, not from login.
+SESSION_COOKIE_AGE = 30 * 60
+SESSION_SAVE_EVERY_REQUEST = True
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+
+# HTTPS (#89). Railway terminates TLS and forwards the original scheme in
+# X-Forwarded-Proto. Only active in production: the development server is HTTP.
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # Browsers remember HSTS for this many seconds. Starts at one hour; raise
+    # it with the SECURE_HSTS_SECONDS variable (e.g. 31536000, one year) once
+    # HTTPS is confirmed working, since it cannot be undone for that period.
+    SECURE_HSTS_SECONDS = int(os.environ.get('SECURE_HSTS_SECONDS', 3600))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+
+# HSTS preload submits the domain to browser built-in lists, which is hard to
+# reverse and needs a domain we own (not a railway.app subdomain). Deliberately off.
+SILENCED_SYSTEM_CHECKS = ['security.W021']
 
 
 # Application definition
