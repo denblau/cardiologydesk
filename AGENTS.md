@@ -67,7 +67,9 @@ Implications of this decision:
 
 All commands run from `cardiologydesk/` (the inner directory containing `manage.py`).
 
-`FIELD_ENCRYPTION_KEY` is only required when `DEBUG=0`. In development (`DEBUG=1`, the default) a hardcoded fallback key in `settings.py` is used automatically — never use that key in production.
+`DEBUG` is **off by default** (#89). Prefix development commands with `DEBUG=1` (e.g. `DEBUG=1 python manage.py runserver`); without it, settings refuse to load unless `SECRET_KEY`, `FIELD_ENCRYPTION_KEY` and `DATABASE_URL` are set. `python manage.py test` is the exception: the test runner defaults to the development settings. With `DEBUG=1` a hardcoded fallback encryption key in `settings.py` is used automatically — never use that key in production.
+
+Production security settings (HTTPS redirect, secure cookies, HSTS) apply whenever `DEBUG` is off, and sessions expire after 30 minutes of inactivity in every mode. Don't weaken these; `ProductionSettingsTests` runs `check --deploy` against them.
 
 ### Tests
 
@@ -82,34 +84,34 @@ Always run tests after changing models, views, or forms.
 ### Migrations
 
 ```bash
-python manage.py makemigrations
-python manage.py migrate
-python manage.py migrate --check
+DEBUG=1 python manage.py makemigrations
+DEBUG=1 python manage.py migrate
+DEBUG=1 python manage.py migrate --check
 ```
 
 ### Development Server
 
 ```bash
-python manage.py runserver
+DEBUG=1 python manage.py runserver
 ```
 
 ### Django Shell
 
 ```bash
-python manage.py shell
+DEBUG=1 python manage.py shell
 ```
 
 ### Create Superuser
 
 ```bash
-python manage.py createsuperuser
+DEBUG=1 python manage.py createsuperuser
 ```
 
 ### Translations
 
 ```bash
-python manage.py makemessages -l ro
-python manage.py compilemessages
+DEBUG=1 python manage.py makemessages -l ro
+DEBUG=1 python manage.py compilemessages
 ```
 
 Translation files live in `cardiologydesk/locale/ro/`.
