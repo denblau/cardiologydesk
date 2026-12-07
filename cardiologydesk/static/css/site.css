@@ -151,6 +151,12 @@ body {
   margin-bottom: 0;
 }
 
+/* Date and time fields: iOS Safari centres their value; align it like the
+   other fields. */
+.form-control::-webkit-date-and-time-value {
+  text-align: start;
+}
+
 /* Select2 dark-theme overrides — match Bootstrap form-control appearance */
 .select2-container--default .select2-selection--single {
   background-color: var(--bs-body-bg);

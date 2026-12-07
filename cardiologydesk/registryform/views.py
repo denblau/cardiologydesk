@@ -251,10 +251,32 @@ class AboutPageView(TemplateView):
     template_name = "registryform/about.html"
 
 
+# Largest primary key the database can hold (64-bit BigAutoField).
+_MAX_PK = 2**63 - 1
+
+
 def _parse_positive_int(value):
-    if value and value.isdigit():
-        return int(value)
+    """Return value as an int in 1.._MAX_PK, or None for anything else.
+
+    isdecimal() rather than isdigit(): isdigit() accepts characters such as
+    "²" that int() rejects. The upper bound keeps oversized numbers from
+    overflowing the database integer in a filter (#93).
+    """
+    value = (value or "").strip()
+    if value.isdecimal():
+        number = int(value)
+        if 0 < number <= _MAX_PK:
+            return number
     return None
+
+
+def _query_id(request, name):
+    """Read an object ID from the query string; malformed values give None (#93).
+
+    Use this for every ID taken from request.GET; never pass the raw value
+    to a queryset filter.
+    """
+    return _parse_positive_int(request.GET.get(name))
 
 
 def _parse_query_datetime(value):
@@ -268,6 +290,14 @@ def _parse_query_datetime(value):
     if parsed and timezone.is_naive(parsed):
         parsed = timezone.make_aware(parsed)
     return parsed
+
+
+def _parse_query_date(value):
+    """Parse an ISO date query param; invalid dates such as 2026-02-30 give None (#93)."""
+    try:
+        return parse_date(value or "")
+    except ValueError:
+        return None
 
 
 def _calendar_wall_time(value):
@@ -385,16 +415,16 @@ class VisitCreateView(
 
     def get_initial(self):
         initial = super().get_initial()
-        patient = _parse_positive_int(self.request.GET.get("patient", ""))
+        patient = _query_id(self.request, "patient")
         if patient:
             initial["patientnumber"] = patient
-        room = _parse_positive_int(self.request.GET.get("room", ""))
+        room = _query_id(self.request, "room")
         if room:
             initial["room"] = room
-        doctor = _parse_positive_int(self.request.GET.get("doctor", ""))
+        doctor = _query_id(self.request, "doctor")
         if doctor:
             initial["doctor"] = doctor
-        duration = _parse_positive_int(self.request.GET.get("duration", ""))
+        duration = _parse_positive_int(self.request.GET.get("duration"))
         if duration:
             initial["duration"] = duration
         visitdatetime = _parse_query_datetime(self.request.GET.get("visitdatetime", ""))
@@ -442,7 +472,7 @@ class VisitTodayView(LoginRequiredMixin, ListView):
     context_object_name = "visits"
 
     def get_day(self):
-        return parse_date(self.request.GET.get("date", "")) or timezone.localdate()
+        return _parse_query_date(self.request.GET.get("date")) or timezone.localdate()
 
     def get_doctor_filter(self):
         """Return (doctor_id or None, raw value for the select)."""
@@ -465,7 +495,7 @@ class VisitTodayView(LoginRequiredMixin, ListView):
         doctor_id, _raw = self.get_doctor_filter()
         if doctor_id:
             qs = qs.filter(doctor_id=doctor_id)
-        room_id = _parse_positive_int(self.request.GET.get("room", ""))
+        room_id = _query_id(self.request, "room")
         if room_id:
             qs = qs.filter(room_id=room_id)
         return qs
@@ -616,16 +646,16 @@ class AdmissionCreateView(
 
     def get_initial(self):
         initial = super().get_initial()
-        patient = _parse_positive_int(self.request.GET.get("patient", ""))
+        patient = _query_id(self.request, "patient")
         if patient:
             initial["patient"] = patient
-        doctor = _parse_positive_int(self.request.GET.get("doctor", ""))
+        doctor = _query_id(self.request, "doctor")
         if doctor:
             initial["doctor"] = doctor
-        bed = _parse_positive_int(self.request.GET.get("bed", ""))
+        bed = _query_id(self.request, "bed")
         if bed:
             initial["bed"] = bed
-        duration = _parse_positive_int(self.request.GET.get("duration", ""))
+        duration = _parse_positive_int(self.request.GET.get("duration"))
         if duration:
             initial["duration"] = duration
         admission_date = _parse_query_datetime(
@@ -672,9 +702,9 @@ class BillListView(LoginRequiredMixin, SearchableListMixin, ListView):
 
     def get_queryset(self):
         qs = super().get_queryset().select_related("patient", "visit", "admission", "consultation_code")
-        patient_id = self.request.GET.get("patient", "").strip()
-        visit_id = self.request.GET.get("visit", "").strip()
-        admission_id = self.request.GET.get("admission", "").strip()
+        patient_id = _query_id(self.request, "patient")
+        visit_id = _query_id(self.request, "visit")
+        admission_id = _query_id(self.request, "admission")
         status = self.request.GET.get("status", "").strip()
 
         if patient_id:
@@ -693,9 +723,9 @@ class BillListView(LoginRequiredMixin, SearchableListMixin, ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        patient_id = self.request.GET.get("patient", "").strip()
-        visit_id = self.request.GET.get("visit", "").strip()
-        admission_id = self.request.GET.get("admission", "").strip()
+        patient_id = _query_id(self.request, "patient")
+        visit_id = _query_id(self.request, "visit")
+        admission_id = _query_id(self.request, "admission")
         context["selected_patient"] = (
             Patient.objects.filter(pk=patient_id).first() if patient_id else None
         )
@@ -723,9 +753,9 @@ class BillCreateView(LoginRequiredMixin, CreatedByMixin, SuccessMessageMixin, Cr
 
     def get_initial(self):
         initial = super().get_initial()
-        patient_id = self.request.GET.get("patient", "").strip()
-        visit_id = self.request.GET.get("visit", "").strip()
-        admission_id = self.request.GET.get("admission", "").strip()
+        patient_id = _query_id(self.request, "patient")
+        visit_id = _query_id(self.request, "visit")
+        admission_id = _query_id(self.request, "admission")
 
         if visit_id:
             visit = Visit.objects.filter(pk=visit_id).first()
@@ -930,7 +960,7 @@ class MedicationEntryCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateV
     success_message = _("Medication added successfully.")
 
     def _get_plan(self):
-        plan_pk = self.request.GET.get("plan", "").strip()
+        plan_pk = _query_id(self.request, "plan")
         return MedicationPlan.objects.filter(pk=plan_pk).first() if plan_pk else None
 
     def get_initial(self):
@@ -1009,7 +1039,7 @@ class ClinicalMeasurementCreateView(
 
     def get_initial(self):
         initial = super().get_initial()
-        patient_id = self.request.GET.get("patient", "").strip()
+        patient_id = _query_id(self.request, "patient")
         if patient_id:
             patient = Patient.objects.filter(pk=patient_id).first()
             if patient:
@@ -1018,7 +1048,7 @@ class ClinicalMeasurementCreateView(
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        patient_id = self.request.GET.get("patient", "").strip()
+        patient_id = _query_id(self.request, "patient")
         context["patient"] = (
             Patient.objects.filter(pk=patient_id).first() if patient_id else None
         )
