@@ -24,8 +24,10 @@ Railway deployment
 This repository now includes a `Procfile` for Railway:
 
 ```text
-web: cd cardiologydesk && gunicorn cardiologydesk.wsgi:application --bind 0.0.0.0:${PORT:-8000}
+web: cd cardiologydesk && python manage.py collectstatic --noinput && gunicorn cardiologydesk.wsgi:application --bind 0.0.0.0:${PORT:-8000}
 ```
+
+`collectstatic` runs on every start: with `DEBUG` off, WhiteNoise only serves files collected into `staticfiles/`, so without it pages load with no CSS or JavaScript.
 
 Configure these Railway environment variables:
 
@@ -48,10 +50,9 @@ cd cardiologydesk
 python manage.py check --deploy
 ```
 
-Run these commands on every deployment (for example as a Railway deploy/release command):
+Run migrations on every deployment (for example as a Railway pre-deploy command):
 
 ```bash
 cd cardiologydesk
 python manage.py migrate --noinput
-python manage.py collectstatic --noinput
 ```
