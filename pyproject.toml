@@ -11,8 +11,9 @@ extend-exclude = ["cardiologydesk/*/migrations/*"]
 # B: bugbear (likely bugs), DJ: Django, UP: modern Python syntax, I: import order.
 select = ["F", "E9", "B", "DJ", "UP", "I"]
 ignore = [
-    # Model method order (fields, Meta, __str__, save, ...). Revisit when
-    # models.py is split into a package (#92) rather than reorder it now.
+    # Model method order (fields, Meta, __str__, save, ...). Not enforced:
+    # it would only reorder methods inside existing models (#92 moved them
+    # between files unchanged).
     "DJ012",
 ]
 

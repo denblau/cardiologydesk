@@ -1,0 +1,51 @@
+
+from django.utils import timezone
+from django.utils.dateparse import parse_date, parse_datetime
+
+# Largest primary key the database can hold (64-bit BigAutoField).
+_MAX_PK = 2**63 - 1
+
+
+def _parse_positive_int(value):
+    """Return value as an int in 1.._MAX_PK, or None for anything else.
+
+    isdecimal() rather than isdigit(): isdigit() accepts characters such as
+    "²" that int() rejects. The upper bound keeps oversized numbers from
+    overflowing the database integer in a filter (#93).
+    """
+    value = (value or "").strip()
+    if value.isdecimal():
+        number = int(value)
+        if 0 < number <= _MAX_PK:
+            return number
+    return None
+
+
+def _query_id(request, name):
+    """Read an object ID from the query string; malformed values give None (#93).
+
+    Use this for every ID taken from request.GET; never pass the raw value
+    to a queryset filter.
+    """
+    return _parse_positive_int(request.GET.get(name))
+
+
+def _parse_query_datetime(value):
+    """Parse an ISO datetime query param; naive values are local (settings.TIME_ZONE)."""
+    if not value:
+        return None
+    try:
+        parsed = parse_datetime(value)
+    except ValueError:
+        return None
+    if parsed and timezone.is_naive(parsed):
+        parsed = timezone.make_aware(parsed)
+    return parsed
+
+
+def _parse_query_date(value):
+    """Parse an ISO date query param; invalid dates such as 2026-02-30 give None (#93)."""
+    try:
+        return parse_date(value or "")
+    except ValueError:
+        return None

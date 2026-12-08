@@ -4,8 +4,8 @@ Audit logging middleware for HIPAA compliance.
 Logs every authenticated request to the registry's views with user ID,
 timestamp, method, path and status code.
 
-Logging is deny-by-default: any view defined in ``registryform.views`` is
-audited unless its URL name is listed in ``AUDIT_EXEMPT_URL_NAMES``, so a new
+Logging is deny-by-default: any view defined in the ``registryform.views``
+package (any of its modules) is audited unless its URL name is listed in ``AUDIT_EXEMPT_URL_NAMES``, so a new
 view cannot be forgotten. Admin pages for registry models (which show PHI)
 are audited too.
 """
@@ -16,7 +16,7 @@ from django.utils.deprecation import MiddlewareMixin
 
 from .models import AuditLog
 
-AUDITED_VIEW_MODULE = "registryform.views"
+AUDITED_VIEW_PACKAGE = "registryform.views"
 
 # Public pages that never show patient data. Keep this list short and
 # deliberate: anything not listed here is audited.
@@ -28,7 +28,8 @@ def is_audited(request):
     match = getattr(request, "resolver_match", None)
     if match is not None:
         view = getattr(match.func, "view_class", match.func)
-        if view.__module__ == AUDITED_VIEW_MODULE:
+        module = view.__module__
+        if module == AUDITED_VIEW_PACKAGE or module.startswith(AUDITED_VIEW_PACKAGE + "."):
             return match.url_name not in AUDIT_EXEMPT_URL_NAMES
     admin_prefix = reverse("admin:app_list", kwargs={"app_label": "registryform"})
     return request.path.startswith(admin_prefix)

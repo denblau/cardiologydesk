@@ -17,7 +17,7 @@ A HIPAA-aware Django patient registry. Server-rendered templates only — no RES
 - **PHI encryption**: All sensitive patient fields use `django-encrypted-model-fields` at the model level. Never store plaintext PHI.
 - **Age is derived, never stored**: `Patient.computed_age` computes age at runtime — no age/dob field in the DB stores raw values (dateofbirth is encrypted).
 - **Model history is mandatory**: Every domain model registers `HistoricalRecords` and is registered with `SimpleHistoryAdmin`.
-- **Audit logging covers all sensitive endpoints**: `AuditLoggingMiddleware` is deny-by-default: it logs every authenticated request to a view in `registryform.views`, plus admin pages under `/admin/registryform/`. New views are covered automatically. Only add a URL name to `AUDIT_EXEMPT_URL_NAMES` (currently `home` and `about`) if the page never shows patient data, and never exempt a view that does. `AuditLoggingCoverageTests` requests every registry URL and fails if one is not logged.
+- **Audit logging covers all sensitive endpoints**: `AuditLoggingMiddleware` is deny-by-default: it logs every authenticated request to a view in the `registryform.views` package (any of its modules), plus admin pages under `/admin/registryform/`. New views are covered automatically. Only add a URL name to `AUDIT_EXEMPT_URL_NAMES` (currently `home` and `about`) if the page never shows patient data, and never exempt a view that does. `AuditLoggingCoverageTests` requests every registry URL and fails if one is not logged.
 
 ## Domain Model Principles
 
@@ -61,6 +61,28 @@ Implications of this decision:
 - `VisitForm` filters room choices to examination rooms; `AdmissionForm` includes a `duration` field (optional, auto-computed alongside discharge_date).
 - `ClinicalMeasurement`, `Visit`, and `Admission` views follow the same CBV patterns with `?patient=` pre-population.
 
+## Code Layout
+
+`registryform` keeps its models, views and tests in packages with one module per area (#92):
+
+| Area | `models/` | `views/` | `tests/` |
+|---|---|---|---|
+| Shared helpers | `common.py` (`created_by_field`, date helpers) | `mixins.py` (`PatientDatalistMixin`, `CreatedByMixin`, `SearchableListMixin`, `ProtectedDeleteMixin`), `params.py` (`_query_id` and other query-string parsing) | |
+| Patients | `patients.py` | `patients.py` | `test_patients.py` |
+| Doctors, rooms, beds | `resources.py` | | `test_resources.py` |
+| Visits, admissions, encounters | `scheduling.py` | `visits.py`, `admissions.py`, `schedule.py` | `test_visits.py`, `test_admissions.py`, `test_scheduling.py` |
+| Billing | `billing.py` | `billing.py` | `test_billing.py` |
+| Medication | `medication.py` | `medication.py` | |
+| Clinical measurements | `measurements.py` | `measurements.py` | `test_measurements.py` |
+| Audit log | `audit.py` | | `test_audit.py` |
+| Public pages, dashboard | | `pages.py`, `desk.py` | `test_desk.py` |
+
+Other test modules: `test_forms.py` (form rendering and save flows), `test_navigation.py` (site and row menus), `test_attribution.py` (`created_by`/`history_user`), `test_query_params.py`, `test_migrations.py`.
+
+- Put new code in the module for its area, or add a module; don't recreate a catch-all file.
+- `models/__init__.py` re-exports every model and helper, so import from `registryform.models` (migration `0005` refers to `registryform.models.PROTECT_FINALIZED_BILLS`). A new model module must be imported there, or Django won't see the model.
+- `views/__init__.py` re-exports the public views for `urls.py`. Import private helpers from their module, e.g. `from registryform.views.params import _query_id`.
+
 ## Schema Documentation
 
 `docs/schema.md` contains the authoritative Mermaid ER diagram for all models and their relationships. Read it before writing queries, views, or forms. Keep it in sync with every model change.
@@ -95,7 +117,8 @@ ruff check --fix   # safe fixes, e.g. import order and unused imports
 ```bash
 python manage.py test
 python manage.py test registryform
-python manage.py test registryform.tests.PatientViewTests
+python manage.py test registryform.tests.test_patients
+python manage.py test registryform.tests.test_patients.PatientListViewTest
 ```
 
 Always run tests and `ruff check` after changing models, views, or forms.
