@@ -1,0 +1,132 @@
+from datetime import date, timedelta
+
+from django.test import TestCase
+
+from ..forms import PatientForm
+from ..models import (
+    Patient,
+)
+
+
+class PatientComputedAgeTest(TestCase):
+    def test_no_dob_returns_none(self):
+        patient = Patient(firstname="Jane", lastname="Doe", dateofbirth=None)
+        self.assertIsNone(patient.computed_age)
+
+    def test_age_is_correct(self):
+        # Someone born exactly 30 years ago today should be 30.
+        dob = date.today().replace(year=date.today().year - 30)
+        patient = Patient(firstname="John", lastname="Smith", dateofbirth=dob)
+        self.assertEqual(patient.computed_age, 30)
+
+    def test_birthday_not_yet_this_year(self):
+        # Birthday is tomorrow → still one year younger.
+        tomorrow = date.today() + timedelta(days=1)
+        dob = tomorrow.replace(year=tomorrow.year - 25)
+        patient = Patient(firstname="Alice", lastname="Brown", dateofbirth=dob)
+        self.assertEqual(patient.computed_age, 24)
+
+    def test_birthday_was_yesterday(self):
+        # Birthday was yesterday → already had the birthday this year.
+        yesterday = date.today() - timedelta(days=1)
+        dob = yesterday.replace(year=yesterday.year - 25)
+        patient = Patient(firstname="Bob", lastname="Green", dateofbirth=dob)
+        self.assertEqual(patient.computed_age, 25)
+
+
+class PatientListViewTest(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+
+        User = get_user_model()
+        self.user = User.objects.create_user(username="nurse", password="pass1234")
+
+    def _login(self):
+        self.client.login(username="nurse", password="pass1234")
+
+    def test_age_displayed_for_patient_with_dob(self):
+        dob = date.today().replace(year=date.today().year - 40)
+        Patient.objects.create(firstname="Carol", lastname="White", dateofbirth=dob)
+        self._login()
+        response = self.client.get("/patients/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "40")
+
+    def test_dash_displayed_for_patient_without_dob(self):
+        Patient.objects.create(firstname="Dave", lastname="Black", dateofbirth=None)
+        self._login()
+        response = self.client.get("/patients/")
+        self.assertEqual(response.status_code, 200)
+        # Template renders &ndash; when age is None.
+        self.assertContains(response, "&ndash;")
+
+    def test_list_requires_login(self):
+        response = self.client.get("/patients/")
+        # Unauthenticated users are redirected to login.
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/accounts/login/", response["Location"])
+
+    def test_search_by_firstname_returns_match(self):
+        Patient.objects.create(firstname="Alice", lastname="Smith", dateofbirth=None)
+        Patient.objects.create(firstname="Bob", lastname="Jones", dateofbirth=None)
+        self._login()
+        response = self.client.get("/patients/", {"q": "alice"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Alice")
+        self.assertNotContains(response, "Bob")
+
+    def test_search_by_lastname_returns_match(self):
+        Patient.objects.create(firstname="Carol", lastname="Taylor", dateofbirth=None)
+        Patient.objects.create(firstname="Dan", lastname="Walker", dateofbirth=None)
+        self._login()
+        response = self.client.get("/patients/", {"q": "Taylor"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Carol")
+        self.assertNotContains(response, "Dan")
+
+    def test_search_no_results_shows_empty_message(self):
+        Patient.objects.create(firstname="Grace", lastname="Hill", dateofbirth=None)
+        self._login()
+        response = self.client.get("/patients/", {"q": "zzznomatch"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "No patients found.")
+
+    def test_delete_button_absent_in_list(self):
+        Patient.objects.create(firstname="Hank", lastname="Moore", dateofbirth=None)
+        self._login()
+        response = self.client.get("/patients/")
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "/patient/delete/")
+
+    def test_delete_button_present_on_edit_form(self):
+        patient = Patient.objects.create(
+            firstname="Ivy", lastname="Lee", dateofbirth=None
+        )
+        self._login()
+        response = self.client.get(f"/patient/edit/{patient.pk}/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, f"/patient/delete/{patient.pk}/")
+
+
+class PatientFormTest(TestCase):
+    def test_patient_form_uses_expected_fields(self):
+        form = PatientForm()
+        self.assertEqual(
+            list(form.fields.keys()),
+            ["firstname", "lastname", "medicalhistory", "dateofbirth"],
+        )
+
+    def test_patient_form_template_renders_expected_inputs(self):
+        from django.contrib.auth import get_user_model
+
+        User = get_user_model()
+        User.objects.create_user(username="doctor2", password="pass1234")
+
+        self.client.login(username="doctor2", password="pass1234")
+        response = self.client.get("/patient/new/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="id_firstname"')
+        self.assertContains(response, 'id="id_lastname"')
+        self.assertContains(response, 'id="id_medicalhistory"')
+        self.assertContains(response, 'id="id_dateofbirth"')

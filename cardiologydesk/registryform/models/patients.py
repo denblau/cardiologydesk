@@ -1,0 +1,36 @@
+from datetime import date
+
+from django.db import models
+from django.utils import timezone
+from encrypted_model_fields.fields import (
+    EncryptedDateField,
+    EncryptedTextField,
+)
+from simple_history.models import HistoricalRecords
+
+
+class Patient(models.Model):
+    firstname = models.CharField(max_length=100)
+    lastname = models.CharField(max_length=100)
+    medicalhistory = EncryptedTextField(max_length=1000, null=True)
+    dateofbirth = EncryptedDateField(null=True)
+    registration_date = models.DateTimeField(default=timezone.now)
+
+    history = HistoricalRecords()
+
+    def __str__(self):
+        return f"Patient {self.pk}  - {self.firstname} {self.lastname}"
+
+    @property
+    def computed_age(self):
+        """Compute age in years from `dateofbirth` on demand.
+
+        Returns int or None if `dateofbirth` is not set.
+        """
+        dob = self.dateofbirth
+        if not dob:
+            return None
+        today = date.today()
+        if hasattr(dob, "date"):
+            dob = dob.date()
+        return today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))

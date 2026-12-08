@@ -1,6 +1,6 @@
 # Cardiology Desk – Model Schema
 
-This diagram is generated from the Django models in `cardiologydesk/registryform/models.py` and `cardiologydesk/accounts/models.py`.
+This diagram is generated from the Django models in `cardiologydesk/registryform/models/` and `cardiologydesk/accounts/models.py`.
 Update this file whenever the model definitions change.
 
 ```mermaid
