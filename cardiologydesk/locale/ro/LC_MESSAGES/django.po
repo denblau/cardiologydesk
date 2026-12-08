@@ -109,10 +109,6 @@ msgstr "tokenuri de înregistrare"
 msgid "Login"
 msgstr "Autentificare"
 
-#: accounts/templates/accounts/login.html:9
-msgid "RegistryForm Login"
-msgstr "Autentificare RegistryForm"
-
 #: accounts/templates/accounts/login.html:42
 msgid "Remember me"
 msgstr "Ține-mă minte"
@@ -196,8 +192,8 @@ msgid "Send reset email"
 msgstr "Trimite email de resetare"
 
 #: accounts/templates/accounts/register.html:9
-msgid "RegistryForm User Registration"
-msgstr "Înregistrare utilizator RegistryForm"
+msgid "User Registration"
+msgstr "Înregistrare utilizator"
 
 #: accounts/views.py:24
 msgid "You have been logged out successfully."
