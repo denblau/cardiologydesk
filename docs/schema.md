@@ -27,8 +27,16 @@ erDiagram
         string email
         uuid token
         bool is_used
-        datetime created_at
+        datetime created_at "expires 7 days later (computed, not stored)"
         int created_by_id FK
+    }
+
+    FailedLoginAttempt {
+        int id PK
+        string username "as entered, username or email"
+        int user_id FK "nullable, CustomUser"
+        string ip_address "nullable"
+        datetime timestamp
     }
 
     %% ── registryform app ──────────────────────────────────────────
@@ -185,6 +193,7 @@ erDiagram
     %% ── relationships ─────────────────────────────────────────────
 
     CustomUser ||--o{ RegistrationToken : "created_by"
+    CustomUser |o--o{ FailedLoginAttempt : "failed_login_attempts"
     CustomUser |o--o| Doctor          : "doctor_profile"
     CustomUser |o--o{ Visit           : "created_by"
     CustomUser |o--o{ Admission       : "created_by"

@@ -351,7 +351,7 @@ SECURE_HSTS_SECONDS=31536000   # optional, once HTTPS is confirmed working
 ### Key Metrics to Monitor
 
 1. **Access Anomalies**
-   - Multiple failed login attempts
+   - Multiple failed login attempts: [OK] recorded in the admin under *Failed login attempts*; an account is locked for 15 minutes after 5 failures (#90)
    - Access from unusual locations/times
    - Elevated data downloads
 
@@ -369,7 +369,7 @@ SECURE_HSTS_SECONDS=31536000   # optional, once HTTPS is confirmed working
 
 ```python
 # Suggested monitoring additions
-- django-axes: Track failed login attempts
+- django-axes: Track failed login attempts ([OK] covered by accounts.FailedLoginAttempt and login_throttle.py)
 - django-defender: Rate limiting
 - sentry: Error tracking
 - prometheus: Metrics collection

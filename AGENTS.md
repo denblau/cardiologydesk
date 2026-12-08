@@ -30,8 +30,10 @@ A HIPAA-aware Django patient registry. Server-rendered templates only — no RES
 ## Authentication Principles
 
 - `AUTH_USER_MODEL` is `accounts.CustomUser` — do not change this.
-- Registration is token-gated: an admin must create a `RegistrationToken` before a new user can register. The token is marked `is_used=True` on successful registration.
+- Registration is token-gated: an admin must create a `RegistrationToken` before a new user can register. Tokens expire 7 days after they are issued (`REGISTRATION_TOKEN_LIFETIME`). `CustomRegisterView` claims the token with a conditional update (`filter(is_used=False, ...).update(is_used=True)`) and creates the account in the same transaction, so a token is used at most once, even by simultaneous registrations. Keep both.
 - Login accepts username **or** email (handled by `CustomLoginForm`).
+- Failed logins are recorded in `accounts.FailedLoginAttempt` (read-only in the admin, never stores the password). After 5 failures within 15 minutes an account is locked until 15 minutes pass with no attempts (`accounts/login_throttle.py`). Counts are per account, so username and email share one count; a successful login resets it.
+- Logout is POST only. Any logout control must be a form with `{% csrf_token %}`, never a link.
 
 ## Authorization Policy (Deliberate Decision)
 
