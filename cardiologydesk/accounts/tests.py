@@ -12,8 +12,8 @@ from django.contrib.auth import get_user_model
 from django.contrib.sessions.models import Session
 from django.db import IntegrityError
 from django.test import SimpleTestCase, TestCase
-from django.utils import timezone
 from django.urls import reverse
+from django.utils import timezone
 
 from .forms import CustomRegisterForm
 from .login_throttle import LOCKOUT_PERIOD, LOCKOUT_THRESHOLD

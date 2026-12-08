@@ -1,7 +1,8 @@
-from django.urls import path
 from django.contrib.auth import views as auth_views
-from .views import CustomLoginView, CustomLogoutView, CustomRegisterView
+from django.urls import path
+
 from .forms import CustomPasswordResetForm, CustomSetPasswordForm
+from .views import CustomLoginView, CustomLogoutView, CustomRegisterView
 
 app_name = 'accounts'
 

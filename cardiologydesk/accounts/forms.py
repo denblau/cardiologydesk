@@ -1,6 +1,6 @@
 from django import forms
 from django.contrib.auth import authenticate, get_user_model
-from django.contrib.auth.forms import AuthenticationForm, UserCreationForm, PasswordResetForm, SetPasswordForm
+from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm, SetPasswordForm, UserCreationForm
 from django.utils.translation import gettext_lazy as _
 
 from registryform.form_mixins import FormControlMixin
@@ -20,7 +20,7 @@ class CustomLoginForm(FormControlMixin, AuthenticationForm):
     }
 
     def __init__(self, *args, **kwargs):
-        super(CustomLoginForm, self).__init__(*args, **kwargs)
+        super().__init__(*args, **kwargs)
         self.fields['username'].widget.attrs.update({
             'placeholder': _('Username or email'),
             'autofocus': 'autofocus',
@@ -106,7 +106,7 @@ class CustomRegisterForm(FormControlMixin, UserCreationForm):
                 raise forms.ValidationError(
                     _('Invalid registration token.'),
                     code='invalid_token',
-                )
+                ) from None
             if reg_token.is_used:
                 raise forms.ValidationError(
                     _('This registration token has already been used.'),

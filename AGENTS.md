@@ -73,6 +73,23 @@ All commands run from `cardiologydesk/` (the inner directory containing `manage.
 
 Production security settings (HTTPS redirect, secure cookies, HSTS) apply whenever `DEBUG` is off, and sessions expire after 30 minutes of inactivity in every mode. Don't weaken these; `ProductionSettingsTests` runs `check --deploy` against them.
 
+### Dependencies
+
+`requirements.txt` (repo root) holds the runtime dependencies Railway installs; add a package there only if the app needs it at runtime. Development tools (ruff, coverage, type stubs) go in `requirements-dev.txt`, which includes the runtime file:
+
+```bash
+pip install -r requirements-dev.txt
+```
+
+### Lint
+
+Ruff is configured in `pyproject.toml` (repo root) and must pass. Migrations are excluded.
+
+```bash
+ruff check
+ruff check --fix   # safe fixes, e.g. import order and unused imports
+```
+
 ### Tests
 
 ```bash
@@ -81,7 +98,7 @@ python manage.py test registryform
 python manage.py test registryform.tests.PatientViewTests
 ```
 
-Always run tests after changing models, views, or forms.
+Always run tests and `ruff check` after changing models, views, or forms.
 
 ### Migrations
 

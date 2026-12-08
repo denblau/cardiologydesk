@@ -1,10 +1,12 @@
 from typing import cast
+
+from django.contrib import messages
+from django.contrib.auth.views import LoginView, LogoutView
 from django.db import transaction
 from django.urls import reverse_lazy
-from django.contrib.auth.views import LoginView, LogoutView
-from django.views.generic import CreateView
-from django.contrib import messages
 from django.utils.translation import gettext_lazy as _
+from django.views.generic import CreateView
+
 from .forms import CustomLoginForm, CustomRegisterForm
 from .models import RegistrationToken
 

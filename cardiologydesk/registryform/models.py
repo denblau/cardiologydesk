@@ -97,7 +97,7 @@ class Doctor(models.Model):
     firstname = models.CharField(max_length=100)
     lastname = models.CharField(max_length=100)
     specialization = models.CharField(
-        max_length=100, null=True, choices=CATEGORY_CHOICES, default="General"
+        max_length=100, choices=CATEGORY_CHOICES, default="General"
     )
     # Optional: doctors without a login, and accounts that aren't doctors
     # (e.g. receptionists), are both valid (#69).
@@ -123,7 +123,7 @@ class Room(models.Model):
     ]
 
     name = models.CharField(max_length=100)
-    location = models.CharField(max_length=200, null=True, blank=True)
+    location = models.CharField(max_length=200, blank=True)
     room_type = models.CharField(
         max_length=20, choices=ROOM_TYPE_CHOICES, default="examination"
     )

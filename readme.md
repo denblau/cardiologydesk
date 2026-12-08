@@ -1,9 +1,10 @@
 Local quick start
 -----------------
 
-Run the app locally from the project root:
+Install the dependencies (runtime plus development tools such as ruff) and run the app locally from the project root:
 
 ```bash
+pip install -r requirements-dev.txt
 cd cardiologydesk
 export DEBUG=1
 python manage.py migrate
