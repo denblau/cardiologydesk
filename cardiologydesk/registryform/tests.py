@@ -412,7 +412,7 @@ class RoomModelTest(TestCase):
 
     def test_room_location_optional(self):
         room = Room.objects.create(name="102")
-        self.assertIsNone(room.location)
+        self.assertEqual(room.location, "")
 
     def test_visit_can_be_created_with_room(self):
         patient = Patient.objects.create(
@@ -2158,6 +2158,51 @@ class MeasurementNotesEncryptionTests(TestCase):
         )
         self.assertNotIn("Syncope", raw)
         self.assertEqual(h.notes, "Syncope episode")
+
+
+class NullStringFieldsMigrationTests(TransactionTestCase):
+    """Migrations 0010/0011 turn NULLs into values before NOT NULL (#91)."""
+
+    migrate_from = ("registryform", "0009_visit_status")
+    migrate_to = ("registryform", "0011_strings_not_null")
+
+    def setUp(self):
+        executor = MigrationExecutor(connection)
+        executor.migrate([self.migrate_from])
+        apps = executor.loader.project_state([self.migrate_from]).apps
+        now = timezone.now()
+        self.room = apps.get_model("registryform", "Room").objects.create(name="101", location=None)
+        self.doctor = apps.get_model("registryform", "Doctor").objects.create(
+            firstname="Ana", lastname="Pop", specialization=None
+        )
+        apps.get_model("registryform", "HistoricalRoom").objects.create(
+            id=self.room.pk, name="101", location=None, room_type="examination",
+            history_date=now, history_type="+",
+        )
+        apps.get_model("registryform", "HistoricalDoctor").objects.create(
+            id=self.doctor.pk, firstname="Ana", lastname="Pop", specialization=None,
+            history_date=now, history_type="+",
+        )
+
+    def tearDown(self):
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        executor.migrate(executor.loader.graph.leaf_nodes())
+
+    def test_nulls_filled_in_tables_and_history(self):
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        executor.migrate([self.migrate_to])
+        apps = executor.loader.project_state([self.migrate_to]).apps
+        for model_name, field, expected in (
+            ("Room", "location", ""),
+            ("HistoricalRoom", "location", ""),
+            ("Doctor", "specialization", "General"),
+            ("HistoricalDoctor", "specialization", "General"),
+        ):
+            with self.subTest(model=model_name):
+                values = apps.get_model("registryform", model_name).objects.values_list(field, flat=True)
+                self.assertEqual(list(values), [expected])
 
 
 class MeasurementNotesMigrationTests(TransactionTestCase):

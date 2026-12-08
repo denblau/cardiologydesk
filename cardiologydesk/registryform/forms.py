@@ -1,13 +1,13 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
+from .form_mixins import FormControlMixin
 from .models import (
     Admission,
     Bed,
     Bill,
     ClinicalMeasurement,
     ConsultationCode,
-    Doctor,
     MedicationEntry,
     MedicationPlan,
     Patient,
@@ -15,7 +15,6 @@ from .models import (
     Visit,
     _compute_admission_dates,
 )
-from .form_mixins import FormControlMixin
 
 DATETIME_LOCAL_FORMAT = '%Y-%m-%dT%H:%M'
 
