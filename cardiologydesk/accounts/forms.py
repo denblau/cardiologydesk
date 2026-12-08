@@ -5,12 +5,20 @@ from django.utils.translation import gettext_lazy as _
 
 from registryform.form_mixins import FormControlMixin
 
+from .login_throttle import LOCKOUT_PERIOD, is_locked_out, record_failure, resolve_user
 from .models import RegistrationToken
 
 User = get_user_model()
 
 
 class CustomLoginForm(FormControlMixin, AuthenticationForm):
+    error_messages = {
+        **AuthenticationForm.error_messages,
+        'locked_out': _(
+            'Too many failed login attempts. Try again in %(minutes)s minutes.'
+        ),
+    }
+
     def __init__(self, *args, **kwargs):
         super(CustomLoginForm, self).__init__(*args, **kwargs)
         self.fields['username'].widget.attrs.update({
@@ -26,18 +34,24 @@ class CustomLoginForm(FormControlMixin, AuthenticationForm):
         password = self.cleaned_data.get('password')
 
         if username and password:
-            # First try regular authentication (username)
-            self.user_cache = authenticate(self.request, username=username, password=password)
-
-            # If that failed and the input looks like an email, try to resolve by email
-            if self.user_cache is None and '@' in username:
-                User = get_user_model()
-                try:
-                    user = User.objects.get(email__iexact=username)
-                except User.DoesNotExist:
-                    user = None
-                if user:
-                    self.user_cache = authenticate(self.request, username=user.get_username(), password=password)
+            # The username field accepts a username or an email address.
+            user = resolve_user(username)
+            if is_locked_out(username, user):
+                # Refuse without checking the password, and keep recording so
+                # the lockout lasts until the guessing stops (#90).
+                record_failure(self.request, username, user)
+                raise forms.ValidationError(
+                    self.error_messages['locked_out'],
+                    code='locked_out',
+                    params={'minutes': int(LOCKOUT_PERIOD.total_seconds() // 60)},
+                )
+            self.user_cache = authenticate(
+                self.request,
+                username=user.get_username() if user else username,
+                password=password,
+            )
+            if self.user_cache is None:
+                record_failure(self.request, username, user)
 
         if self.user_cache is None:
             username_field = getattr(self, 'username_field', None)
@@ -98,12 +112,17 @@ class CustomRegisterForm(FormControlMixin, UserCreationForm):
                     _('This registration token has already been used.'),
                     code='token_used',
                 )
+            if reg_token.is_expired:
+                raise forms.ValidationError(
+                    _('This registration token has expired. Ask an administrator for a new one.'),
+                    code='token_expired',
+                )
             if reg_token.email.lower() != email.lower():
                 raise forms.ValidationError(
                     _('The email address does not match the registration token.'),
                     code='email_mismatch',
                 )
-            # Attach so the view can mark it used
+            # Attach so the view can claim it when creating the account.
             self.registration_token = reg_token
 
         return cleaned_data

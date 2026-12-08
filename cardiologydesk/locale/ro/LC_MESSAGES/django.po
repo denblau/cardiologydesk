@@ -1916,3 +1916,55 @@ msgstr "Măsurătoarea a fost ștearsă cu succes."
 #~ "Aplicația este construită folosind Django, un framework web Python puternic,"
 #~ " și include autentificarea utilizatorilor pentru a asigura securitatea "
 #~ "datelor."
+
+#: accounts/admin.py:19
+msgid "expires at"
+msgstr "expiră la"
+
+#: accounts/admin.py:23
+msgid "expired"
+msgstr "expirat"
+
+#: accounts/forms.py:18
+#, python-format
+msgid "Too many failed login attempts. Try again in %(minutes)s minutes."
+msgstr ""
+"Prea multe încercări eșuate de autentificare. Încercați din nou peste "
+"%(minutes)s minute."
+
+#: accounts/forms.py:122
+msgid "This registration token has expired. Ask an administrator for a new one."
+msgstr ""
+"Acest token de înregistrare a expirat. Cereți unui administrator unul nou."
+
+#: accounts/models.py:94
+msgid "The account the username or email belongs to, if any."
+msgstr "Contul căruia îi aparține numele de utilizator sau emailul, dacă există."
+
+#: accounts/models.py:96
+msgid "IP address"
+msgstr "adresă IP"
+
+#: accounts/models.py:97
+msgid "time"
+msgstr "ora"
+
+#: accounts/models.py:100
+msgid "failed login attempt"
+msgstr "încercare eșuată de autentificare"
+
+#: accounts/models.py:101
+msgid "failed login attempts"
+msgstr "încercări eșuate de autentificare"
+
+#: accounts/models.py:88
+msgid "username or email entered"
+msgstr "nume de utilizator sau email introdus"
+
+#: accounts/models.py:92
+msgid "account"
+msgstr "cont"
+
+#: accounts/views.py:49
+msgid "This registration token is no longer valid."
+msgstr "Acest token de înregistrare nu mai este valid."
