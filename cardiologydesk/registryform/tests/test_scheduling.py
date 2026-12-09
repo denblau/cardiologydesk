@@ -1,3 +1,4 @@
+from datetime import UTC, date, datetime, timedelta
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
@@ -12,7 +13,29 @@ from ..models import (
     Patient,
     Room,
     Visit,
+    local_day_range,
 )
+
+
+class SharedSchedulingHelpersTest(TestCase):
+    def test_local_day_range_handles_daylight_saving_changes(self):
+        start, end = local_day_range(date(2026, 3, 29))
+        self.assertEqual(end.astimezone(UTC) - start.astimezone(UTC), timedelta(hours=23))
+        self.assertEqual((start.hour, end.hour), (0, 0))
+
+    def test_room_choices_querysets_and_doctor_name(self):
+        ward = Room.objects.create(name="Ward", room_type=Room.RoomType.WARD)
+        exam = Room.objects.create(name="Exam", room_type=Room.RoomType.EXAMINATION)
+        self.assertEqual(list(Room.objects.examination()), [exam])
+        self.assertEqual(list(Room.objects.wards()), [ward])
+        self.assertEqual(Doctor(first_name="Ana", last_name="Pop").full_name, "Ana Pop")
+
+    def test_unknown_status_uses_scheduled_style(self):
+        visit = Visit(status="unknown")
+        self.assertEqual(visit.status_style, Visit.STATUS_STYLES[Visit.Status.SCHEDULED])
+        self.assertEqual(visit.status_badge, visit.status_style.badge)
+        self.assertEqual(visit.status_color, visit.status_style.color)
+        self.assertEqual(visit.status_text_color, visit.status_style.text_color)
 
 
 class EncounterSchedulingModelTest(TestCase):
@@ -36,7 +59,7 @@ class EncounterSchedulingModelTest(TestCase):
             patient=self.patient1,
             doctor=self.doctor1,
             room=self.exam_room1,
-            start_time="2026-06-01T10:00Z",
+            start_time=datetime.fromisoformat("2026-06-01T10:00Z"),
             duration=30,
         )
         self.assertTrue(hasattr(visit, "encounter"))
@@ -46,12 +69,20 @@ class EncounterSchedulingModelTest(TestCase):
         self.assertEqual(visit.encounter.doctor, self.doctor1)
         self.assertIn(visit.encounter, self.exam_room1.encounters.all())
 
+    def test_invalid_datetime_does_not_save_visit_without_encounter(self):
+        with self.assertRaises(TypeError):
+            Visit.objects.create(
+                patient=self.patient1, room=self.exam_room1,
+                start_time="2026-06-01T10:00Z",
+            )
+        self.assertFalse(Visit.objects.exists())
+
     def test_admission_creation_creates_encounter(self):
         admission = Admission.objects.create(
             patient=self.patient1,
             doctor=self.doctor1,
             bed=self.bed1,
-            admission_date="2026-06-01T08:00Z",
+            admission_date=datetime.fromisoformat("2026-06-01T08:00Z"),
             duration=12,
         )
         self.assertTrue(hasattr(admission, "encounter"))
@@ -66,7 +97,7 @@ class EncounterSchedulingModelTest(TestCase):
             patient=self.patient1,
             doctor=self.doctor1,
             room=self.exam_room1,
-            start_time="2026-06-01T10:00Z",
+            start_time=datetime.fromisoformat("2026-06-01T10:00Z"),
             duration=30,
         )
         encounter_pk = visit.encounter.pk
@@ -78,7 +109,7 @@ class EncounterSchedulingModelTest(TestCase):
             patient=self.patient1,
             doctor=self.doctor1,
             bed=self.bed1,
-            admission_date="2026-06-01T08:00Z",
+            admission_date=datetime.fromisoformat("2026-06-01T08:00Z"),
         )
         encounter_pk = admission.encounter.pk
         admission.delete()
@@ -89,7 +120,7 @@ class EncounterSchedulingModelTest(TestCase):
             patient=self.patient1,
             doctor=self.doctor1,
             room=self.exam_room1,
-            start_time="2026-06-01T10:00Z",
+            start_time=datetime.fromisoformat("2026-06-01T10:00Z"),
             duration=30,
             details="First visit",
         )
@@ -97,7 +128,7 @@ class EncounterSchedulingModelTest(TestCase):
             patient=self.patient2,
             doctor=self.doctor2,
             room=self.exam_room1,
-            start_time="2026-06-01T10:15Z",
+            start_time=datetime.fromisoformat("2026-06-01T10:15Z"),
             duration=30,
             details="Overlapping visit",
         )
@@ -110,7 +141,7 @@ class EncounterSchedulingModelTest(TestCase):
             patient=self.patient1,
             doctor=self.doctor1,
             room=self.exam_room1,
-            start_time="2026-06-01T10:00Z",
+            start_time=datetime.fromisoformat("2026-06-01T10:00Z"),
             duration=30,
             details="First visit",
         )
@@ -118,7 +149,7 @@ class EncounterSchedulingModelTest(TestCase):
             patient=self.patient2,
             doctor=self.doctor2,
             room=self.exam_room2,
-            start_time="2026-06-01T10:00Z",
+            start_time=datetime.fromisoformat("2026-06-01T10:00Z"),
             duration=30,
             details="Second visit",
         )
@@ -131,7 +162,7 @@ class EncounterSchedulingModelTest(TestCase):
             patient=self.patient1,
             doctor=self.doctor1,
             bed=self.bed1,
-            admission_date="2026-06-01T08:00Z",
+            admission_date=datetime.fromisoformat("2026-06-01T08:00Z"),
             duration=12,
             reason="Observation",
         )
@@ -139,7 +170,7 @@ class EncounterSchedulingModelTest(TestCase):
             patient=self.patient2,
             doctor=self.doctor2,
             bed=self.bed1,
-            admission_date="2026-06-01T12:00Z",
+            admission_date=datetime.fromisoformat("2026-06-01T12:00Z"),
             duration=12,
             reason="Observation",
         )
@@ -152,7 +183,7 @@ class EncounterSchedulingModelTest(TestCase):
             patient=self.patient1,
             doctor=self.doctor1,
             bed=self.bed1,
-            admission_date="2026-06-01T08:00Z",
+            admission_date=datetime.fromisoformat("2026-06-01T08:00Z"),
             duration=12,
             reason="Observation",
         )
@@ -160,7 +191,7 @@ class EncounterSchedulingModelTest(TestCase):
             patient=self.patient2,
             doctor=self.doctor2,
             bed=self.bed2,
-            admission_date="2026-06-01T08:00Z",
+            admission_date=datetime.fromisoformat("2026-06-01T08:00Z"),
             duration=12,
             reason="Observation",
         )
@@ -173,7 +204,7 @@ class EncounterSchedulingModelTest(TestCase):
             patient=self.patient1,
             doctor=self.doctor1,
             room=self.exam_room1,
-            start_time="2026-06-01T10:00Z",
+            start_time=datetime.fromisoformat("2026-06-01T10:00Z"),
             duration=30,
             details="First visit",
         )
@@ -181,7 +212,7 @@ class EncounterSchedulingModelTest(TestCase):
             patient=self.patient2,
             doctor=self.doctor1,
             room=self.exam_room2,
-            start_time="2026-06-01T10:15Z",
+            start_time=datetime.fromisoformat("2026-06-01T10:15Z"),
             duration=30,
             details="Conflicting visit",
         )
@@ -194,7 +225,7 @@ class EncounterSchedulingModelTest(TestCase):
             patient=self.patient1,
             doctor=self.doctor1,
             room=self.exam_room1,
-            start_time="2026-06-01T10:00Z",
+            start_time=datetime.fromisoformat("2026-06-01T10:00Z"),
             duration=60,
             details="First visit",
         )
@@ -202,7 +233,7 @@ class EncounterSchedulingModelTest(TestCase):
             patient=self.patient2,
             doctor=self.doctor1,
             bed=self.bed1,
-            admission_date="2026-06-01T10:30Z",
+            admission_date=datetime.fromisoformat("2026-06-01T10:30Z"),
             duration=12,
             reason="Observation",
         )
@@ -215,7 +246,7 @@ class EncounterSchedulingModelTest(TestCase):
             patient=self.patient1,
             doctor=self.doctor1,
             room=self.exam_room1,
-            start_time="2026-06-01T10:00Z",
+            start_time=datetime.fromisoformat("2026-06-01T10:00Z"),
             duration=30,
             details="First visit",
         )
@@ -223,7 +254,7 @@ class EncounterSchedulingModelTest(TestCase):
             patient=self.patient1,
             doctor=self.doctor2,
             room=self.exam_room2,
-            start_time="2026-06-01T10:15Z",
+            start_time=datetime.fromisoformat("2026-06-01T10:15Z"),
             duration=30,
             details="Conflicting visit",
         )
@@ -236,7 +267,7 @@ class EncounterSchedulingModelTest(TestCase):
             patient=self.patient1,
             doctor=self.doctor1,
             room=self.exam_room1,
-            start_time="2026-06-01T10:00Z",
+            start_time=datetime.fromisoformat("2026-06-01T10:00Z"),
             duration=30,
             details="Original",
         )
@@ -306,7 +337,7 @@ class EncounterSchedulingFormViewTest(TestCase):
             patient=self.patient,
             doctor=self.doctor,
             room=self.exam_room,
-            start_time="2026-07-01T10:00+03:00",
+            start_time=datetime.fromisoformat("2026-07-01T10:00+03:00"),
             duration=30,
         )
         # Attempt to book another visit in the same room and same time
@@ -338,7 +369,7 @@ class ScheduleViewTest(TestCase):
             patient=self.patient,
             doctor=self.doctor,
             room=self.room,
-            start_time="2026-06-01T10:00Z",
+            start_time=datetime.fromisoformat("2026-06-01T10:00Z"),
             duration=30,
         )
 
@@ -387,7 +418,7 @@ class ScheduleViewTest(TestCase):
             patient=self.patient,
             doctor=other_doctor,
             room=other_room,
-            start_time="2026-06-01T11:00Z",
+            start_time=datetime.fromisoformat("2026-06-01T11:00Z"),
             duration=30,
         )
         response = self.client.get(

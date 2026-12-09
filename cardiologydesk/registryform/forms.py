@@ -3,6 +3,8 @@ from django.utils.translation import gettext_lazy as _
 
 from .form_mixins import FormControlMixin
 from .models import (
+    ADMISSION_DEFAULT_DURATION,
+    VISIT_DEFAULT_DURATION,
     Admission,
     Bed,
     Bill,
@@ -13,7 +15,7 @@ from .models import (
     Patient,
     Room,
     Visit,
-    _compute_admission_dates,
+    compute_admission_dates,
 )
 
 DATETIME_LOCAL_FORMAT = '%Y-%m-%dT%H:%M'
@@ -22,7 +24,7 @@ DATETIME_LOCAL_FORMAT = '%Y-%m-%dT%H:%M'
 class PatientChoiceField(forms.ModelChoiceField):
 
     def label_from_instance(self, obj):
-        return f'{obj.pk} - {obj.first_name} {obj.last_name}'
+        return f'{obj.pk} - {obj.full_name}'
 
 
 class PatientForm(FormControlMixin, forms.ModelForm):
@@ -59,9 +61,9 @@ class VisitForm(FormControlMixin, forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['patient'].queryset = Patient.objects.order_by('last_name', 'first_name', 'pk')
-        self.fields['room'].queryset = Room.objects.filter(room_type="examination").order_by('name')
+        self.fields['room'].queryset = Room.objects.examination()
         if not self.instance.pk and 'duration' not in self.initial:
-            self.fields['duration'].initial = 30
+            self.fields['duration'].initial = VISIT_DEFAULT_DURATION
 
     class Meta:
         model = Visit
@@ -81,7 +83,7 @@ class VisitForm(FormControlMixin, forms.ModelForm):
                 format=DATETIME_LOCAL_FORMAT,
                 attrs={'type': 'datetime-local'},
             ),
-            'duration': forms.NumberInput(attrs={'min': 1, 'step': 1, 'placeholder': 'e.g. 30'}),
+            'duration': forms.NumberInput(attrs={'min': 1, 'step': 1, 'placeholder': _('e.g. 30')}),
             'details': forms.Textarea(attrs={'rows': 4}),
             'doctor': forms.Select(attrs={}),
             'room': forms.Select(attrs={}),
@@ -105,7 +107,7 @@ class AdmissionForm(FormControlMixin, forms.ModelForm):
         self.fields['duration'].required = False
         self.fields['discharge_date'].required = False
         if not self.instance.pk and 'duration' not in self.initial:
-            self.fields['duration'].initial = 12
+            self.fields['duration'].initial = ADMISSION_DEFAULT_DURATION
 
     class Meta:
         model = Admission
@@ -147,7 +149,7 @@ class AdmissionForm(FormControlMixin, forms.ModelForm):
         duration = cleaned_data.get('duration')
 
         if admission_date:
-            discharge_date, duration = _compute_admission_dates(
+            discharge_date, duration = compute_admission_dates(
                 admission_date, discharge_date, duration
             )
             cleaned_data['duration'] = duration

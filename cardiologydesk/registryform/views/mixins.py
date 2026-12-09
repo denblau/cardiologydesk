@@ -5,12 +5,33 @@ from django.db.models import (
     Q,
 )
 from django.shortcuts import redirect
-from django.utils.translation import gettext_lazy as _
 
 from ..models import (
     Bill,
     Patient,
 )
+from ..models.billing import PROTECTED_DELETE_MESSAGE
+
+
+class InitialFromQueryMixin:
+    initial_from_query = {}
+
+    def get_initial(self):
+        initial = super().get_initial()
+        for field, parser in self.initial_from_query.items():
+            value = parser(self.request.GET.get(field))
+            if value is not None:
+                initial[field] = value
+        return initial
+
+
+class DeleteSuccessMessageMixin:
+    delete_success_message = None
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        messages.success(self.request, self.delete_success_message)
+        return response
 
 
 class PatientDatalistMixin:
@@ -55,13 +76,7 @@ class SearchableListMixin:
         return context
 
 
-PROTECTED_DELETE_MESSAGE = _(
-    "Cannot delete this record because it has paid or cancelled bills. "
-    "Bills with an invoice number must be kept."
-)
-
-
-class ProtectedDeleteMixin:
+class ProtectedDeleteMixin(DeleteSuccessMessageMixin):
     """Refuse deletes that would remove paid or cancelled bills (#68).
 
     Subclasses set ``delete_success_message``. The confirm page lists the
@@ -87,5 +102,4 @@ class ProtectedDeleteMixin:
         except ProtectedError:
             messages.error(self.request, PROTECTED_DELETE_MESSAGE)
             return redirect(self.request.path)
-        messages.success(self.request, self.delete_success_message)
         return response

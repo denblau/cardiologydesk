@@ -1,4 +1,5 @@
 import re
+from datetime import datetime
 
 from django import forms
 from django.contrib.auth import get_user_model
@@ -99,7 +100,7 @@ class SaveRedirectAndMessageTest(TestCase):
         room = Room.objects.create(name="Exam Room B", room_type="examination")
         visit = Visit.objects.create(
             patient=patient,
-            start_time="2026-03-20T09:00Z",
+            start_time=datetime.fromisoformat("2026-03-20T09:00Z"),
             duration=20,
             details="Initial note",
             doctor=doctor,
@@ -133,7 +134,7 @@ class SaveRedirectAndMessageTest(TestCase):
         room = Room.objects.create(name="Exam Room C", room_type="examination")
         visit = Visit.objects.create(
             patient=patient,
-            start_time="2026-03-20T09:00+02:00",
+            start_time=datetime.fromisoformat("2026-03-20T09:00+02:00"),
             duration=20,
             details="Initial note",
             doctor=doctor,
@@ -172,7 +173,7 @@ class SaveRedirectAndMessageTest(TestCase):
         room = Room.objects.create(name="Exam Room D", room_type="examination")
         visit = Visit.objects.create(
             patient=patient,
-            start_time="2026-03-20T09:00Z",
+            start_time=datetime.fromisoformat("2026-03-20T09:00Z"),
             duration=20,
             details="Delete me",
             doctor=doctor,
@@ -401,23 +402,23 @@ class LocalTimeZoneDisplayTest(TestCase):
 
     def test_str_uses_local_time_in_summer(self):
         # 07:00 UTC is 10:00 EEST (UTC+3).
-        visit = self._visit("2026-06-01T07:00Z")
+        visit = self._visit(datetime.fromisoformat("2026-06-01T07:00Z"))
         self.assertIn("2026-06-01 10:00", str(visit))
         self.assertIn("(2026-06-01 10:00 to 10:30)", str(visit.encounter))
 
     def test_str_uses_local_time_in_winter(self):
         # 08:00 UTC is 10:00 EET (UTC+2).
-        visit = self._visit("2026-12-01T08:00Z")
+        visit = self._visit(datetime.fromisoformat("2026-12-01T08:00Z"))
         self.assertIn("2026-12-01 10:00", str(visit))
         self.assertIn("(2026-12-01 10:00 to 10:30)", str(visit.encounter))
 
     def test_conflict_message_uses_local_time(self):
-        self._visit("2026-06-01T07:00Z")
+        self._visit(datetime.fromisoformat("2026-06-01T07:00Z"))
         clashing = Visit(
             patient=self.other_patient,
             doctor=self.doctor,
             room=self.room,
-            start_time="2026-06-01T07:15Z",
+            start_time=datetime.fromisoformat("2026-06-01T07:15Z"),
             duration=30,
         )
         with self.assertRaises(ValidationError) as ctx:
@@ -425,7 +426,7 @@ class LocalTimeZoneDisplayTest(TestCase):
         self.assertIn("from 2026-06-01 10:00 to 10:30", str(ctx.exception))
 
     def test_events_feed_uses_local_wall_time(self):
-        visit = self._visit("2026-06-01T07:00Z")
+        visit = self._visit(datetime.fromisoformat("2026-06-01T07:00Z"))
         response = self.client.get(
             "/schedule/events/",
             {"start": "2026-06-01T00:00:00", "end": "2026-06-02T00:00:00"},
@@ -438,7 +439,7 @@ class LocalTimeZoneDisplayTest(TestCase):
 
     def test_events_window_naive_bounds_are_local(self):
         # 22:30 UTC on May 31 is 01:30 local on June 1: inside the local day.
-        self._visit("2026-05-31T22:30Z")
+        self._visit(datetime.fromisoformat("2026-05-31T22:30Z"))
         response = self.client.get(
             "/schedule/events/",
             {"start": "2026-06-01T00:00:00", "end": "2026-06-02T00:00:00"},

@@ -1,17 +1,15 @@
-from datetime import datetime, time, timedelta
+from datetime import timedelta
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.db.models import (
     Count,
-    DecimalField,
-    ExpressionWrapper,
-    F,
     Sum,
 )
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse_lazy
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import (
@@ -33,8 +31,9 @@ from ..models import (
     Doctor,
     Patient,
     Visit,
+    local_day_range,
 )
-from .mixins import CreatedByMixin, SearchableListMixin
+from .mixins import CreatedByMixin, DeleteSuccessMessageMixin, SearchableListMixin
 from .params import _query_id
 
 
@@ -94,7 +93,7 @@ class BillCreateView(LoginRequiredMixin, CreatedByMixin, SuccessMessageMixin, Cr
     model = Bill
     form_class = BillForm
     template_name = "registryform/bill_form.html"
-    success_url = "/bills"
+    success_url = reverse_lazy("bill_list")
     success_message = _("Bill saved successfully.")
 
     def get_initial(self):
@@ -147,27 +146,24 @@ class BillEditView(
     model = Bill
     form_class = BillForm
     template_name = "registryform/bill_form.html"
-    success_url = "/bills"
+    success_url = reverse_lazy("bill_list")
     success_message = _("Bill saved successfully.")
 
 
-class BillDeleteView(LoginRequiredMixin, UnpaidBillRequiredMixin, DeleteView):
+class BillDeleteView(LoginRequiredMixin, UnpaidBillRequiredMixin, DeleteSuccessMessageMixin, DeleteView):
     model = Bill
     template_name = "registryform/confirm_delete.html"
-    success_url = "/bills"
-
-    def form_valid(self, form):
-        messages.success(self.request, _("Bill deleted successfully."))
-        return super().form_valid(form)
+    success_url = reverse_lazy("bill_list")
+    delete_success_message = _("Bill deleted successfully.")
 
 
 class BillPayView(
-    LoginRequiredMixin, UnpaidBillRequiredMixin, SuccessMessageMixin, UpdateView
+    LoginRequiredMixin, UnpaidBillRequiredMixin, UpdateView
 ):
     model = Bill
     form_class = BillPaymentForm
     template_name = "registryform/bill_pay.html"
-    success_url = "/bills"
+    success_url = reverse_lazy("bill_list")
     success_message = _("Bill marked as paid.")
 
     def form_valid(self, form):
@@ -176,12 +172,8 @@ class BillPayView(
         return redirect(self.get_success_url())
 
 
-class BillCancelView(LoginRequiredMixin, TemplateView):
-    template_name = "registryform/bill_cancel.html"
-
+class CancellableBillMixin:
     def dispatch(self, request, *args, **kwargs):
-        if not request.user.is_authenticated:
-            return super().dispatch(request, *args, **kwargs)
         self.bill = get_object_or_404(
             Bill.objects.select_related("patient", "consultation_code"), pk=kwargs["pk"]
         )
@@ -189,6 +181,10 @@ class BillCancelView(LoginRequiredMixin, TemplateView):
             messages.error(request, _("This bill is already cancelled."))
             return redirect("bill_list")
         return super().dispatch(request, *args, **kwargs)
+
+
+class BillCancelView(LoginRequiredMixin, CancellableBillMixin, TemplateView):
+    template_name = "registryform/bill_cancel.html"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -199,13 +195,6 @@ class BillCancelView(LoginRequiredMixin, TemplateView):
         self.bill.cancel()
         messages.success(request, _("Bill cancelled."))
         return redirect("bill_list")
-
-
-def _bill_total_expression():
-    return ExpressionWrapper(
-        F("consultation_code__fixed_cost") + F("additional_cost"),
-        output_field=DecimalField(max_digits=12, decimal_places=2),
-    )
 
 
 class BillReportView(LoginRequiredMixin, TemplateView):
@@ -230,8 +219,8 @@ class BillReportView(LoginRequiredMixin, TemplateView):
         else:
             first = day
             next_first = day + timedelta(days=1)
-        start = timezone.make_aware(datetime.combine(first, time.min))
-        end = timezone.make_aware(datetime.combine(next_first, time.min))
+        start, _ = local_day_range(first)
+        end, _ = local_day_range(next_first)
         return form, period, first, start, end
 
     def get_context_data(self, **kwargs):
@@ -240,7 +229,7 @@ class BillReportView(LoginRequiredMixin, TemplateView):
         paid = Bill.objects.filter(
             status=Bill.STATUS_PAID, paid_at__gte=start, paid_at__lt=end
         )
-        total = _bill_total_expression()
+        total = Bill.total_cost_expression()
 
         method_labels = dict(Bill.PAYMENT_METHOD_CHOICES)
         by_method = list(

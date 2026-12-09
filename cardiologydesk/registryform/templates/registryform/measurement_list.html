@@ -2,13 +2,13 @@
 {% load i18n %}
 
 {% block title %}
-    {% trans "Clinical Measurements" %} — {{ patient.first_name }} {{ patient.last_name }} — CardiologyDesk
+    {% trans "Clinical Measurements" %} — {{ patient.full_name }} — CardiologyDesk
 {% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h3 mb-0">
-        {% trans "Clinical Measurements" %} — {{ patient.first_name }} {{ patient.last_name }}
+        {% trans "Clinical Measurements" %} — {{ patient.full_name }}
     </h1>
     <div class="d-flex gap-2">
         <a class="btn btn-sm btn-outline-secondary" href="{% url 'patient_edit' patient.pk %}">

@@ -60,7 +60,7 @@
             <tr>
                 <td>{{ visit.pk }}</td>
                 <td>
-                    {{ visit.patient.first_name }} {{ visit.patient.last_name }}
+                    {{ visit.patient.full_name }}
                 </td>
                 <td>
                     {% if visit.start_time %}{{ visit.start_time|date:"Y-m-d H:i" }}{% else %}&ndash;{% endif %}

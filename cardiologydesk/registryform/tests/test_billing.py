@@ -32,7 +32,7 @@ class BillModelTest(TestCase):
         room = Room.objects.create(name="Exam Bill 1", room_type="examination")
         visit = Visit.objects.create(
             patient=patient,
-            start_time="2026-04-07T09:00Z",
+            start_time=datetime.fromisoformat("2026-04-07T09:00Z"),
             room=room,
         )
         bill = Bill.objects.create(
@@ -43,6 +43,8 @@ class BillModelTest(TestCase):
         )
 
         self.assertEqual(str(bill.total_cost), "135.50")
+        calculated = Bill.objects.annotate(calculated_total=Bill.total_cost_expression()).get(pk=bill.pk)
+        self.assertEqual(calculated.calculated_total, bill.total_cost)
 
     def test_bill_requires_exactly_one_encounter(self):
         patient = Patient.objects.create(
@@ -54,7 +56,7 @@ class BillModelTest(TestCase):
         room = Room.objects.create(name="Exam Bill 2", room_type="examination")
         visit = Visit.objects.create(
             patient=patient,
-            start_time="2026-04-07T09:00Z",
+            start_time=datetime.fromisoformat("2026-04-07T09:00Z"),
             room=room,
         )
         ward = Room.objects.create(name="Ward Bill 1", room_type="ward")
@@ -62,7 +64,7 @@ class BillModelTest(TestCase):
         admission = Admission.objects.create(
             patient=patient,
             bed=bed,
-            admission_date="2026-04-07T10:00Z",
+            admission_date=datetime.fromisoformat("2026-04-07T10:00Z"),
         )
         bill = Bill(
             patient=patient,
@@ -95,13 +97,13 @@ class BillingViewTest(TestCase):
             patient=self.patient,
             doctor=self.doctor,
             room=self.room,
-            start_time="2026-04-07T09:00Z",
+            start_time=datetime.fromisoformat("2026-04-07T09:00Z"),
         )
         self.admission = Admission.objects.create(
             patient=self.patient,
             doctor=self.doctor,
             bed=self.bed,
-            admission_date="2026-04-07T12:00Z",
+            admission_date=datetime.fromisoformat("2026-04-07T12:00Z"),
         )
         self.consultation_code = ConsultationCode.objects.create(
             code="CONS-300",
@@ -145,7 +147,7 @@ class BillingViewTest(TestCase):
         other_visit = Visit.objects.create(
             patient=self.other_patient,
             room=other_room,
-            start_time="2026-04-08T09:00Z",
+            start_time=datetime.fromisoformat("2026-04-08T09:00Z"),
         )
         Bill.objects.create(
             patient=self.other_patient,
@@ -212,7 +214,7 @@ class BillPaymentTests(TestCase):
             patient=self.patient,
             doctor=doctor,
             room=self.room,
-            start_time=f"2026-04-07T{hour:02d}:00Z",
+            start_time=datetime.fromisoformat(f"2026-04-07T{hour:02d}:00Z"),
         )
 
     def _bill(self, doctor=None, extra="0.00", hour=8, **kwargs):
@@ -446,7 +448,7 @@ class BillPaymentTests(TestCase):
             patient=self.patient,
             doctor=self.doc_b,
             bed=self.bed,
-            admission_date="2026-04-07T12:00Z",
+            admission_date=datetime.fromisoformat("2026-04-07T12:00Z"),
         )
         bill = Bill.objects.create(
             patient=self.patient, admission=admission, consultation_code=self.code
@@ -515,7 +517,7 @@ class BillPaymentTests(TestCase):
 
     def test_deleting_admission_with_paid_bill_is_refused(self):
         admission = Admission.objects.create(
-            patient=self.patient, bed=self.bed, admission_date="2026-04-07T12:00Z"
+            patient=self.patient, bed=self.bed, admission_date=datetime.fromisoformat("2026-04-07T12:00Z")
         )
         Bill.objects.create(
             patient=self.patient, admission=admission, consultation_code=self.code

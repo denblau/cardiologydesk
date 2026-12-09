@@ -14,10 +14,12 @@ from .billing import (
     InvoiceCounter,
 )
 from .common import (
-    _compute_admission_dates,
-    _ensure_datetime,
+    ADMISSION_DEFAULT_DURATION,
+    VISIT_DEFAULT_DURATION,
     _format_local,
+    compute_admission_dates,
     created_by_field,
+    local_day_range,
 )
 from .measurements import (
     ClinicalMeasurement,
@@ -42,9 +44,11 @@ from .scheduling import (
 
 __all__ = [
     "created_by_field",
-    "_ensure_datetime",
     "_format_local",
-    "_compute_admission_dates",
+    "compute_admission_dates",
+    "ADMISSION_DEFAULT_DURATION",
+    "VISIT_DEFAULT_DURATION",
+    "local_day_range",
     "Patient",
     "Doctor",
     "Room",

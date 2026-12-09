@@ -1,9 +1,9 @@
 
-from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
+from django.utils.functional import cached_property
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import (
     CreateView,
@@ -19,7 +19,7 @@ from ..models import (
     ClinicalMeasurement,
     Patient,
 )
-from .mixins import CreatedByMixin
+from .mixins import CreatedByMixin, DeleteSuccessMessageMixin
 from .params import _query_id
 
 
@@ -28,13 +28,16 @@ class ClinicalMeasurementListView(LoginRequiredMixin, ListView):
     template_name = "registryform/measurement_list.html"
     context_object_name = "measurements"
 
+    @cached_property
+    def patient(self):
+        return get_object_or_404(Patient, pk=self.kwargs["patient_pk"])
+
     def get_queryset(self):
-        patient = get_object_or_404(Patient, pk=self.kwargs["patient_pk"])
-        return patient.measurements.order_by("-measured_at", "-sequence")
+        return self.patient.measurements.order_by("-measured_at", "-sequence")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["patient"] = get_object_or_404(Patient, pk=self.kwargs["patient_pk"])
+        context["patient"] = self.patient
         return context
 
 
@@ -64,7 +67,6 @@ class ClinicalMeasurementCreateView(
         return context
 
     def get_success_url(self):
-        assert self.object is not None
         patient_id = self.object.patient_id
         return reverse(
             "measurement_list", kwargs={"patient_pk": patient_id}
@@ -88,13 +90,11 @@ class ClinicalMeasurementEditView(LoginRequiredMixin, SuccessMessageMixin, Updat
         )
 
 
-class ClinicalMeasurementDeleteView(LoginRequiredMixin, DeleteView):
+class ClinicalMeasurementDeleteView(LoginRequiredMixin, DeleteSuccessMessageMixin, DeleteView):
     model = ClinicalMeasurement
     template_name = "registryform/confirm_delete.html"
 
-    def form_valid(self, form):
-        messages.success(self.request, _("Measurement deleted successfully."))
-        return super().form_valid(form)
+    delete_success_message = _("Measurement deleted successfully.")
 
     def get_success_url(self):
         return reverse(

@@ -1,9 +1,8 @@
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
-from django.utils.dateparse import parse_datetime
 from django.utils.translation import gettext_lazy as _
 
 
@@ -24,10 +23,14 @@ def created_by_field():
     )
 
 
-def _ensure_datetime(val):
-    if isinstance(val, str):
-        return parse_datetime(val)
-    return val
+VISIT_DEFAULT_DURATION = 30
+ADMISSION_DEFAULT_DURATION = 12
+
+
+def local_day_range(day):
+    start = timezone.make_aware(datetime.combine(day, time.min))
+    end = timezone.make_aware(datetime.combine(day + timedelta(days=1), time.min))
+    return start, end
 
 
 def _format_local(value, fmt="%Y-%m-%d %H:%M"):
@@ -37,12 +40,12 @@ def _format_local(value, fmt="%Y-%m-%d %H:%M"):
     return value.strftime(fmt)
 
 
-def _compute_admission_dates(admission_date, discharge_date, duration, default_hours=12):
+def compute_admission_dates(admission_date, discharge_date, duration):
     """Return (discharge_date, duration) with one auto-computed from the other if missing."""
     if not admission_date:
         return discharge_date, duration
-    adm = _ensure_datetime(admission_date)
-    dis = _ensure_datetime(discharge_date) if discharge_date else None
+    adm = admission_date
+    dis = discharge_date
     if not adm:
         return discharge_date, duration
     if dis and not duration:
@@ -50,6 +53,6 @@ def _compute_admission_dates(admission_date, discharge_date, duration, default_h
     elif duration and not dis:
         dis = adm + timedelta(hours=duration)
     elif not dis and not duration:
-        duration = default_hours
-        dis = adm + timedelta(hours=default_hours)
+        duration = ADMISSION_DEFAULT_DURATION
+        dis = adm + timedelta(hours=duration)
     return dis, duration

@@ -7,12 +7,12 @@ from django.utils.translation import gettext_lazy as _
 class AuditLog(models.Model):
     """
     Immutable audit trail for HIPAA compliance.
-    Tracks all Patient and Visit access with user, timestamp, and action.
+    Tracks sensitive endpoint access with user, timestamp, and action.
     """
 
     ACTION_CHOICES = [
         ("GET", _("Read")),
-        ("POST", _("Create")),
+        ("POST", _("Submit")),
         ("PUT", _("Update")),
         ("DELETE", _("Delete")),
         ("PATCH", _("Partial Update")),

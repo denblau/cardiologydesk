@@ -9,7 +9,7 @@
     <div class="card border-danger-subtle">
         <div class="card-body">
             <p>
-                {% blocktrans with patient=bill.patient.first_name|add:" "|add:bill.patient.last_name total=bill.total_cost currency=bill.currency %}Cancel the bill for {{ patient }} ({{ total }} {{ currency }})?{% endblocktrans %}
+                {% blocktrans with patient=bill.patient.full_name total=bill.total_cost currency=bill.currency %}Cancel the bill for {{ patient }} ({{ total }} {{ currency }})?{% endblocktrans %}
             </p>
             {% if bill.status == "paid" %}
             <p class="text-danger small">{% trans "This bill is paid. Cancelling it removes it from payment reports." %}</p>

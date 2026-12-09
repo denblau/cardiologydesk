@@ -1,3 +1,4 @@
+from datetime import datetime
 
 from django.test import TestCase
 
@@ -23,7 +24,7 @@ class AdmissionModelTest(TestCase):
             patient=patient,
             doctor=doctor,
             bed=bed,
-            admission_date="2026-04-01T08:00Z",
+            admission_date=datetime.fromisoformat("2026-04-01T08:00Z"),
             reason="Observation",
         )
         self.assertIn("Zoe", str(admission))
@@ -38,7 +39,7 @@ class AdmissionModelTest(TestCase):
         admission = Admission.objects.create(
             patient=patient,
             bed=bed,
-            admission_date="2026-04-02T09:00Z",
+            admission_date=datetime.fromisoformat("2026-04-02T09:00Z"),
         )
         self.assertEqual(admission.duration, 12)
         self.assertIsNotNone(admission.discharge_date)
@@ -93,7 +94,7 @@ class AdmissionViewTest(TestCase):
             patient=self.patient,
             doctor=self.doctor,
             bed=self.bed,
-            admission_date="2026-04-05T10:00Z",
+            admission_date=datetime.fromisoformat("2026-04-05T10:00Z"),
             reason="Chest pain",
         )
         response = self.client.get("/admissions/")
@@ -120,7 +121,7 @@ class AdmissionViewTest(TestCase):
             patient=self.patient,
             doctor=self.doctor,
             bed=self.bed,
-            admission_date="2026-04-05T10:00Z",
+            admission_date=datetime.fromisoformat("2026-04-05T10:00Z"),
             reason="Initial",
         )
         response = self.client.post(
@@ -142,8 +143,8 @@ class AdmissionViewTest(TestCase):
             patient=self.patient,
             doctor=self.doctor,
             bed=self.bed,
-            admission_date="2026-04-05T10:00+03:00",
-            discharge_date="2026-04-06T12:30+03:00",
+            admission_date=datetime.fromisoformat("2026-04-05T10:00+03:00"),
+            discharge_date=datetime.fromisoformat("2026-04-06T12:30+03:00"),
             reason="Initial",
         )
         response = self.client.get(f"/admission/edit/{admission.pk}/")
@@ -156,7 +157,7 @@ class AdmissionViewTest(TestCase):
             patient=self.patient,
             doctor=self.doctor,
             bed=self.bed,
-            admission_date="2026-04-05T10:00Z",
+            admission_date=datetime.fromisoformat("2026-04-05T10:00Z"),
             reason="Delete me",
         )
         response = self.client.post(
@@ -175,14 +176,14 @@ class AdmissionViewTest(TestCase):
             patient=self.patient,
             doctor=self.doctor,
             bed=self.bed,
-            admission_date="2026-04-05T10:00Z",
+            admission_date=datetime.fromisoformat("2026-04-05T10:00Z"),
             reason="A",
         )
         Admission.objects.create(
             patient=other_patient,
             doctor=self.doctor,
             bed=self.bed,
-            admission_date="2026-04-06T10:00Z",
+            admission_date=datetime.fromisoformat("2026-04-06T10:00Z"),
             reason="B",
         )
         response = self.client.get("/admissions/", {"q": "Mark"})
@@ -195,7 +196,7 @@ class AdmissionViewTest(TestCase):
             patient=self.patient,
             doctor=self.doctor,
             bed=self.bed,
-            admission_date="2026-04-05T10:00Z",
+            admission_date=datetime.fromisoformat("2026-04-05T10:00Z"),
             reason="Check",
         )
         response = self.client.get(f"/admission/edit/{admission.pk}/")

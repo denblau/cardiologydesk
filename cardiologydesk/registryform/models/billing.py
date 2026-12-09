@@ -2,6 +2,7 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
+from django.db.models import DecimalField, ExpressionWrapper, F
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from simple_history.models import HistoricalRecords
@@ -9,6 +10,11 @@ from simple_history.models import HistoricalRecords
 from .common import created_by_field
 from .patients import Patient
 from .scheduling import Admission, Visit
+
+PROTECTED_DELETE_MESSAGE = _(
+    "Cannot delete this record because it has paid or cancelled bills. "
+    "Bills with an invoice number must be kept."
+)
 
 
 class ConsultationCode(models.Model):
@@ -35,10 +41,7 @@ def PROTECT_FINALIZED_BILLS(collector, field, sub_objs, using):
     finalized = [bill for bill in sub_objs if bill.status != Bill.STATUS_UNPAID]
     if finalized:
         raise models.ProtectedError(
-            _(
-                "Cannot delete this record because it has paid or cancelled bills. "
-                "Bills with an invoice number must be kept."
-            ),
+            PROTECTED_DELETE_MESSAGE,
             finalized,
         )
     models.CASCADE(collector, field, sub_objs, using)
@@ -69,25 +72,26 @@ class InvoiceCounter(models.Model):
 
 
 class Bill(models.Model):
-    STATUS_UNPAID = "unpaid"
-    STATUS_PAID = "paid"
-    STATUS_CANCELLED = "cancelled"
-    STATUS_CHOICES = [
-        (STATUS_UNPAID, _("Unpaid")),
-        (STATUS_PAID, _("Paid")),
-        (STATUS_CANCELLED, _("Cancelled")),
-    ]
+    class Status(models.TextChoices):
+        UNPAID = "unpaid", _("Unpaid")
+        PAID = "paid", _("Paid")
+        CANCELLED = "cancelled", _("Cancelled")
 
-    PAYMENT_CASH = "cash"
-    PAYMENT_CARD = "card"
-    PAYMENT_TRANSFER = "transfer"
-    PAYMENT_INSURANCE = "insurance"
-    PAYMENT_METHOD_CHOICES = [
-        (PAYMENT_CASH, _("Cash")),
-        (PAYMENT_CARD, _("Card")),
-        (PAYMENT_TRANSFER, _("Bank transfer")),
-        (PAYMENT_INSURANCE, _("Insurance")),
-    ]
+    class PaymentMethod(models.TextChoices):
+        CASH = "cash", _("Cash")
+        CARD = "card", _("Card")
+        TRANSFER = "transfer", _("Bank transfer")
+        INSURANCE = "insurance", _("Insurance")
+
+    STATUS_UNPAID = Status.UNPAID
+    STATUS_PAID = Status.PAID
+    STATUS_CANCELLED = Status.CANCELLED
+    STATUS_CHOICES = Status.choices
+    PAYMENT_CASH = PaymentMethod.CASH
+    PAYMENT_CARD = PaymentMethod.CARD
+    PAYMENT_TRANSFER = PaymentMethod.TRANSFER
+    PAYMENT_INSURANCE = PaymentMethod.INSURANCE
+    PAYMENT_METHOD_CHOICES = PaymentMethod.choices
 
     CURRENCY_CHOICES = [
         ("RON", "RON"),
@@ -154,7 +158,7 @@ class Bill(models.Model):
         ordering = ["-created_at", "-pk"]
 
     def __str__(self):
-        return f"Bill {self.pk} for {self.patient.first_name} {self.patient.last_name}"
+        return f"Bill {self.pk} for {self.patient.full_name}"
 
     @property
     def invoice_label(self):
@@ -234,6 +238,13 @@ class Bill(models.Model):
         )
         additional_cost = Decimal(str(self.additional_cost))
         return fixed_cost + additional_cost
+
+    @staticmethod
+    def total_cost_expression():
+        return ExpressionWrapper(
+            F("consultation_code__fixed_cost") + F("additional_cost"),
+            output_field=DecimalField(max_digits=12, decimal_places=2),
+        )
 
     def clean(self):
         super().clean()

@@ -1,6 +1,7 @@
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
+from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import (
     CreateView,
@@ -23,7 +24,7 @@ class PatientCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
     model = Patient
     form_class = PatientForm
     template_name = "registryform/patient_form.html"
-    success_url = "/patients"
+    success_url = reverse_lazy("patient_list")
     success_message = _("Patient saved successfully.")
 
 
@@ -40,7 +41,7 @@ class PatientEditView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     model = Patient
     form_class = PatientForm
     template_name = "registryform/patient_form.html"
-    success_url = "/patients"
+    success_url = reverse_lazy("patient_list")
     success_message = _("Patient saved successfully.")
 
     def get_context_data(self, **kwargs):
@@ -62,5 +63,5 @@ class PatientEditView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
 class PatientDeleteView(LoginRequiredMixin, ProtectedDeleteMixin, DeleteView):
     model = Patient
     template_name = "registryform/confirm_delete.html"
-    success_url = "/patients"
+    success_url = reverse_lazy("patient_list")
     delete_success_message = _("Patient deleted successfully.")

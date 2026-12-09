@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
@@ -76,7 +76,7 @@ class VisitListSearchTest(TestCase):
         )
         self.visit_a = Visit.objects.create(
             patient=self.patient_a,
-            start_time="2026-01-10T10:00Z",
+            start_time=datetime.fromisoformat("2026-01-10T10:00Z"),
             duration=20,
             details="Alice visit",
             doctor=self.doctor,
@@ -84,7 +84,7 @@ class VisitListSearchTest(TestCase):
         )
         self.visit_b = Visit.objects.create(
             patient=self.patient_b,
-            start_time="2026-01-11T11:00Z",
+            start_time=datetime.fromisoformat("2026-01-11T11:00Z"),
             duration=30,
             details="Bob visit",
             doctor=self.doctor,
