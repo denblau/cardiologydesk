@@ -54,6 +54,7 @@ class AdmissionListView(LoginRequiredMixin, SearchableListMixin, ListView):
     model = Admission
     template_name = "registryform/list_admissions.html"
     context_object_name = "admissions"
+    paginate_by = 25
     search_fields = ["patient__first_name", "patient__last_name"]
 
     def get_queryset(self):

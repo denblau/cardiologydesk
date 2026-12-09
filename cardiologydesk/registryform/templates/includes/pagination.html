@@ -1,0 +1,33 @@
+{% load i18n %}
+
+{% if paginator.num_pages > 1 %}
+<nav aria-label="{% trans 'Page navigation' %}">
+    <ul class="pagination justify-content-center">
+        <li class="page-item{% if not page_obj.has_previous %} disabled{% endif %}">
+            {% if page_obj.has_previous %}
+            <a class="page-link" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}" aria-label="{% trans 'Previous' %}">{% trans "Previous" %}</a>
+            {% else %}
+            <span class="page-link">{% trans "Previous" %}</span>
+            {% endif %}
+        </li>
+        {% for page_number in pagination_page_range %}
+        <li class="page-item{% if page_number == page_obj.number %} active{% endif %}">
+            {% if page_number == page_obj.number %}
+            <span class="page-link" aria-current="page">{{ page_number }}</span>
+            {% elif page_number == "…" %}
+            <span class="page-link">{{ page_number }}</span>
+            {% else %}
+            <a class="page-link" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_number }}">{{ page_number }}</a>
+            {% endif %}
+        </li>
+        {% endfor %}
+        <li class="page-item{% if not page_obj.has_next %} disabled{% endif %}">
+            {% if page_obj.has_next %}
+            <a class="page-link" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}" aria-label="{% trans 'Next' %}">{% trans "Next" %}</a>
+            {% else %}
+            <span class="page-link">{% trans "Next" %}</span>
+            {% endif %}
+        </li>
+    </ul>
+</nav>
+{% endif %}

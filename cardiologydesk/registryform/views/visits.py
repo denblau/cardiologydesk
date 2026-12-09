@@ -62,10 +62,11 @@ class VisitListView(LoginRequiredMixin, SearchableListMixin, ListView):
     model = Visit
     template_name = "registryform/list_visits.html"
     context_object_name = "visits"
+    paginate_by = 25
     search_fields = ["patient__first_name", "patient__last_name"]
 
     def get_queryset(self):
-        qs = super().get_queryset().select_related("patient")
+        qs = super().get_queryset().select_related("patient", "doctor", "room")
         status = self.request.GET.get("status", "").strip()
         if status in dict(Visit.STATUS_CHOICES):
             qs = qs.filter(status=status)
