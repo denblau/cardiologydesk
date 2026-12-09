@@ -18,7 +18,7 @@ class PatientDatalistMixin:
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["patients"] = Patient.objects.order_by("lastname", "firstname", "pk")
+        context["patients"] = Patient.objects.order_by("last_name", "first_name", "pk")
         return context
 
 

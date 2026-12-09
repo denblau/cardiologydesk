@@ -10,24 +10,24 @@ from simple_history.models import HistoricalRecords
 
 
 class Patient(models.Model):
-    firstname = models.CharField(max_length=100)
-    lastname = models.CharField(max_length=100)
-    medicalhistory = EncryptedTextField(max_length=1000, null=True)
-    dateofbirth = EncryptedDateField(null=True)
+    first_name = models.CharField(max_length=100)
+    last_name = models.CharField(max_length=100)
+    medical_history = EncryptedTextField(max_length=1000, null=True)
+    date_of_birth = EncryptedDateField(null=True)
     registration_date = models.DateTimeField(default=timezone.now)
 
     history = HistoricalRecords()
 
     def __str__(self):
-        return f"Patient {self.pk}  - {self.firstname} {self.lastname}"
+        return f"Patient {self.pk}  - {self.first_name} {self.last_name}"
 
     @property
     def computed_age(self):
-        """Compute age in years from `dateofbirth` on demand.
+        """Compute age in years from `date_of_birth` on demand.
 
-        Returns int or None if `dateofbirth` is not set.
+        Returns int or None if `date_of_birth` is not set.
         """
-        dob = self.dateofbirth
+        dob = self.date_of_birth
         if not dob:
             return None
         today = date.today()

@@ -2,7 +2,7 @@
 Today page (#66): the next step of the visit workflow (Check in, Start,
 Complete) stays a one-tap button; every other status change and Edit live
 in the "⋯" menu. ``next`` is the URL to come back to after a status change.
-{% endcomment %}{% blocktrans asvar label with name=visit.patientnumber.firstname|add:" "|add:visit.patientnumber.lastname %}Actions for {{ name }}{% endblocktrans %}
+{% endcomment %}{% blocktrans asvar label with name=visit.patient.first_name|add:" "|add:visit.patient.last_name %}Actions for {{ name }}{% endblocktrans %}
 <div class="d-flex align-items-center justify-content-end gap-1">
     {% with primary=visit.primary_status_action %}{% if primary %}
     <form method="post" action="{% url 'visit_status' visit.pk %}" class="d-inline">{% csrf_token %}
@@ -14,7 +14,7 @@ in the "⋯" menu. ``next`` is the URL to come back to after a status change.
         {% include "includes/row_menu_toggle.html" with label=label %}
         <ul class="dropdown-menu dropdown-menu-end cd-dropdown">
             <li><a class="dropdown-item" href="{% url 'visit_edit' visit.pk %}"><i class="bi bi-pencil cd-ic cd-ic-blue" aria-hidden="true"></i>{% trans "Edit visit" %}</a></li>
-            <li><a class="dropdown-item" href="{% url 'patient_edit' visit.patientnumber_id %}"><i class="bi bi-person cd-ic cd-ic-purple" aria-hidden="true"></i>{% trans "Patient" %}</a></li>
+            <li><a class="dropdown-item" href="{% url 'patient_edit' visit.patient_id %}"><i class="bi bi-person cd-ic cd-ic-purple" aria-hidden="true"></i>{% trans "Patient" %}</a></li>
             {% for target, action_label, style in visit.other_status_actions %}
             {% if forloop.first or style == "danger" %}<li><hr class="dropdown-divider"></li>{% endif %}
             <li>

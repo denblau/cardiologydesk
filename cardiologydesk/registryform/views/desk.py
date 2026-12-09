@@ -52,9 +52,9 @@ class DeskView(LoginRequiredMixin, TemplateView):
     def _visits_today(self, day_start, day_end):
         # One query for the whole day; "mine" is filtered in Python.
         visits = list(
-            Visit.objects.filter(visitdatetime__gte=day_start, visitdatetime__lt=day_end)
-            .select_related("patientnumber", "doctor", "room")
-            .order_by("visitdatetime", "pk")
+            Visit.objects.filter(start_time__gte=day_start, start_time__lt=day_end)
+            .select_related("patient", "doctor", "room")
+            .order_by("start_time", "pk")
         )
         own_doctor = Doctor.objects.filter(user=self.request.user).first()
         shown = [v for v in visits if v.doctor_id == own_doctor.pk] if own_doctor else visits

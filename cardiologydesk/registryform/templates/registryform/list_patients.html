@@ -47,10 +47,10 @@
         <tbody>
             {% for patient in object_list %}
             <tr>
-                <td>{{ patient.firstname }}</td>
-                <td>{{ patient.lastname }}</td>
+                <td>{{ patient.first_name }}</td>
+                <td>{{ patient.last_name }}</td>
                 <td>
-                    {% if patient.dateofbirth %}{{ patient.dateofbirth|date:"Y-m-d" }}{% else %}&ndash;{% endif %}
+                    {% if patient.date_of_birth %}{{ patient.date_of_birth|date:"Y-m-d" }}{% else %}&ndash;{% endif %}
                 </td>
                 <td>
                     {% if patient.computed_age is not None %}{{ patient.computed_age }}{% else %}&ndash;{% endif %}

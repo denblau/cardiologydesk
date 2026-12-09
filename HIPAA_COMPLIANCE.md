@@ -204,7 +204,7 @@ import logging
 logger = logging.getLogger(__name__)
 
 # [NO] DON'T: Log patient data
-logger.info(f"Patient: {patient.firstname}")  # [NO] BAD
+logger.info(f"Patient: {patient.first_name}")  # [NO] BAD
 
 # [OK] DO: Log action, not data
 logger.info(f"User {user.id} accessed patient record")  # [OK] GOOD
@@ -220,7 +220,7 @@ SECRET_KEY = os.environ.get('SECRET_KEY')  # [OK] GOOD
 from django.core.exceptions import ValidationError
 
 def clean_patient_form(data):
-    if not data.get('firstname'):
+    if not data.get('first_name'):
         raise ValidationError("First name required")
     # Sanitize inputs
 ```
@@ -262,11 +262,11 @@ Not implemented yet:
 
 ```python
 # [OK] DO: Use ORM to prevent SQL injection
-patients = Patient.objects.filter(lastname=search_term)  # [OK] SAFE
+patients = Patient.objects.filter(last_name=search_term)  # [OK] SAFE
 
 # [NO] DON'T: Use raw SQL with string formatting
 patients = Patient.objects.raw(
-    f"SELECT * FROM registryform_patient WHERE lastname = '{search_term}'"
+    f"SELECT * FROM registryform_patient WHERE last_name = '{search_term}'"
 )  # [NO] SQL INJECTION RISK
 
 # [OK] DO: Restrict to user's own data

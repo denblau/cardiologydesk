@@ -32,9 +32,9 @@ class AttributionTests(TestCase):
             username="drhart", email="drhart@example.com", password="pass1234"
         )
         self.doctor = Doctor.objects.create(
-            firstname="Nina", lastname="Hart", user=self.doctor_user
+            first_name="Nina", last_name="Hart", user=self.doctor_user
         )
-        self.patient = Patient.objects.create(firstname="Ada", lastname="Byte")
+        self.patient = Patient.objects.create(first_name="Ada", last_name="Byte")
         self.room = Room.objects.create(name="Exam Attr", room_type="examination")
         self.ward = Room.objects.create(name="Ward Attr", room_type="ward")
         self.bed = Bed.objects.create(label="WA-1", room=self.ward)
@@ -47,8 +47,8 @@ class AttributionTests(TestCase):
         self.client.post(
             "/visit/new/",
             {
-                "patientnumber": self.patient.pk,
-                "visitdatetime": "2026-03-20T10:30",
+                "patient": self.patient.pk,
+                "start_time": "2026-03-20T10:30",
                 "duration": 30,
                 "details": "Follow-up",
                 "doctor": self.doctor.pk,
@@ -58,7 +58,7 @@ class AttributionTests(TestCase):
         return Visit.objects.get()
 
     def test_doctor_user_link_is_optional(self):
-        doctor = Doctor.objects.create(firstname="No", lastname="Login")
+        doctor = Doctor.objects.create(first_name="No", last_name="Login")
         self.assertIsNone(doctor.user)
         self.assertEqual(self.doctor_user.doctor_profile, self.doctor)
         self.assertFalse(hasattr(self.receptionist, "doctor_profile"))
@@ -108,8 +108,8 @@ class AttributionTests(TestCase):
         self.client.post(
             f"/visit/edit/{visit.pk}/",
             {
-                "patientnumber": self.patient.pk,
-                "visitdatetime": "2026-03-20T11:00",
+                "patient": self.patient.pk,
+                "start_time": "2026-03-20T11:00",
                 "duration": 30,
                 "details": "Moved",
                 "doctor": self.doctor.pk,
@@ -142,8 +142,8 @@ class AttributionTests(TestCase):
         self.client.post(
             "/visit/new/",
             {
-                "patientnumber": self.patient.pk,
-                "visitdatetime": "2026-03-21T10:30",
+                "patient": self.patient.pk,
+                "start_time": "2026-03-21T10:30",
                 "duration": 30,
                 "details": "x",
                 "doctor": self.doctor.pk,

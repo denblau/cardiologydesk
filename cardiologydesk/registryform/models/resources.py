@@ -8,8 +8,8 @@ from simple_history.models import HistoricalRecords
 class Doctor(models.Model):
     CATEGORY_CHOICES = [("General", _("General")), ("Cardiologist", _("Cardiologist"))]
 
-    firstname = models.CharField(max_length=100)
-    lastname = models.CharField(max_length=100)
+    first_name = models.CharField(max_length=100)
+    last_name = models.CharField(max_length=100)
     specialization = models.CharField(
         max_length=100, choices=CATEGORY_CHOICES, default="General"
     )
@@ -27,7 +27,7 @@ class Doctor(models.Model):
     history = HistoricalRecords()
 
     def __str__(self):
-        return f"Dr. {self.firstname} {self.lastname}"
+        return f"Dr. {self.first_name} {self.last_name}"
 
 
 class Room(models.Model):

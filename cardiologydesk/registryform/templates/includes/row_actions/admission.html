@@ -1,4 +1,4 @@
-{% load i18n %}{% comment %}No Delete here on purpose: records are deleted from their edit page only.{% endcomment %}{% blocktrans asvar label with name=admission.patient.firstname|add:" "|add:admission.patient.lastname %}Actions for {{ name }}{% endblocktrans %}
+{% load i18n %}{% comment %}No Delete here on purpose: records are deleted from their edit page only.{% endcomment %}{% blocktrans asvar label with name=admission.patient.first_name|add:" "|add:admission.patient.last_name %}Actions for {{ name }}{% endblocktrans %}
 <div class="dropdown cd-row-menu">
     {% include "includes/row_menu_toggle.html" with label=label %}
     <ul class="dropdown-menu dropdown-menu-end cd-dropdown">

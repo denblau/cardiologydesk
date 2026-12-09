@@ -25,7 +25,7 @@
             <option value="">{% trans "All resources" %}</option>
             <optgroup label="{% trans 'Doctors' %}">
                 {% for d in doctors %}
-                <option value="doctor:{{ d.pk }}">{% trans "Dr." %} {{ d.firstname }} {{ d.lastname }}</option>
+                <option value="doctor:{{ d.pk }}">{% trans "Dr." %} {{ d.first_name }} {{ d.last_name }}</option>
                 {% endfor %}
             </optgroup>
             <optgroup label="{% trans 'Rooms' %}">

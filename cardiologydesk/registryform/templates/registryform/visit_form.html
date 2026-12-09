@@ -23,10 +23,10 @@
 
     {% include "includes/form_errors.html" %}
 
-    {% include "includes/patient_search_field.html" with field=form.patientnumber label=_("Patient Nr.:") %}
+    {% include "includes/patient_search_field.html" with field=form.patient label=_("Patient Nr.:") %}
 
     <div class="row">
-        {% include "includes/form_field.html" with field=form.visitdatetime wrapper_class="col-md-6" %}
+        {% include "includes/form_field.html" with field=form.start_time wrapper_class="col-md-6" %}
         {% include "includes/form_field.html" with field=form.duration wrapper_class="col-md-6" %}
     </div>
     <div class="row">

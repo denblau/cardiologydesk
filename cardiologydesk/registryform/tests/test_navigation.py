@@ -75,11 +75,11 @@ class RowActionMenuTests(TestCase):
             username="rowmenu", email="rowmenu@example.com", password="pw"
         )
         self.client.force_login(self.user)
-        self.patient = Patient.objects.create(firstname="Ana", lastname="Radu")
+        self.patient = Patient.objects.create(first_name="Ana", last_name="Radu")
         self.room = Room.objects.create(name="Cab 1", room_type="examination")
         now = timezone.localtime().replace(hour=10, minute=0, second=0, microsecond=0)
         self.visit = Visit.objects.create(
-            patientnumber=self.patient, room=self.room, visitdatetime=now, duration=30
+            patient=self.patient, room=self.room, start_time=now, duration=30
         )
 
     def test_patient_list_menu_links(self):

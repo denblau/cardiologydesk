@@ -42,7 +42,7 @@ class VisitCreateView(
         initial = super().get_initial()
         patient = _query_id(self.request, "patient")
         if patient:
-            initial["patientnumber"] = patient
+            initial["patient"] = patient
         room = _query_id(self.request, "room")
         if room:
             initial["room"] = room
@@ -52,9 +52,9 @@ class VisitCreateView(
         duration = _parse_positive_int(self.request.GET.get("duration"))
         if duration:
             initial["duration"] = duration
-        visitdatetime = _parse_query_datetime(self.request.GET.get("visitdatetime", ""))
-        if visitdatetime:
-            initial["visitdatetime"] = visitdatetime
+        start_time = _parse_query_datetime(self.request.GET.get("start_time", ""))
+        if start_time:
+            initial["start_time"] = start_time
         return initial
 
 
@@ -62,10 +62,10 @@ class VisitListView(LoginRequiredMixin, SearchableListMixin, ListView):
     model = Visit
     template_name = "registryform/list_visits.html"
     context_object_name = "visits"
-    search_fields = ["patientnumber__firstname", "patientnumber__lastname"]
+    search_fields = ["patient__first_name", "patient__last_name"]
 
     def get_queryset(self):
-        qs = super().get_queryset().select_related("patientnumber")
+        qs = super().get_queryset().select_related("patient")
         status = self.request.GET.get("status", "").strip()
         if status in dict(Visit.STATUS_CHOICES):
             qs = qs.filter(status=status)
@@ -106,9 +106,9 @@ class VisitTodayView(LoginRequiredMixin, ListView):
         start = timezone.make_aware(datetime.combine(day, time.min))
         end = start + timedelta(days=1)
         qs = (
-            Visit.objects.filter(visitdatetime__gte=start, visitdatetime__lt=end)
-            .select_related("patientnumber", "doctor", "room")
-            .order_by("visitdatetime", "pk")
+            Visit.objects.filter(start_time__gte=start, start_time__lt=end)
+            .select_related("patient", "doctor", "room")
+            .order_by("start_time", "pk")
         )
         doctor_id, _raw = self.get_doctor_filter()
         if doctor_id:
@@ -130,7 +130,7 @@ class VisitTodayView(LoginRequiredMixin, ListView):
             is_today=day == timezone.localdate(),
             prev_day=day - timedelta(days=1),
             next_day=day + timedelta(days=1),
-            doctors=Doctor.objects.order_by("lastname", "firstname", "pk"),
+            doctors=Doctor.objects.order_by("last_name", "first_name", "pk"),
             rooms=Room.objects.filter(room_type="examination").order_by("name"),
             selected_doctor=doctor_raw,
             selected_room=self.request.GET.get("room", ""),
@@ -147,7 +147,7 @@ class VisitStatusView(LoginRequiredMixin, View):
     """POST-only: move a visit to another status (#66)."""
 
     def post(self, request, pk):
-        visit = get_object_or_404(Visit.objects.select_related("patientnumber"), pk=pk)
+        visit = get_object_or_404(Visit.objects.select_related("patient"), pk=pk)
         new_status = request.POST.get("status", "")
         try:
             visit.set_status(new_status)
@@ -158,7 +158,7 @@ class VisitStatusView(LoginRequiredMixin, View):
                 request,
                 _("%(patient)s: %(status)s.")
                 % {
-                    "patient": f"{visit.patientnumber.firstname} {visit.patientnumber.lastname}",
+                    "patient": f"{visit.patient.first_name} {visit.patient.last_name}",
                     "status": visit.get_status_display(),
                 },
             )

@@ -154,7 +154,7 @@ class Bill(models.Model):
         ordering = ["-created_at", "-pk"]
 
     def __str__(self):
-        return f"Bill {self.pk} for {self.patient.firstname} {self.patient.lastname}"
+        return f"Bill {self.pk} for {self.patient.first_name} {self.patient.last_name}"
 
     @property
     def invoice_label(self):
@@ -254,7 +254,7 @@ class Bill(models.Model):
         if (
             self.visit_id
             and self.patient_id
-            and self.visit.patientnumber_id != self.patient_id
+            and self.visit.patient_id != self.patient_id
         ):
             raise ValidationError(
                 _("The selected visit must belong to the selected patient.")

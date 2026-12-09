@@ -52,11 +52,11 @@
             <tr>
                 <td>{{ admission.pk }}</td>
                 <td>
-                    {{ admission.patient.firstname }} {{ admission.patient.lastname }}
+                    {{ admission.patient.first_name }} {{ admission.patient.last_name }}
                 </td>
                 <td>
                     {% if admission.doctor %}
-                        {% trans "Dr." %} {{ admission.doctor.firstname }} {{ admission.doctor.lastname }}
+                        {% trans "Dr." %} {{ admission.doctor.first_name }} {{ admission.doctor.last_name }}
                     {% else %}
                         &ndash;
                     {% endif %}

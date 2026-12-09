@@ -8,7 +8,7 @@
     <h1 class="h3 mb-3">{% trans "Record Payment" %} {{ object.invoice_label }}</h1>
     <dl class="row mb-3">
         <dt class="col-sm-4">{% trans "Patient" %}</dt>
-        <dd class="col-sm-8">{{ object.patient.firstname }} {{ object.patient.lastname }}</dd>
+        <dd class="col-sm-8">{{ object.patient.first_name }} {{ object.patient.last_name }}</dd>
         <dt class="col-sm-4">{% trans "Consultation code" %}</dt>
         <dd class="col-sm-8">{{ object.consultation_code }}</dd>
         <dt class="col-sm-4">{% trans "Total" %}</dt>

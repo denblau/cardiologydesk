@@ -29,10 +29,10 @@ class SaveRedirectAndMessageTest(TestCase):
         response = self.client.post(
             "/patient/new/",
             {
-                "firstname": "Anna",
-                "lastname": "Blue",
-                "medicalhistory": "No known conditions",
-                "dateofbirth": "1990-01-01",
+                "first_name": "Anna",
+                "last_name": "Blue",
+                "medical_history": "No known conditions",
+                "date_of_birth": "1990-01-01",
             },
             follow=True,
         )
@@ -42,19 +42,19 @@ class SaveRedirectAndMessageTest(TestCase):
 
     def test_patient_edit_redirects_to_list_with_success_message(self):
         patient = Patient.objects.create(
-            firstname="Lina",
-            lastname="Gray",
-            medicalhistory="Initial",
-            dateofbirth="1985-05-05",
+            first_name="Lina",
+            last_name="Gray",
+            medical_history="Initial",
+            date_of_birth="1985-05-05",
         )
 
         response = self.client.post(
             f"/patient/edit/{patient.pk}/",
             {
-                "firstname": "Lina",
-                "lastname": "Green",
-                "medicalhistory": "Updated",
-                "dateofbirth": "1985-05-05",
+                "first_name": "Lina",
+                "last_name": "Green",
+                "medical_history": "Updated",
+                "date_of_birth": "1985-05-05",
             },
             follow=True,
         )
@@ -64,19 +64,19 @@ class SaveRedirectAndMessageTest(TestCase):
 
     def test_visit_create_redirects_to_list_with_success_message(self):
         patient = Patient.objects.create(
-            firstname="Evan",
-            lastname="White",
-            medicalhistory="None",
-            dateofbirth="1988-09-09",
+            first_name="Evan",
+            last_name="White",
+            medical_history="None",
+            date_of_birth="1988-09-09",
         )
-        doctor = Doctor.objects.create(firstname="Maya", lastname="Stone")
+        doctor = Doctor.objects.create(first_name="Maya", last_name="Stone")
         room = Room.objects.create(name="Exam Room A", room_type="examination")
 
         response = self.client.post(
             "/visit/new/",
             {
-                "patientnumber": patient.pk,
-                "visitdatetime": "2026-03-20T10:30",
+                "patient": patient.pk,
+                "start_time": "2026-03-20T10:30",
                 "duration": 30,
                 "details": "Routine follow-up",
                 "doctor": doctor.pk,
@@ -90,16 +90,16 @@ class SaveRedirectAndMessageTest(TestCase):
 
     def test_visit_edit_redirects_to_list_with_success_message(self):
         patient = Patient.objects.create(
-            firstname="Nora",
-            lastname="Black",
-            medicalhistory="Mild hypertension",
-            dateofbirth="1979-12-12",
+            first_name="Nora",
+            last_name="Black",
+            medical_history="Mild hypertension",
+            date_of_birth="1979-12-12",
         )
-        doctor = Doctor.objects.create(firstname="Iris", lastname="Shaw")
+        doctor = Doctor.objects.create(first_name="Iris", last_name="Shaw")
         room = Room.objects.create(name="Exam Room B", room_type="examination")
         visit = Visit.objects.create(
-            patientnumber=patient,
-            visitdatetime="2026-03-20T09:00Z",
+            patient=patient,
+            start_time="2026-03-20T09:00Z",
             duration=20,
             details="Initial note",
             doctor=doctor,
@@ -109,8 +109,8 @@ class SaveRedirectAndMessageTest(TestCase):
         response = self.client.post(
             f"/visit/edit/{visit.pk}/",
             {
-                "patientnumber": patient.pk,
-                "visitdatetime": "2026-03-20T11:00",
+                "patient": patient.pk,
+                "start_time": "2026-03-20T11:00",
                 "duration": 45,
                 "details": "Updated note",
                 "doctor": doctor.pk,
@@ -124,16 +124,16 @@ class SaveRedirectAndMessageTest(TestCase):
 
     def test_visit_edit_form_prefills_visit_datetime(self):
         patient = Patient.objects.create(
-            firstname="Luca",
-            lastname="Stone",
-            medicalhistory="N/A",
-            dateofbirth="1991-04-04",
+            first_name="Luca",
+            last_name="Stone",
+            medical_history="N/A",
+            date_of_birth="1991-04-04",
         )
-        doctor = Doctor.objects.create(firstname="Emma", lastname="Hill")
+        doctor = Doctor.objects.create(first_name="Emma", last_name="Hill")
         room = Room.objects.create(name="Exam Room C", room_type="examination")
         visit = Visit.objects.create(
-            patientnumber=patient,
-            visitdatetime="2026-03-20T09:00+02:00",
+            patient=patient,
+            start_time="2026-03-20T09:00+02:00",
             duration=20,
             details="Initial note",
             doctor=doctor,
@@ -146,10 +146,10 @@ class SaveRedirectAndMessageTest(TestCase):
 
     def test_patient_delete_redirects_to_list_with_success_message(self):
         patient = Patient.objects.create(
-            firstname="Delete",
-            lastname="Patient",
-            medicalhistory="Initial",
-            dateofbirth="1980-01-01",
+            first_name="Delete",
+            last_name="Patient",
+            medical_history="Initial",
+            date_of_birth="1980-01-01",
         )
 
         response = self.client.post(
@@ -163,16 +163,16 @@ class SaveRedirectAndMessageTest(TestCase):
 
     def test_visit_delete_redirects_to_list_with_success_message(self):
         patient = Patient.objects.create(
-            firstname="Delete",
-            lastname="Visit",
-            medicalhistory="Initial",
-            dateofbirth="1980-01-01",
+            first_name="Delete",
+            last_name="Visit",
+            medical_history="Initial",
+            date_of_birth="1980-01-01",
         )
-        doctor = Doctor.objects.create(firstname="Noah", lastname="Lake")
+        doctor = Doctor.objects.create(first_name="Noah", last_name="Lake")
         room = Room.objects.create(name="Exam Room D", room_type="examination")
         visit = Visit.objects.create(
-            patientnumber=patient,
-            visitdatetime="2026-03-20T09:00Z",
+            patient=patient,
+            start_time="2026-03-20T09:00Z",
             duration=20,
             details="Delete me",
             doctor=doctor,
@@ -271,7 +271,7 @@ class FormTemplatesRenderTest(TestCase):
         User.objects.create_user(username="styler", password="pass1234")
         self.client.login(username="styler", password="pass1234")
         self.patient = Patient.objects.create(
-            firstname="Fay", lastname="Form", dateofbirth=None
+            first_name="Fay", last_name="Form", date_of_birth=None
         )
 
     def test_no_template_uses_as_p(self):
@@ -335,7 +335,7 @@ class FormUnitSuffixTest(TestCase):
         User.objects.create_user(username="units", password="pass1234")
         self.client.login(username="units", password="pass1234")
         self.patient = Patient.objects.create(
-            firstname="Uma", lastname="Unit", dateofbirth=None
+            first_name="Uma", last_name="Unit", date_of_birth=None
         )
 
     @staticmethod
@@ -382,20 +382,20 @@ class LocalTimeZoneDisplayTest(TestCase):
         self.user = User.objects.create_user(username="tzuser", password="pass1234")
         self.client.login(username="tzuser", password="pass1234")
         self.patient = Patient.objects.create(
-            firstname="Tia", lastname="Zone", dateofbirth=None
+            first_name="Tia", last_name="Zone", date_of_birth=None
         )
         self.other_patient = Patient.objects.create(
-            firstname="Otto", lastname="Zone", dateofbirth=None
+            first_name="Otto", last_name="Zone", date_of_birth=None
         )
-        self.doctor = Doctor.objects.create(firstname="Dana", lastname="Clock")
+        self.doctor = Doctor.objects.create(first_name="Dana", last_name="Clock")
         self.room = Room.objects.create(name="TZ Room", room_type="examination")
 
     def _visit(self, when, **kwargs):
         return Visit.objects.create(
-            patientnumber=kwargs.get("patient", self.patient),
+            patient=kwargs.get("patient", self.patient),
             doctor=self.doctor,
             room=self.room,
-            visitdatetime=when,
+            start_time=when,
             duration=30,
         )
 
@@ -414,10 +414,10 @@ class LocalTimeZoneDisplayTest(TestCase):
     def test_conflict_message_uses_local_time(self):
         self._visit("2026-06-01T07:00Z")
         clashing = Visit(
-            patientnumber=self.other_patient,
+            patient=self.other_patient,
             doctor=self.doctor,
             room=self.room,
-            visitdatetime="2026-06-01T07:15Z",
+            start_time="2026-06-01T07:15Z",
             duration=30,
         )
         with self.assertRaises(ValidationError) as ctx:
@@ -446,7 +446,7 @@ class LocalTimeZoneDisplayTest(TestCase):
         self.assertEqual(len(response.json()), 1)
 
     def test_naive_prefill_is_local_time(self):
-        response = self.client.get("/visit/new/", {"visitdatetime": "2026-06-01T10:00"})
+        response = self.client.get("/visit/new/", {"start_time": "2026-06-01T10:00"})
         self.assertContains(response, 'value="2026-06-01T10:00"')
 
     def test_invalid_query_datetime_is_ignored(self):
