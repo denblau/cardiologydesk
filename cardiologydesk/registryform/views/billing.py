@@ -42,7 +42,7 @@ class BillListView(LoginRequiredMixin, SearchableListMixin, ListView):
     model = Bill
     template_name = "registryform/list_bills.html"
     context_object_name = "bills"
-    search_fields = ["patient__firstname", "patient__lastname", "consultation_code__code"]
+    search_fields = ["patient__first_name", "patient__last_name", "consultation_code__code"]
 
     def get_queryset(self):
         qs = super().get_queryset().select_related("patient", "visit", "admission", "consultation_code")
@@ -74,7 +74,7 @@ class BillListView(LoginRequiredMixin, SearchableListMixin, ListView):
             Patient.objects.filter(pk=patient_id).first() if patient_id else None
         )
         context["selected_visit"] = (
-            Visit.objects.select_related("patientnumber").filter(pk=visit_id).first()
+            Visit.objects.select_related("patient").filter(pk=visit_id).first()
             if visit_id
             else None
         )
@@ -105,7 +105,7 @@ class BillCreateView(LoginRequiredMixin, CreatedByMixin, SuccessMessageMixin, Cr
             visit = Visit.objects.filter(pk=visit_id).first()
             if visit:
                 initial["visit"] = visit.pk
-                initial["patient"] = visit.patientnumber_id
+                initial["patient"] = visit.patient_id
 
         if admission_id:
             admission = Admission.objects.filter(pk=admission_id).first()
@@ -265,7 +265,7 @@ class BillReportView(LoginRequiredMixin, TemplateView):
             key=lambda r: (
                 r["currency"],
                 r["doctor"] is None,
-                (r["doctor"].lastname, r["doctor"].firstname) if r["doctor"] else ("", ""),
+                (r["doctor"].last_name, r["doctor"].first_name) if r["doctor"] else ("", ""),
             )
         )
 

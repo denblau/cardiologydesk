@@ -1,3 +1,4 @@
+from datetime import date, datetime
 
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
@@ -63,17 +64,18 @@ class MeasurementNotesMigrationTests(TransactionTestCase):
         with connection.cursor() as cursor:
             cursor.execute(
                 "INSERT INTO registryform_patient (firstname, lastname, registration_date)"
-                " VALUES ('Old', 'Row', %s)",
+                " VALUES ('Old', 'Row', %s) RETURNING id",
                 [timezone.now()],
             )
-            patient_id = cursor.lastrowid
+            # RETURNING rather than cursor.lastrowid, which is SQLite-only.
+            patient_id = cursor.fetchone()[0]
             # Simulate rows written before the field was encrypted.
             cursor.execute(
                 "INSERT INTO registryform_clinicalmeasurement"
-                " (patient_id, measured_at, sequence, notes) VALUES (%s, %s, 1, %s)",
+                " (patient_id, measured_at, sequence, notes) VALUES (%s, %s, 1, %s) RETURNING id",
                 [patient_id, "2026-01-01", "Legacy plaintext note"],
             )
-            self.measurement_id = cursor.lastrowid
+            self.measurement_id = cursor.fetchone()[0]
 
     def tearDown(self):
         executor = MigrationExecutor(connection)
@@ -99,3 +101,60 @@ class MeasurementNotesMigrationTests(TransactionTestCase):
             Measurement.objects.get(pk=self.measurement_id).notes,
             "Legacy plaintext note",
         )
+
+
+class RenameLegacyFieldsMigrationTests(TransactionTestCase):
+    """Migration 0012 renames columns without touching the data (#95)."""
+
+    migrate_from = ("registryform", "0011_strings_not_null")
+    migrate_to = ("registryform", "0012_rename_legacy_fields")
+
+    def setUp(self):
+        executor = MigrationExecutor(connection)
+        executor.migrate([self.migrate_from])
+        apps = executor.loader.project_state([self.migrate_from]).apps
+        Patient = apps.get_model("registryform", "Patient")
+        Doctor = apps.get_model("registryform", "Doctor")
+        Room = apps.get_model("registryform", "Room")
+        Visit = apps.get_model("registryform", "Visit")
+        self.start = timezone.make_aware(datetime(2026, 3, 2, 9, 30))
+        patient = Patient.objects.create(
+            firstname="Ana", lastname="Pop", dateofbirth=date(1960, 5, 17), medicalhistory="Atrial fibrillation"
+        )
+        doctor = Doctor.objects.create(firstname="Ion", lastname="Rusu")
+        room = Room.objects.create(name="101")
+        visit = Visit.objects.create(patientnumber=patient, doctor=doctor, room=room, visitdatetime=self.start)
+        apps.get_model("registryform", "HistoricalPatient").objects.create(
+            id=patient.pk, firstname="Ana", lastname="Pop", dateofbirth=date(1960, 5, 17),
+            medicalhistory="Atrial fibrillation", registration_date=patient.registration_date,
+            history_date=self.start, history_type="+",
+        )
+        self.ids = {"patient": patient.pk, "doctor": doctor.pk, "visit": visit.pk}
+
+    def tearDown(self):
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        executor.migrate(executor.loader.graph.leaf_nodes())
+
+    def test_values_survive_under_new_names(self):
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        executor.migrate([self.migrate_to])
+        apps = executor.loader.project_state([self.migrate_to]).apps
+
+        patient = apps.get_model("registryform", "Patient").objects.get(pk=self.ids["patient"])
+        self.assertEqual((patient.first_name, patient.last_name), ("Ana", "Pop"))
+        # Encrypted fields: renamed columns still decrypt with the same key.
+        self.assertEqual(patient.date_of_birth, date(1960, 5, 17))
+        self.assertEqual(patient.medical_history, "Atrial fibrillation")
+
+        history = apps.get_model("registryform", "HistoricalPatient").objects.get(id=self.ids["patient"])
+        self.assertEqual((history.first_name, history.date_of_birth), ("Ana", date(1960, 5, 17)))
+
+        doctor = apps.get_model("registryform", "Doctor").objects.get(pk=self.ids["doctor"])
+        self.assertEqual((doctor.first_name, doctor.last_name), ("Ion", "Rusu"))
+
+        visit = apps.get_model("registryform", "Visit").objects.get(pk=self.ids["visit"])
+        self.assertEqual(visit.patient_id, self.ids["patient"])
+        self.assertEqual(visit.start_time, self.start)
+        self.assertIsNotNone(visit.created_at)

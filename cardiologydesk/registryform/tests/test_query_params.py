@@ -58,6 +58,6 @@ class MalformedQueryParamTests(TestCase):
                 self.assertIsNone(_parse_positive_int(value))
 
     def test_valid_patient_filter_still_applies(self):
-        patient = Patient.objects.create(firstname="Ana", lastname="Pop")
+        patient = Patient.objects.create(first_name="Ana", last_name="Pop")
         response = self.client.get("/measurement/new/", {"patient": patient.pk})
         self.assertEqual(response.context["patient"], patient)

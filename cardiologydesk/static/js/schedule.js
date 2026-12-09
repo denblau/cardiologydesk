@@ -79,7 +79,7 @@
       var admissionHours = Math.max(1, Math.round(diffMin / 60));
 
       visitLink.href = visitNewUrl +
-        '?visitdatetime=' + encodeURIComponent(startStr) +
+        '?start_time=' + encodeURIComponent(startStr) +
         '&duration=' + visitMinutes;
       admissionLink.href = admissionNewUrl +
         '?admission_date=' + encodeURIComponent(startStr) +

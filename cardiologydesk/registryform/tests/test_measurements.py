@@ -13,10 +13,10 @@ from ..models import (
 class ClinicalMeasurementModelTest(TestCase):
     def setUp(self):
         self.patient = Patient.objects.create(
-            firstname="Test", lastname="Patient", dateofbirth=None
+            first_name="Test", last_name="Patient", date_of_birth=None
         )
         self.patient2 = Patient.objects.create(
-            firstname="Test2", lastname="Patient2", dateofbirth=None
+            first_name="Test2", last_name="Patient2", date_of_birth=None
         )
 
     def test_sequence_auto_assigned_on_first_save(self):
@@ -97,7 +97,7 @@ class ClinicalMeasurementViewTest(TestCase):
         User = get_user_model()
         self.user = User.objects.create_user(username="clinician2", password="pass1234")
         self.patient = Patient.objects.create(
-            firstname="Meas", lastname="Patient", dateofbirth=None
+            first_name="Meas", last_name="Patient", date_of_birth=None
         )
         self.measurement = ClinicalMeasurement.objects.create(
             patient=self.patient,
@@ -199,7 +199,7 @@ class MeasurementNotesEncryptionTests(TestCase):
             return cursor.fetchone()[0]
 
     def test_notes_stored_as_ciphertext(self):
-        patient = Patient.objects.create(firstname="Enc", lastname="Rypt")
+        patient = Patient.objects.create(first_name="Enc", last_name="Rypt")
         m = ClinicalMeasurement.objects.create(
             patient=patient, measured_at=date(2026, 4, 1), notes="Palpitations at night"
         )
@@ -209,7 +209,7 @@ class MeasurementNotesEncryptionTests(TestCase):
         self.assertEqual(m.notes, "Palpitations at night")
 
     def test_history_notes_stored_as_ciphertext(self):
-        patient = Patient.objects.create(firstname="Enc", lastname="Hist")
+        patient = Patient.objects.create(first_name="Enc", last_name="Hist")
         m = ClinicalMeasurement.objects.create(
             patient=patient, measured_at=date(2026, 4, 1), notes="Syncope episode"
         )

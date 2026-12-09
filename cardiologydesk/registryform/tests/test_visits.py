@@ -23,11 +23,11 @@ from ..models import (
 class VisitFormTest(TestCase):
     def test_patient_choice_label_includes_pk_and_full_name(self):
         patient = Patient.objects.create(
-            firstname="Jane", lastname="Doe", dateofbirth=None
+            first_name="Jane", last_name="Doe", date_of_birth=None
         )
 
         form = VisitForm()
-        label = form.fields["patientnumber"].label_from_instance(patient)
+        label = form.fields["patient"].label_from_instance(patient)
         self.assertEqual(label, f"{patient.pk} - Jane Doe")
 
     def test_visit_form_template_renders_patient_datalist(self):
@@ -35,13 +35,13 @@ class VisitFormTest(TestCase):
 
         User = get_user_model()
         User.objects.create_user(username="doctor", password="pass1234")
-        Patient.objects.create(firstname="Jane", lastname="Doe", dateofbirth=None)
+        Patient.objects.create(first_name="Jane", last_name="Doe", date_of_birth=None)
 
         self.client.login(username="doctor", password="pass1234")
         response = self.client.get("/visit/new/")
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'id="id_patientnumber"')
+        self.assertContains(response, 'id="id_patient"')
         self.assertContains(response, "patient-list")
         self.assertContains(response, "Jane Doe")
 
@@ -66,25 +66,25 @@ class VisitListSearchTest(TestCase):
 
         User = get_user_model()
         self.user = User.objects.create_user(username="searcher", password="pass1234")
-        self.doctor = Doctor.objects.create(firstname="Doc", lastname="Smith")
+        self.doctor = Doctor.objects.create(first_name="Doc", last_name="Smith")
         self.room = Room.objects.create(name="Exam Room Search", room_type="examination")
         self.patient_a = Patient.objects.create(
-            firstname="Alice", lastname="Brown", dateofbirth=None
+            first_name="Alice", last_name="Brown", date_of_birth=None
         )
         self.patient_b = Patient.objects.create(
-            firstname="Bob", lastname="Clark", dateofbirth=None
+            first_name="Bob", last_name="Clark", date_of_birth=None
         )
         self.visit_a = Visit.objects.create(
-            patientnumber=self.patient_a,
-            visitdatetime="2026-01-10T10:00Z",
+            patient=self.patient_a,
+            start_time="2026-01-10T10:00Z",
             duration=20,
             details="Alice visit",
             doctor=self.doctor,
             room=self.room,
         )
         self.visit_b = Visit.objects.create(
-            patientnumber=self.patient_b,
-            visitdatetime="2026-01-11T11:00Z",
+            patient=self.patient_b,
+            start_time="2026-01-11T11:00Z",
             duration=30,
             details="Bob visit",
             doctor=self.doctor,
@@ -92,13 +92,13 @@ class VisitListSearchTest(TestCase):
         )
         self.client.login(username="searcher", password="pass1234")
 
-    def test_search_by_patient_firstname_returns_match(self):
+    def test_search_by_patient_first_name_returns_match(self):
         response = self.client.get("/visits/", {"q": "alice"})
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Alice")
         self.assertNotContains(response, "Bob")
 
-    def test_search_by_patient_lastname_returns_match(self):
+    def test_search_by_patient_last_name_returns_match(self):
         response = self.client.get("/visits/", {"q": "Clark"})
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Bob")
@@ -132,11 +132,11 @@ class VisitStatusTests(TestCase):
             username="doc66", email="doc66@example.com", password="pass1234"
         )
         self.doctor = Doctor.objects.create(
-            firstname="Dora", lastname="Pulse", user=self.doctor_user
+            first_name="Dora", last_name="Pulse", user=self.doctor_user
         )
-        self.other_doctor = Doctor.objects.create(firstname="Otto", lastname="Beat")
-        self.patient = Patient.objects.create(firstname="Pia", lastname="Tient")
-        self.other_patient = Patient.objects.create(firstname="Ola", lastname="Next")
+        self.other_doctor = Doctor.objects.create(first_name="Otto", last_name="Beat")
+        self.patient = Patient.objects.create(first_name="Pia", last_name="Tient")
+        self.other_patient = Patient.objects.create(first_name="Ola", last_name="Next")
         self.room = Room.objects.create(name="Exam 66", room_type="examination")
         self.room2 = Room.objects.create(name="Exam 67", room_type="examination")
         self.ward = Room.objects.create(name="Ward 66", room_type="ward")
@@ -147,10 +147,10 @@ class VisitStatusTests(TestCase):
 
     def _visit(self, when=None, patient=None, doctor=None, room=None, **kwargs):
         return Visit.objects.create(
-            patientnumber=patient or self.patient,
+            patient=patient or self.patient,
             doctor=doctor or self.doctor,
             room=room or self.room,
-            visitdatetime=when or self.slot,
+            start_time=when or self.slot,
             duration=30,
             **kwargs,
         )
@@ -158,10 +158,10 @@ class VisitStatusTests(TestCase):
     def _clashing_visit(self):
         """Same room, doctor slot; different patient."""
         return Visit(
-            patientnumber=self.other_patient,
+            patient=self.other_patient,
             doctor=self.doctor,
             room=self.room,
-            visitdatetime=self.slot,
+            start_time=self.slot,
             duration=30,
             details="x",
         )
@@ -217,10 +217,10 @@ class VisitStatusTests(TestCase):
     def test_cancelled_visit_does_not_block_same_patient(self):
         self._visit().set_status(Visit.STATUS_CANCELLED)
         Visit(
-            patientnumber=self.patient,
+            patient=self.patient,
             doctor=self.other_doctor,
             room=self.room2,
-            visitdatetime=self.slot,
+            start_time=self.slot,
             duration=30,
             details="x",
         ).full_clean()
@@ -247,10 +247,10 @@ class VisitStatusTests(TestCase):
 
     def _visit_unsaved_for_doctor(self):
         return Visit(
-            patientnumber=self.patient,
+            patient=self.patient,
             doctor=self.doctor,
             room=self.room,
-            visitdatetime=self.slot,
+            start_time=self.slot,
             duration=30,
             details="x",
         )
@@ -395,7 +395,7 @@ class VisitStatusTests(TestCase):
         for hour in range(11, 17):
             self._visit(
                 when=self.slot.replace(hour=hour),
-                patient=Patient.objects.create(firstname=f"P{hour}", lastname="Q"),
+                patient=Patient.objects.create(first_name=f"P{hour}", last_name="Q"),
             )
         with CaptureQueriesContext(connection) as large:
             self.client.get("/visits/today/?doctor=all")

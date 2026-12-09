@@ -14,9 +14,9 @@ from ..models import (
 class AdmissionModelTest(TestCase):
     def test_admission_str(self):
         patient = Patient.objects.create(
-            firstname="Zoe", lastname="Adams", dateofbirth=None
+            first_name="Zoe", last_name="Adams", date_of_birth=None
         )
-        doctor = Doctor.objects.create(firstname="Amy", lastname="Tan")
+        doctor = Doctor.objects.create(first_name="Amy", last_name="Tan")
         room = Room.objects.create(name="Ward C", room_type="ward")
         bed = Bed.objects.create(label="C-1", room=room)
         admission = Admission.objects.create(
@@ -31,7 +31,7 @@ class AdmissionModelTest(TestCase):
 
     def test_admission_discharge_and_duration_auto_computed(self):
         patient = Patient.objects.create(
-            firstname="Eve", lastname="King", dateofbirth=None
+            first_name="Eve", last_name="King", date_of_birth=None
         )
         ward = Room.objects.create(name="Ward E", room_type="ward")
         bed = Bed.objects.create(label="E-1", room=ward)
@@ -76,9 +76,9 @@ class AdmissionViewTest(TestCase):
         self.user = User.objects.create_user(username="ward_nurse", password="pass1234")
         self.client.login(username="ward_nurse", password="pass1234")
         self.patient = Patient.objects.create(
-            firstname="Mark", lastname="West", dateofbirth=None
+            first_name="Mark", last_name="West", date_of_birth=None
         )
-        self.doctor = Doctor.objects.create(firstname="Lisa", lastname="Park")
+        self.doctor = Doctor.objects.create(first_name="Lisa", last_name="Park")
         self.ward = Room.objects.create(name="Ward D", room_type="ward")
         self.bed = Bed.objects.create(label="D-1", room=self.ward)
 
@@ -169,7 +169,7 @@ class AdmissionViewTest(TestCase):
 
     def test_admission_search_by_patient_name(self):
         other_patient = Patient.objects.create(
-            firstname="Nora", lastname="East", dateofbirth=None
+            first_name="Nora", last_name="East", date_of_birth=None
         )
         Admission.objects.create(
             patient=self.patient,

@@ -21,7 +21,7 @@ that fills the hidden patient field via static/js/patient-search.js.
     <datalist id="patient-list">
         {% for p in patients %}
         <option
-            value="{{ p.pk }} - {{ p.firstname }} {{ p.lastname }}"
+            value="{{ p.pk }} - {{ p.first_name }} {{ p.last_name }}"
             data-pk="{{ p.pk }}"
         ></option>
         {% endfor %}

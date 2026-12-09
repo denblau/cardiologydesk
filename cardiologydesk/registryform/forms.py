@@ -22,26 +22,26 @@ DATETIME_LOCAL_FORMAT = '%Y-%m-%dT%H:%M'
 class PatientChoiceField(forms.ModelChoiceField):
 
     def label_from_instance(self, obj):
-        return f'{obj.pk} - {obj.firstname} {obj.lastname}'
+        return f'{obj.pk} - {obj.first_name} {obj.last_name}'
 
 
 class PatientForm(FormControlMixin, forms.ModelForm):
 
     class Meta:
         model = Patient
-        fields = ['firstname', 'lastname', 'medicalhistory', 'dateofbirth']
+        fields = ['first_name', 'last_name', 'medical_history', 'date_of_birth']
         labels = {
-            'firstname': _('First Name'),
-            'lastname': _('Last Name'),
-            'medicalhistory': _('Medical history'),
-            'dateofbirth': _('Date of Birth'),
+            'first_name': _('First Name'),
+            'last_name': _('Last Name'),
+            'medical_history': _('Medical history'),
+            'date_of_birth': _('Date of Birth'),
 
         }
         widgets = {
-            'firstname': forms.TextInput(attrs={'placeholder': _('First name')}),
-            'lastname': forms.TextInput(attrs={'placeholder': _('Last name')}),
-            'medicalhistory': forms.Textarea(attrs={'rows': 4, 'placeholder': _('Medical history (optional)')}),
-            'dateofbirth': forms.DateInput(attrs={'type': 'date'}),
+            'first_name': forms.TextInput(attrs={'placeholder': _('First name')}),
+            'last_name': forms.TextInput(attrs={'placeholder': _('Last name')}),
+            'medical_history': forms.Textarea(attrs={'rows': 4, 'placeholder': _('Medical history (optional)')}),
+            'date_of_birth': forms.DateInput(attrs={'type': 'date'}),
 
         }
 
@@ -50,7 +50,7 @@ class VisitForm(FormControlMixin, forms.ModelForm):
     field_suffixes = {'duration': _('min')}
 
 
-    patientnumber = PatientChoiceField(
+    patient = PatientChoiceField(
         queryset=Patient.objects.none(),
         label=_('Patient Nr.'),
         widget=forms.HiddenInput(),
@@ -58,26 +58,26 @@ class VisitForm(FormControlMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['patientnumber'].queryset = Patient.objects.order_by('lastname', 'firstname', 'pk')
+        self.fields['patient'].queryset = Patient.objects.order_by('last_name', 'first_name', 'pk')
         self.fields['room'].queryset = Room.objects.filter(room_type="examination").order_by('name')
         if not self.instance.pk and 'duration' not in self.initial:
             self.fields['duration'].initial = 30
 
     class Meta:
         model = Visit
-        fields = ['patientnumber', 'visitdatetime', 'duration', 'details', 'doctor', 'room']
+        fields = ['patient', 'start_time', 'duration', 'details', 'doctor', 'room']
         # The unit add-on already says what the duration is measured in.
         help_texts = {'duration': ''}
         labels = {
-            'patientnumber': _('Patient Nr.'),
-            'visitdatetime': _('Visit Date & Time'),
+            'patient': _('Patient Nr.'),
+            'start_time': _('Visit Date & Time'),
             'duration': _('Duration'),
             'details': _('Details'),
             'doctor': _('Doctor'),
             'room': _('Room'),
         }
         widgets = {
-            'visitdatetime': forms.DateTimeInput(
+            'start_time': forms.DateTimeInput(
                 format=DATETIME_LOCAL_FORMAT,
                 attrs={'type': 'datetime-local'},
             ),
@@ -100,7 +100,7 @@ class AdmissionForm(FormControlMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['patient'].queryset = Patient.objects.order_by('lastname', 'firstname', 'pk')
+        self.fields['patient'].queryset = Patient.objects.order_by('last_name', 'first_name', 'pk')
         self.fields['bed'].queryset = Bed.objects.select_related('room').order_by('room__name', 'label')
         self.fields['duration'].required = False
         self.fields['discharge_date'].required = False
@@ -183,7 +183,7 @@ class BillForm(FormControlMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['patient'].queryset = Patient.objects.order_by('lastname', 'firstname', 'pk')
+        self.fields['patient'].queryset = Patient.objects.order_by('last_name', 'first_name', 'pk')
         self.fields['consultation_code'].queryset = ConsultationCode.objects.order_by('code')
         # Optional on the form so existing callers keep working; blank means RON.
         self.fields['currency'].required = False
@@ -201,8 +201,8 @@ class BillForm(FormControlMixin, forms.ModelForm):
 
         if patient_id:
             self.fields['visit'].queryset = Visit.objects.filter(
-                patientnumber_id=patient_id
-            ).select_related('patientnumber').order_by('-visitdatetime')
+                patient_id=patient_id
+            ).select_related('patient').order_by('-start_time')
             self.fields['admission'].queryset = Admission.objects.filter(
                 patient_id=patient_id
             ).select_related('patient').order_by('-admission_date')
@@ -216,7 +216,7 @@ class BillForm(FormControlMixin, forms.ModelForm):
         visit = cleaned_data.get('visit')
         admission = cleaned_data.get('admission')
 
-        if visit and patient and visit.patientnumber_id != patient.pk:
+        if visit and patient and visit.patient_id != patient.pk:
             self.add_error('visit', _('The selected visit must belong to the selected patient.'))
 
         if admission and patient and admission.patient_id != patient.pk:
@@ -374,7 +374,7 @@ class ClinicalMeasurementForm(FormControlMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['patient'].queryset = Patient.objects.order_by('lastname', 'firstname', 'pk')
+        self.fields['patient'].queryset = Patient.objects.order_by('last_name', 'first_name', 'pk')
         for field_name in self.fields:
             if field_name not in ('patient', 'measured_at', 'notes'):
                 self.fields[field_name].required = False

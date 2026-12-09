@@ -18,13 +18,13 @@ from ..models import (
 class EncounterSchedulingModelTest(TestCase):
     def setUp(self):
         self.patient1 = Patient.objects.create(
-            firstname="John", lastname="Doe", dateofbirth=None
+            first_name="John", last_name="Doe", date_of_birth=None
         )
         self.patient2 = Patient.objects.create(
-            firstname="Jane", lastname="Smith", dateofbirth=None
+            first_name="Jane", last_name="Smith", date_of_birth=None
         )
-        self.doctor1 = Doctor.objects.create(firstname="Doctor", lastname="One")
-        self.doctor2 = Doctor.objects.create(firstname="Doctor", lastname="Two")
+        self.doctor1 = Doctor.objects.create(first_name="Doctor", last_name="One")
+        self.doctor2 = Doctor.objects.create(first_name="Doctor", last_name="Two")
         self.exam_room1 = Room.objects.create(name="Exam 1", room_type="examination")
         self.exam_room2 = Room.objects.create(name="Exam 2", room_type="examination")
         self.ward = Room.objects.create(name="Ward A", room_type="ward")
@@ -33,10 +33,10 @@ class EncounterSchedulingModelTest(TestCase):
 
     def test_visit_creation_creates_encounter(self):
         visit = Visit.objects.create(
-            patientnumber=self.patient1,
+            patient=self.patient1,
             doctor=self.doctor1,
             room=self.exam_room1,
-            visitdatetime="2026-06-01T10:00Z",
+            start_time="2026-06-01T10:00Z",
             duration=30,
         )
         self.assertTrue(hasattr(visit, "encounter"))
@@ -63,10 +63,10 @@ class EncounterSchedulingModelTest(TestCase):
 
     def test_cascade_delete_visit_deletes_encounter(self):
         visit = Visit.objects.create(
-            patientnumber=self.patient1,
+            patient=self.patient1,
             doctor=self.doctor1,
             room=self.exam_room1,
-            visitdatetime="2026-06-01T10:00Z",
+            start_time="2026-06-01T10:00Z",
             duration=30,
         )
         encounter_pk = visit.encounter.pk
@@ -86,18 +86,18 @@ class EncounterSchedulingModelTest(TestCase):
 
     def test_examination_room_overlap_prevention(self):
         Visit.objects.create(
-            patientnumber=self.patient1,
+            patient=self.patient1,
             doctor=self.doctor1,
             room=self.exam_room1,
-            visitdatetime="2026-06-01T10:00Z",
+            start_time="2026-06-01T10:00Z",
             duration=30,
             details="First visit",
         )
         overlapping_visit = Visit(
-            patientnumber=self.patient2,
+            patient=self.patient2,
             doctor=self.doctor2,
             room=self.exam_room1,
-            visitdatetime="2026-06-01T10:15Z",
+            start_time="2026-06-01T10:15Z",
             duration=30,
             details="Overlapping visit",
         )
@@ -107,18 +107,18 @@ class EncounterSchedulingModelTest(TestCase):
 
     def test_different_examination_rooms_allowed_simultaneously(self):
         Visit.objects.create(
-            patientnumber=self.patient1,
+            patient=self.patient1,
             doctor=self.doctor1,
             room=self.exam_room1,
-            visitdatetime="2026-06-01T10:00Z",
+            start_time="2026-06-01T10:00Z",
             duration=30,
             details="First visit",
         )
         second_visit = Visit(
-            patientnumber=self.patient2,
+            patient=self.patient2,
             doctor=self.doctor2,
             room=self.exam_room2,
-            visitdatetime="2026-06-01T10:00Z",
+            start_time="2026-06-01T10:00Z",
             duration=30,
             details="Second visit",
         )
@@ -170,18 +170,18 @@ class EncounterSchedulingModelTest(TestCase):
 
     def test_doctor_overlap_prevention_across_visits(self):
         Visit.objects.create(
-            patientnumber=self.patient1,
+            patient=self.patient1,
             doctor=self.doctor1,
             room=self.exam_room1,
-            visitdatetime="2026-06-01T10:00Z",
+            start_time="2026-06-01T10:00Z",
             duration=30,
             details="First visit",
         )
         conflicting_visit = Visit(
-            patientnumber=self.patient2,
+            patient=self.patient2,
             doctor=self.doctor1,
             room=self.exam_room2,
-            visitdatetime="2026-06-01T10:15Z",
+            start_time="2026-06-01T10:15Z",
             duration=30,
             details="Conflicting visit",
         )
@@ -191,10 +191,10 @@ class EncounterSchedulingModelTest(TestCase):
 
     def test_doctor_overlap_prevention_across_visit_and_admission(self):
         Visit.objects.create(
-            patientnumber=self.patient1,
+            patient=self.patient1,
             doctor=self.doctor1,
             room=self.exam_room1,
-            visitdatetime="2026-06-01T10:00Z",
+            start_time="2026-06-01T10:00Z",
             duration=60,
             details="First visit",
         )
@@ -212,31 +212,31 @@ class EncounterSchedulingModelTest(TestCase):
 
     def test_patient_overlap_prevention(self):
         Visit.objects.create(
-            patientnumber=self.patient1,
+            patient=self.patient1,
             doctor=self.doctor1,
             room=self.exam_room1,
-            visitdatetime="2026-06-01T10:00Z",
+            start_time="2026-06-01T10:00Z",
             duration=30,
             details="First visit",
         )
         conflicting_visit = Visit(
-            patientnumber=self.patient1,
+            patient=self.patient1,
             doctor=self.doctor2,
             room=self.exam_room2,
-            visitdatetime="2026-06-01T10:15Z",
+            start_time="2026-06-01T10:15Z",
             duration=30,
             details="Conflicting visit",
         )
         with self.assertRaises(ValidationError) as cm:
             conflicting_visit.full_clean()
-        self.assertIn("patientnumber", cm.exception.message_dict)
+        self.assertIn("patient", cm.exception.message_dict)
 
     def test_editing_own_encounter_no_false_conflict(self):
         visit = Visit.objects.create(
-            patientnumber=self.patient1,
+            patient=self.patient1,
             doctor=self.doctor1,
             room=self.exam_room1,
-            visitdatetime="2026-06-01T10:00Z",
+            start_time="2026-06-01T10:00Z",
             duration=30,
             details="Original",
         )
@@ -254,9 +254,9 @@ class EncounterSchedulingFormViewTest(TestCase):
         self.user = User.objects.create_user(username="scheduler", password="pass1234")
         self.client.login(username="scheduler", password="pass1234")
         self.patient = Patient.objects.create(
-            firstname="Mark", lastname="Ruffalo", dateofbirth=None
+            first_name="Mark", last_name="Ruffalo", date_of_birth=None
         )
-        self.doctor = Doctor.objects.create(firstname="Strange", lastname="Stephen")
+        self.doctor = Doctor.objects.create(first_name="Strange", last_name="Stephen")
         self.exam_room = Room.objects.create(name="Sanctum Exam", room_type="examination")
         self.ward = Room.objects.create(name="Sanctum Ward", room_type="ward")
         self.bed = Bed.objects.create(label="Bed-1", room=self.ward)
@@ -303,20 +303,20 @@ class EncounterSchedulingFormViewTest(TestCase):
 
     def test_visit_form_displays_overlap_error(self):
         Visit.objects.create(
-            patientnumber=self.patient,
+            patient=self.patient,
             doctor=self.doctor,
             room=self.exam_room,
-            visitdatetime="2026-07-01T10:00+03:00",
+            start_time="2026-07-01T10:00+03:00",
             duration=30,
         )
         # Attempt to book another visit in the same room and same time
         response = self.client.post(
             "/visit/new/",
             {
-                "patientnumber": self.patient.pk,
+                "patient": self.patient.pk,
                 "doctor": self.doctor.pk,
                 "room": self.exam_room.pk,
-                "visitdatetime": "2026-07-01T10:15",
+                "start_time": "2026-07-01T10:15",
                 "duration": 30,
             },
         )
@@ -330,15 +330,15 @@ class ScheduleViewTest(TestCase):
         self.user = User.objects.create_user(username="planner", password="pass1234")
         self.client.login(username="planner", password="pass1234")
         self.patient = Patient.objects.create(
-            firstname="Sam", lastname="Day", dateofbirth=None
+            first_name="Sam", last_name="Day", date_of_birth=None
         )
-        self.doctor = Doctor.objects.create(firstname="Alice", lastname="Wren")
+        self.doctor = Doctor.objects.create(first_name="Alice", last_name="Wren")
         self.room = Room.objects.create(name="Schedule Room", room_type="examination")
         self.visit = Visit.objects.create(
-            patientnumber=self.patient,
+            patient=self.patient,
             doctor=self.doctor,
             room=self.room,
-            visitdatetime="2026-06-01T10:00Z",
+            start_time="2026-06-01T10:00Z",
             duration=30,
         )
 
@@ -381,13 +381,13 @@ class ScheduleViewTest(TestCase):
         self.assertEqual(response.json(), [])
 
     def test_events_view_filters_by_doctor_resource(self):
-        other_doctor = Doctor.objects.create(firstname="Bob", lastname="Other")
+        other_doctor = Doctor.objects.create(first_name="Bob", last_name="Other")
         other_room = Room.objects.create(name="Other Room", room_type="examination")
         Visit.objects.create(
-            patientnumber=self.patient,
+            patient=self.patient,
             doctor=other_doctor,
             room=other_room,
-            visitdatetime="2026-06-01T11:00Z",
+            start_time="2026-06-01T11:00Z",
             duration=30,
         )
         response = self.client.get(
@@ -409,9 +409,9 @@ class SchedulePrefillTest(TestCase):
         self.user = User.objects.create_user(username="planner2", password="pass1234")
         self.client.login(username="planner2", password="pass1234")
         self.patient = Patient.objects.create(
-            firstname="Pat", lastname="Prefill", dateofbirth=None
+            first_name="Pat", last_name="Prefill", date_of_birth=None
         )
-        self.doctor = Doctor.objects.create(firstname="Doc", lastname="Prefill")
+        self.doctor = Doctor.objects.create(first_name="Doc", last_name="Prefill")
         self.room = Room.objects.create(name="Prefill Room", room_type="examination")
         self.ward = Room.objects.create(name="Prefill Ward", room_type="ward")
         self.bed = Bed.objects.create(label="P-1", room=self.ward)
@@ -421,7 +421,7 @@ class SchedulePrefillTest(TestCase):
             "/visit/new/",
             {
                 "patient": self.patient.pk,
-                "visitdatetime": "2026-09-22T10:00",
+                "start_time": "2026-09-22T10:00",
                 "room": self.room.pk,
                 "doctor": self.doctor.pk,
                 "duration": 45,

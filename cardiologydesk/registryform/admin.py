@@ -36,7 +36,7 @@ class CreatedByAdminMixin:
 
 @admin.register(Patient)
 class PatientAdmin(SimpleHistoryAdmin):
-    list_display = ["id", "firstname", "lastname", "dateofbirth", "computed_age"]
+    list_display = ["id", "first_name", "last_name", "date_of_birth", "computed_age"]
     search_fields = ["id"]
     history_list_display = ["registration_date"]
 
@@ -45,23 +45,23 @@ class PatientAdmin(SimpleHistoryAdmin):
 class VisitAdmin(CreatedByAdminMixin, SimpleHistoryAdmin):
     list_display = [
         "id",
-        "patientnumber",
-        "visitdatetime",
+        "patient",
+        "start_time",
         "duration",
-        "creationdate",
+        "created_at",
         "doctor",
         "status",
     ]
-    search_fields = ["patientnumber__id"]
+    search_fields = ["patient__id"]
     list_filter = ["status"]
-    history_list_display = ["status", "visitdatetime", "duration", "creationdate"]
+    history_list_display = ["status", "start_time", "duration", "created_at"]
 
 
 # Doctor model is only managed in admin
 @admin.register(Doctor)
 class DoctorAdmin(SimpleHistoryAdmin):
-    list_display = ["id", "firstname", "lastname", "specialization", "user"]
-    search_fields = ["id", "firstname", "lastname", "user__username"]
+    list_display = ["id", "first_name", "last_name", "specialization", "user"]
+    search_fields = ["id", "first_name", "last_name", "user__username"]
     history_list_display = ["id"]
 
 
@@ -96,7 +96,7 @@ class AdmissionAdmin(CreatedByAdminMixin, SimpleHistoryAdmin):
         "admission_date",
         "discharge_date",
     ]
-    search_fields = ["patient__firstname", "patient__lastname"]
+    search_fields = ["patient__first_name", "patient__last_name"]
     list_filter = ["admission_date"]
     history_list_display = ["admission_date", "discharge_date"]
 
@@ -124,8 +124,8 @@ class BillAdmin(CreatedByAdminMixin, SimpleHistoryAdmin):
         "created_at",
     ]
     search_fields = [
-        "patient__firstname",
-        "patient__lastname",
+        "patient__first_name",
+        "patient__last_name",
         "consultation_code__code",
     ]
     list_filter = ["status", "payment_method", "currency", "created_at"]
@@ -180,7 +180,7 @@ class MedicationEntryInline(admin.TabularInline):
 @admin.register(MedicationPlan)
 class MedicationPlanAdmin(SimpleHistoryAdmin):
     list_display = ["id", "patient", "created_at"]
-    search_fields = ["patient__firstname", "patient__lastname"]
+    search_fields = ["patient__first_name", "patient__last_name"]
     inlines = [MedicationEntryInline]
     history_list_display = ["created_at"]
 
@@ -188,7 +188,7 @@ class MedicationPlanAdmin(SimpleHistoryAdmin):
 @admin.register(MedicationEntry)
 class MedicationEntryAdmin(SimpleHistoryAdmin):
     list_display = ["id", "plan", "quantity", "frequency"]
-    search_fields = ["plan__patient__firstname", "plan__patient__lastname"]
+    search_fields = ["plan__patient__first_name", "plan__patient__last_name"]
     history_list_display = ["quantity", "frequency"]
 
 
@@ -205,7 +205,7 @@ class EncounterAdmin(SimpleHistoryAdmin):
         "end_time",
     ]
     list_filter = ["encounter_type", "room", "doctor"]
-    search_fields = ["patient__firstname", "patient__lastname", "room__name"]
+    search_fields = ["patient__first_name", "patient__last_name", "room__name"]
     history_list_display = ["start_time", "end_time", "room"]
 
 
@@ -236,6 +236,6 @@ class ClinicalMeasurementAdmin(CreatedByAdminMixin, SimpleHistoryAdmin):
         "spo2",
         "weight_kg",
     ]
-    search_fields = ["patient__firstname", "patient__lastname"]
+    search_fields = ["patient__first_name", "patient__last_name"]
     list_filter = ["measured_at"]
     history_list_display = ["measured_at", "sequence"]

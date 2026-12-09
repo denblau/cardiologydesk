@@ -43,10 +43,10 @@ class Visit(models.Model):
         STATUS_NO_SHOW: (STATUS_SCHEDULED,),
     }
 
-    patientnumber = models.ForeignKey(Patient, on_delete=models.CASCADE)
+    patient = models.ForeignKey(Patient, on_delete=models.CASCADE)
     details = EncryptedTextField(max_length=1000, null=True)
-    creationdate = models.DateField(auto_now_add=True)
-    visitdatetime = models.DateTimeField()
+    created_at = models.DateField(auto_now_add=True)
+    start_time = models.DateTimeField()
     duration = models.PositiveIntegerField(
         default=30, help_text=_("Duration in minutes")
     )
@@ -68,16 +68,16 @@ class Visit(models.Model):
     history = HistoricalRecords()
 
     def __str__(self):
-        vdt = _ensure_datetime(self.visitdatetime)
+        vdt = _ensure_datetime(self.start_time)
         when = _format_local(vdt) if vdt else ""
         return (
-            f"Visit {self.pk} for Patient {self.patientnumber.firstname} "
-            f"{self.patientnumber.lastname} on {when}"
+            f"Visit {self.pk} for Patient {self.patient.first_name} "
+            f"{self.patient.last_name} on {when}"
         )
 
     @property
     def end_time(self):
-        vdt = _ensure_datetime(self.visitdatetime)
+        vdt = _ensure_datetime(self.start_time)
         if vdt and self.duration:
             return vdt + timedelta(minutes=self.duration)
         return None
@@ -177,7 +177,7 @@ class Visit(models.Model):
 
     def clean(self):
         super().clean()
-        vdt = _ensure_datetime(self.visitdatetime)
+        vdt = _ensure_datetime(self.start_time)
         if vdt and self.duration and self.room_id and self.is_active:
             end_time = vdt + timedelta(minutes=self.duration)
             exclude_id = None
@@ -188,30 +188,30 @@ class Visit(models.Model):
                     pass
             Encounter.raise_if_conflicts(
                 exclude_encounter_id=exclude_id,
-                field_aliases={"room": "room", "doctor": "doctor", "patient": "patientnumber"},
+                field_aliases={"room": "room", "doctor": "doctor", "patient": "patient"},
                 room=self.room,
                 start_time=vdt,
                 end_time=end_time,
                 doctor=self.doctor,
-                patient=self.patientnumber,
+                patient=self.patient,
             )
 
     def save(self, *args, **kwargs):
         if not self.duration:
             self.duration = 30
-        if isinstance(self.visitdatetime, str):
-            self.visitdatetime = parse_datetime(self.visitdatetime)
+        if isinstance(self.start_time, str):
+            self.start_time = parse_datetime(self.start_time)
         super().save(*args, **kwargs)
-        if self.room_id and self.visitdatetime:
-            end_time = self.visitdatetime + timedelta(minutes=self.duration)
+        if self.room_id and self.start_time:
+            end_time = self.start_time + timedelta(minutes=self.duration)
             Encounter.objects.update_or_create(
                 visit=self,
                 defaults={
                     "room": self.room,
                     "bed": None,
-                    "patient": self.patientnumber,
+                    "patient": self.patient,
                     "doctor": self.doctor,
-                    "start_time": self.visitdatetime,
+                    "start_time": self.start_time,
                     "end_time": end_time,
                     "encounter_type": "visit",
                 },
@@ -235,7 +235,7 @@ class Admission(models.Model):
     history = HistoricalRecords()
 
     def __str__(self):
-        return f"Admission {self.pk} - {self.patient.firstname} {self.patient.lastname}"
+        return f"Admission {self.pk} - {self.patient.first_name} {self.patient.last_name}"
 
     def clean(self):
         super().clean()
@@ -421,7 +421,7 @@ class Encounter(models.Model):
                 conflicts["doctor"] = _(
                     "Dr. %(doctor)s already has an encounter scheduled from %(start)s to %(end)s."
                 ) % {
-                    "doctor": f"{doctor.firstname} {doctor.lastname}",
+                    "doctor": f"{doctor.first_name} {doctor.last_name}",
                     "start": _format_local(doctor_conflict.start_time),
                     "end": _format_local(doctor_conflict.end_time, "%H:%M"),
                 }
@@ -433,7 +433,7 @@ class Encounter(models.Model):
                 conflicts["patient"] = _(
                     "Patient '%(patient)s' already has an encounter scheduled from %(start)s to %(end)s."
                 ) % {
-                    "patient": f"{patient.firstname} {patient.lastname}",
+                    "patient": f"{patient.first_name} {patient.last_name}",
                     "start": _format_local(patient_conflict.start_time),
                     "end": _format_local(patient_conflict.end_time, "%H:%M"),
                 }

@@ -21,13 +21,13 @@ class RoomModelTest(TestCase):
 
     def test_visit_can_be_created_with_room(self):
         patient = Patient.objects.create(
-            firstname="Tom", lastname="Hill", dateofbirth=None
+            first_name="Tom", last_name="Hill", date_of_birth=None
         )
-        doctor = Doctor.objects.create(firstname="Sara", lastname="Reed")
+        doctor = Doctor.objects.create(first_name="Sara", last_name="Reed")
         room = Room.objects.create(name="101", location="Wing B")
         visit = Visit.objects.create(
-            patientnumber=patient,
-            visitdatetime="2026-03-21T09:00Z",
+            patient=patient,
+            start_time="2026-03-21T09:00Z",
             duration=15,
             details="Check-up",
             doctor=doctor,
@@ -39,13 +39,13 @@ class RoomModelTest(TestCase):
         from django.db.utils import IntegrityError
 
         patient = Patient.objects.create(
-            firstname="Sue", lastname="Cole", dateofbirth=None
+            first_name="Sue", last_name="Cole", date_of_birth=None
         )
-        doctor = Doctor.objects.create(firstname="Ben", lastname="Ford")
+        doctor = Doctor.objects.create(first_name="Ben", last_name="Ford")
         with self.assertRaises(IntegrityError):
             Visit.objects.create(
-                patientnumber=patient,
-                visitdatetime="2026-03-21T10:00Z",
+                patient=patient,
+                start_time="2026-03-21T10:00Z",
                 duration=20,
                 details="No room assigned",
                 doctor=doctor,

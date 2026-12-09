@@ -10,27 +10,27 @@ from ..models import (
 
 class PatientComputedAgeTest(TestCase):
     def test_no_dob_returns_none(self):
-        patient = Patient(firstname="Jane", lastname="Doe", dateofbirth=None)
+        patient = Patient(first_name="Jane", last_name="Doe", date_of_birth=None)
         self.assertIsNone(patient.computed_age)
 
     def test_age_is_correct(self):
         # Someone born exactly 30 years ago today should be 30.
         dob = date.today().replace(year=date.today().year - 30)
-        patient = Patient(firstname="John", lastname="Smith", dateofbirth=dob)
+        patient = Patient(first_name="John", last_name="Smith", date_of_birth=dob)
         self.assertEqual(patient.computed_age, 30)
 
     def test_birthday_not_yet_this_year(self):
         # Birthday is tomorrow → still one year younger.
         tomorrow = date.today() + timedelta(days=1)
         dob = tomorrow.replace(year=tomorrow.year - 25)
-        patient = Patient(firstname="Alice", lastname="Brown", dateofbirth=dob)
+        patient = Patient(first_name="Alice", last_name="Brown", date_of_birth=dob)
         self.assertEqual(patient.computed_age, 24)
 
     def test_birthday_was_yesterday(self):
         # Birthday was yesterday → already had the birthday this year.
         yesterday = date.today() - timedelta(days=1)
         dob = yesterday.replace(year=yesterday.year - 25)
-        patient = Patient(firstname="Bob", lastname="Green", dateofbirth=dob)
+        patient = Patient(first_name="Bob", last_name="Green", date_of_birth=dob)
         self.assertEqual(patient.computed_age, 25)
 
 
@@ -46,14 +46,14 @@ class PatientListViewTest(TestCase):
 
     def test_age_displayed_for_patient_with_dob(self):
         dob = date.today().replace(year=date.today().year - 40)
-        Patient.objects.create(firstname="Carol", lastname="White", dateofbirth=dob)
+        Patient.objects.create(first_name="Carol", last_name="White", date_of_birth=dob)
         self._login()
         response = self.client.get("/patients/")
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "40")
 
     def test_dash_displayed_for_patient_without_dob(self):
-        Patient.objects.create(firstname="Dave", lastname="Black", dateofbirth=None)
+        Patient.objects.create(first_name="Dave", last_name="Black", date_of_birth=None)
         self._login()
         response = self.client.get("/patients/")
         self.assertEqual(response.status_code, 200)
@@ -66,18 +66,18 @@ class PatientListViewTest(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn("/accounts/login/", response["Location"])
 
-    def test_search_by_firstname_returns_match(self):
-        Patient.objects.create(firstname="Alice", lastname="Smith", dateofbirth=None)
-        Patient.objects.create(firstname="Bob", lastname="Jones", dateofbirth=None)
+    def test_search_by_first_name_returns_match(self):
+        Patient.objects.create(first_name="Alice", last_name="Smith", date_of_birth=None)
+        Patient.objects.create(first_name="Bob", last_name="Jones", date_of_birth=None)
         self._login()
         response = self.client.get("/patients/", {"q": "alice"})
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Alice")
         self.assertNotContains(response, "Bob")
 
-    def test_search_by_lastname_returns_match(self):
-        Patient.objects.create(firstname="Carol", lastname="Taylor", dateofbirth=None)
-        Patient.objects.create(firstname="Dan", lastname="Walker", dateofbirth=None)
+    def test_search_by_last_name_returns_match(self):
+        Patient.objects.create(first_name="Carol", last_name="Taylor", date_of_birth=None)
+        Patient.objects.create(first_name="Dan", last_name="Walker", date_of_birth=None)
         self._login()
         response = self.client.get("/patients/", {"q": "Taylor"})
         self.assertEqual(response.status_code, 200)
@@ -85,14 +85,14 @@ class PatientListViewTest(TestCase):
         self.assertNotContains(response, "Dan")
 
     def test_search_no_results_shows_empty_message(self):
-        Patient.objects.create(firstname="Grace", lastname="Hill", dateofbirth=None)
+        Patient.objects.create(first_name="Grace", last_name="Hill", date_of_birth=None)
         self._login()
         response = self.client.get("/patients/", {"q": "zzznomatch"})
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "No patients found.")
 
     def test_delete_button_absent_in_list(self):
-        Patient.objects.create(firstname="Hank", lastname="Moore", dateofbirth=None)
+        Patient.objects.create(first_name="Hank", last_name="Moore", date_of_birth=None)
         self._login()
         response = self.client.get("/patients/")
         self.assertEqual(response.status_code, 200)
@@ -100,7 +100,7 @@ class PatientListViewTest(TestCase):
 
     def test_delete_button_present_on_edit_form(self):
         patient = Patient.objects.create(
-            firstname="Ivy", lastname="Lee", dateofbirth=None
+            first_name="Ivy", last_name="Lee", date_of_birth=None
         )
         self._login()
         response = self.client.get(f"/patient/edit/{patient.pk}/")
@@ -113,7 +113,7 @@ class PatientFormTest(TestCase):
         form = PatientForm()
         self.assertEqual(
             list(form.fields.keys()),
-            ["firstname", "lastname", "medicalhistory", "dateofbirth"],
+            ["first_name", "last_name", "medical_history", "date_of_birth"],
         )
 
     def test_patient_form_template_renders_expected_inputs(self):
@@ -126,7 +126,7 @@ class PatientFormTest(TestCase):
         response = self.client.get("/patient/new/")
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'id="id_firstname"')
-        self.assertContains(response, 'id="id_lastname"')
-        self.assertContains(response, 'id="id_medicalhistory"')
-        self.assertContains(response, 'id="id_dateofbirth"')
+        self.assertContains(response, 'id="id_first_name"')
+        self.assertContains(response, 'id="id_last_name"')
+        self.assertContains(response, 'id="id_medical_history"')
+        self.assertContains(response, 'id="id_date_of_birth"')

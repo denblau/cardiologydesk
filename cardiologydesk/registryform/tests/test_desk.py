@@ -32,8 +32,8 @@ class DeskDashboardTests(TestCase):
         self.doctor_user = User.objects.create_user(
             username="doc46", email="doc46@example.com", password="pass1234"
         )
-        self.doctor = Doctor.objects.create(firstname="Dora", lastname="Desk", user=self.doctor_user)
-        self.other_doctor = Doctor.objects.create(firstname="Otto", lastname="Other")
+        self.doctor = Doctor.objects.create(first_name="Dora", last_name="Desk", user=self.doctor_user)
+        self.other_doctor = Doctor.objects.create(first_name="Otto", last_name="Other")
         self.room = Room.objects.create(name="Exam 46", room_type="examination")
         self.room2 = Room.objects.create(name="Exam 47", room_type="examination")
         self.ward = Room.objects.create(name="Ward 46", room_type="ward")
@@ -43,14 +43,14 @@ class DeskDashboardTests(TestCase):
         self.client.login(username="desk46", password="pass1234")
 
     def _patient(self, name="Pat"):
-        return Patient.objects.create(firstname=name, lastname="Desk")
+        return Patient.objects.create(first_name=name, last_name="Desk")
 
     def _visit(self, hour=9, doctor=None, room=None, status=None):
         visit = Visit.objects.create(
-            patientnumber=self._patient(f"V{hour}"),
+            patient=self._patient(f"V{hour}"),
             doctor=doctor or self.doctor,
             room=room or self.room,
-            visitdatetime=self.slot.replace(hour=hour),
+            start_time=self.slot.replace(hour=hour),
             duration=30,
             details="x",
         )
@@ -79,7 +79,7 @@ class DeskDashboardTests(TestCase):
             if not bed.admission_set.exists():
                 self._admit(bed)
         for visit in Visit.objects.all()[:n]:
-            Bill.objects.create(patient=visit.patientnumber, visit=visit, consultation_code=self.code)
+            Bill.objects.create(patient=visit.patient, visit=visit, consultation_code=self.code)
 
     def test_logged_out_users_are_redirected(self):
         self.client.logout()
@@ -103,7 +103,7 @@ class DeskDashboardTests(TestCase):
         self.assertEqual(ctx["visits_today_done"], 1)
         self.assertEqual(ctx["visits_today_waiting"], 1)
         # The list shows what's still ahead: not completed, not cancelled.
-        self.assertEqual([v.patientnumber.firstname for v in ctx["today_visits"]], ["V10", "V12"])
+        self.assertEqual([v.patient.first_name for v in ctx["today_visits"]], ["V10", "V12"])
 
     def test_receptionist_sees_all_doctors_doctor_sees_own(self):
         self._visit(hour=9)
@@ -139,7 +139,7 @@ class DeskDashboardTests(TestCase):
     def test_unpaid_totals_exclude_paid_and_cancelled(self):
         visits = [self._visit(hour=h, room=self.room if h % 2 else self.room2) for h in (9, 10, 11)]
         bills = [
-            Bill.objects.create(patient=v.patientnumber, visit=v, consultation_code=self.code, additional_cost="5.00")
+            Bill.objects.create(patient=v.patient, visit=v, consultation_code=self.code, additional_cost="5.00")
             for v in visits
         ]
         bills[1].mark_paid(Bill.PAYMENT_CASH)
@@ -174,11 +174,11 @@ class DeskDashboardTests(TestCase):
 
     def test_no_encrypted_fields_rendered(self):
         patient = Patient.objects.create(
-            firstname="Enc", lastname="Check", medicalhistory="SECRET-HISTORY"
+            first_name="Enc", last_name="Check", medical_history="SECRET-HISTORY"
         )
         Visit.objects.create(
-            patientnumber=patient, doctor=self.doctor, room=self.room,
-            visitdatetime=self.slot, duration=30, details="SECRET-DETAILS",
+            patient=patient, doctor=self.doctor, room=self.room,
+            start_time=self.slot, duration=30, details="SECRET-DETAILS",
         )
         response = self.client.get("/desk/")
         self.assertNotContains(response, "SECRET-HISTORY")

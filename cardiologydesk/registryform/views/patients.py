@@ -31,7 +31,7 @@ class PatientListView(LoginRequiredMixin, SearchableListMixin, ListView):
     model = Patient
     template_name = "registryform/list_patients.html"
     context_object_name = "patients"
-    search_fields = ["firstname", "lastname"]
+    search_fields = ["first_name", "last_name"]
 
 
 class PatientEditView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):

@@ -24,15 +24,15 @@ from ..models import (
 class BillModelTest(TestCase):
     def test_total_cost_adds_fixed_and_additional_costs(self):
         patient = Patient.objects.create(
-            firstname="Bill", lastname="Patient", dateofbirth=None
+            first_name="Bill", last_name="Patient", date_of_birth=None
         )
         code = ConsultationCode.objects.create(
             code="CONS-100", description="Consultation", fixed_cost="120.00"
         )
         room = Room.objects.create(name="Exam Bill 1", room_type="examination")
         visit = Visit.objects.create(
-            patientnumber=patient,
-            visitdatetime="2026-04-07T09:00Z",
+            patient=patient,
+            start_time="2026-04-07T09:00Z",
             room=room,
         )
         bill = Bill.objects.create(
@@ -46,15 +46,15 @@ class BillModelTest(TestCase):
 
     def test_bill_requires_exactly_one_encounter(self):
         patient = Patient.objects.create(
-            firstname="Bill", lastname="Patient", dateofbirth=None
+            first_name="Bill", last_name="Patient", date_of_birth=None
         )
         code = ConsultationCode.objects.create(
             code="CONS-200", description="Echo", fixed_cost="80.00"
         )
         room = Room.objects.create(name="Exam Bill 2", room_type="examination")
         visit = Visit.objects.create(
-            patientnumber=patient,
-            visitdatetime="2026-04-07T09:00Z",
+            patient=patient,
+            start_time="2026-04-07T09:00Z",
             room=room,
         )
         ward = Room.objects.create(name="Ward Bill 1", room_type="ward")
@@ -82,20 +82,20 @@ class BillingViewTest(TestCase):
         User = get_user_model()
         self.user = User.objects.create_user(username="billing", password="pass1234")
         self.patient = Patient.objects.create(
-            firstname="Paula", lastname="Price", dateofbirth=None
+            first_name="Paula", last_name="Price", date_of_birth=None
         )
         self.other_patient = Patient.objects.create(
-            firstname="Oscar", lastname="Other", dateofbirth=None
+            first_name="Oscar", last_name="Other", date_of_birth=None
         )
-        self.doctor = Doctor.objects.create(firstname="Nina", lastname="Hart")
+        self.doctor = Doctor.objects.create(first_name="Nina", last_name="Hart")
         self.room = Room.objects.create(name="Exam Billing", room_type="examination")
         self.ward = Room.objects.create(name="Ward Billing", room_type="ward")
         self.bed = Bed.objects.create(label="WB-1", room=self.ward)
         self.visit = Visit.objects.create(
-            patientnumber=self.patient,
+            patient=self.patient,
             doctor=self.doctor,
             room=self.room,
-            visitdatetime="2026-04-07T09:00Z",
+            start_time="2026-04-07T09:00Z",
         )
         self.admission = Admission.objects.create(
             patient=self.patient,
@@ -143,9 +143,9 @@ class BillingViewTest(TestCase):
         )
         other_room = Room.objects.create(name="Exam Other", room_type="examination")
         other_visit = Visit.objects.create(
-            patientnumber=self.other_patient,
+            patient=self.other_patient,
             room=other_room,
-            visitdatetime="2026-04-08T09:00Z",
+            start_time="2026-04-08T09:00Z",
         )
         Bill.objects.create(
             patient=self.other_patient,
@@ -196,9 +196,9 @@ class BillPaymentTests(TestCase):
         self.user = get_user_model().objects.create_user(
             username="cashier", password="pass1234"
         )
-        self.patient = Patient.objects.create(firstname="Petra", lastname="Pay")
-        self.doc_a = Doctor.objects.create(firstname="Ana", lastname="Alpha")
-        self.doc_b = Doctor.objects.create(firstname="Bob", lastname="Beta")
+        self.patient = Patient.objects.create(first_name="Petra", last_name="Pay")
+        self.doc_a = Doctor.objects.create(first_name="Ana", last_name="Alpha")
+        self.doc_b = Doctor.objects.create(first_name="Bob", last_name="Beta")
         self.room = Room.objects.create(name="Exam Pay", room_type="examination")
         self.ward = Room.objects.create(name="Ward Pay", room_type="ward")
         self.bed = Bed.objects.create(label="WP-1", room=self.ward)
@@ -209,10 +209,10 @@ class BillPaymentTests(TestCase):
 
     def _visit(self, doctor, hour):
         return Visit.objects.create(
-            patientnumber=self.patient,
+            patient=self.patient,
             doctor=doctor,
             room=self.room,
-            visitdatetime=f"2026-04-07T{hour:02d}:00Z",
+            start_time=f"2026-04-07T{hour:02d}:00Z",
         )
 
     def _bill(self, doctor=None, extra="0.00", hour=8, **kwargs):
@@ -425,7 +425,7 @@ class BillPaymentTests(TestCase):
         )
         by_method = {r["payment_method"]: r["total"] for r in ctx["by_method"]}
         self.assertEqual(by_method, {"cash": Decimal("245.50"), "card": Decimal("100.00")})
-        by_doctor = {r["doctor"].lastname: r["total"] for r in ctx["by_doctor"]}
+        by_doctor = {r["doctor"].last_name: r["total"] for r in ctx["by_doctor"]}
         self.assertEqual(by_doctor, {"Alpha": Decimal("210.00"), "Beta": Decimal("135.50")})
         self.assertEqual(sum(by_method.values()), expected)
         self.assertEqual(sum(by_doctor.values()), expected)

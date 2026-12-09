@@ -43,17 +43,17 @@ erDiagram
 
     Patient {
         int id PK
-        string firstname
-        string lastname
-        encrypted medicalhistory
-        encrypted dateofbirth
+        string first_name
+        string last_name
+        encrypted medical_history
+        encrypted date_of_birth
         datetime registration_date
     }
 
     Doctor {
         int id PK
-        string firstname
-        string lastname
+        string first_name
+        string last_name
         string specialization "General | Cardiologist"
         int user_id FK "nullable, one-to-one CustomUser"
     }
@@ -73,10 +73,10 @@ erDiagram
 
     Visit {
         int id PK
-        int patientnumber_id FK
+        int patient_id FK
         encrypted details
-        date creationdate
-        datetime visitdatetime
+        date created_at
+        datetime start_time
         int duration "minutes, default 30"
         int doctor_id FK
         int room_id FK "examination rooms only"
@@ -207,7 +207,7 @@ erDiagram
     Doctor    |o--o{ Encounter        : "encounters"
     Visit     ||--o| Encounter        : "encounter"
     Admission ||--o| Encounter        : "encounter"
-    Patient   ||--o{ Visit            : "patientnumber"
+    Patient   ||--o{ Visit            : "patient"
     Doctor    |o--o{ Visit            : "doctor"
     Room      ||--o{ Visit            : "room"
     Patient   ||--o{ Admission        : "patient"
@@ -225,7 +225,7 @@ erDiagram
 
 ## Notes
 
-- Fields marked **`encrypted`** use `django-encrypted-model-fields` and are stored ciphertext-only in the database (`Patient.medicalhistory`, `Patient.dateofbirth`, `Visit.details`, `Admission.reason`, `Admission.notes`, `MedicationEntry.name`, `MedicationEntry.quantity`, `MedicationEntry.frequency`, `MedicationEntry.extra_indications`, `ClinicalMeasurement.notes`).
+- Fields marked **`encrypted`** use `django-encrypted-model-fields` and are stored ciphertext-only in the database (`Patient.medical_history`, `Patient.date_of_birth`, `Visit.details`, `Admission.reason`, `Admission.notes`, `MedicationEntry.name`, `MedicationEntry.quantity`, `MedicationEntry.frequency`, `MedicationEntry.extra_indications`, `ClinicalMeasurement.notes`).
 - `Encounter` represents a scheduled booking in a `Room` (examination room for visits, bed in ward room for admissions). Every `Room` tracks its scheduled bookings via `room.encounters`. `Encounter` enforces non-overlapping bookings via validation logic and constraints (`start_time < end_time` and XOR on `visit`/`admission`).
 - `Visit.status` workflow: `scheduled` → `checked_in` → `in_progress` → `completed`, plus `cancelled` / `no_show` (allowed moves are in `Visit.TRANSITIONS`, applied with `Visit.set_status()`; backward moves undo mis-clicks). Cancelled and no-show visits keep their `Encounter` (still in history and on the calendar) but are excluded from conflict checks, so their slot can be rebooked. Reinstating one re-runs conflict detection.
 - `Visit.room` is limited to examination rooms (`room_type = 'examination'`) and is mandatory. `Visit.duration` is mandatory with a default of 30 minutes.

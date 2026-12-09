@@ -25,7 +25,7 @@
         <select id="today-doctor" name="doctor" class="form-select form-select-sm">
             <option value="all">{% trans "All doctors" %}</option>
             {% for d in doctors %}
-            <option value="{{ d.pk }}"{% if selected_doctor == d.pk|stringformat:"d" %} selected{% endif %}>{% trans "Dr." %} {{ d.firstname }} {{ d.lastname }}{% if d.user_id == request.user.pk %} ({% trans "me" %}){% endif %}</option>
+            <option value="{{ d.pk }}"{% if selected_doctor == d.pk|stringformat:"d" %} selected{% endif %}>{% trans "Dr." %} {{ d.first_name }} {{ d.last_name }}{% if d.user_id == request.user.pk %} ({% trans "me" %}){% endif %}</option>
             {% endfor %}
         </select>
     </div>
@@ -64,9 +64,9 @@
         <tbody>
             {% for visit in visits %}
             <tr{% if not visit.is_active %} class="text-body-secondary"{% endif %}>
-                <td>{{ visit.visitdatetime|time:"H:i" }}–{{ visit.end_time|time:"H:i" }}</td>
-                <td><a href="{% url 'visit_edit' visit.pk %}">{{ visit.patientnumber.firstname }} {{ visit.patientnumber.lastname }}</a></td>
-                <td>{% if visit.doctor %}{{ visit.doctor.firstname }} {{ visit.doctor.lastname }}{% else %}&ndash;{% endif %}</td>
+                <td>{{ visit.start_time|time:"H:i" }}–{{ visit.end_time|time:"H:i" }}</td>
+                <td><a href="{% url 'visit_edit' visit.pk %}">{{ visit.patient.first_name }} {{ visit.patient.last_name }}</a></td>
+                <td>{% if visit.doctor %}{{ visit.doctor.first_name }} {{ visit.doctor.last_name }}{% else %}&ndash;{% endif %}</td>
                 <td>{{ visit.room.name }}</td>
                 <td>{% include "includes/visit_status_badge.html" %}</td>
                 <td class="cd-row-actions">{% include "includes/row_actions/visit_today.html" with next=request.get_full_path %}</td>
