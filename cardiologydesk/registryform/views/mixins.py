@@ -46,6 +46,12 @@ class SearchableListMixin:
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["search_query"] = self.request.GET.get("q", "")
+        query_params = self.request.GET.copy()
+        query_params.pop("page", None)
+        context["pagination_query"] = query_params.urlencode()
+        context["pagination_page_range"] = context["paginator"].get_elided_page_range(
+            context["page_obj"].number
+        )
         return context
 
 
