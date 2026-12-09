@@ -1,8 +1,9 @@
 {% load i18n %}{% comment %}
 "⋯" button that opens a row's action menu (a Bootstrap dropdown styled like
 the site menu). Pass ``label`` (e.g. "Actions for Ana Radu") for screen
-readers. ``strategy: fixed`` lets the pane escape .table-responsive, which
-would otherwise clip it; ``adaptive: false`` makes Popper position it from
+readers. static/js/row-menu.js moves the pane to <body> while open and
+``strategy: fixed`` positions it there, so .table-responsive (which clips it,
+and hides fixed children on iOS Safari) can't affect it; ``adaptive: false`` makes Popper position it from
 the top-left, because anchoring to the bottom/right edge lands in the wrong
 place on mobile browsers when the pane flips above the button.
 {% endcomment %}<button class="btn btn-sm cd-row-menu-toggle" type="button" data-bs-toggle="dropdown"
