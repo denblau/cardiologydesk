@@ -30,6 +30,13 @@ class SharedSchedulingHelpersTest(TestCase):
         self.assertEqual(list(Room.objects.wards()), [ward])
         self.assertEqual(Doctor(first_name="Ana", last_name="Pop").full_name, "Ana Pop")
 
+    def test_unknown_status_uses_scheduled_style(self):
+        visit = Visit(status="unknown")
+        self.assertEqual(visit.status_style, Visit.STATUS_STYLES[Visit.Status.SCHEDULED])
+        self.assertEqual(visit.status_badge, visit.status_style.badge)
+        self.assertEqual(visit.status_color, visit.status_style.color)
+        self.assertEqual(visit.status_text_color, visit.status_style.text_color)
+
 
 class EncounterSchedulingModelTest(TestCase):
     def setUp(self):

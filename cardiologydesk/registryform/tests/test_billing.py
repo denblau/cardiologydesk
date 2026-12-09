@@ -43,6 +43,8 @@ class BillModelTest(TestCase):
         )
 
         self.assertEqual(str(bill.total_cost), "135.50")
+        calculated = Bill.objects.annotate(calculated_total=Bill.total_cost_expression()).get(pk=bill.pk)
+        self.assertEqual(calculated.calculated_total, bill.total_cost)
 
     def test_bill_requires_exactly_one_encounter(self):
         patient = Patient.objects.create(

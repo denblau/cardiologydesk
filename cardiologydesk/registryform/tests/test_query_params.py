@@ -61,3 +61,18 @@ class MalformedQueryParamTests(TestCase):
         patient = Patient.objects.create(first_name="Ana", last_name="Pop")
         response = self.client.get("/measurement/new/", {"patient": patient.pk})
         self.assertEqual(response.context["patient"], patient)
+
+    def test_create_initial_values_are_parsed(self):
+        visit = self.client.get("/visit/new/", {
+            "patient": "42", "room": "7", "doctor": "3", "duration": "45",
+            "start_time": "2026-06-01T10:00",
+        }).context["form"].initial
+        self.assertEqual((visit["patient"], visit["room"], visit["doctor"], visit["duration"]), (42, 7, 3, 45))
+        self.assertEqual(visit["start_time"].hour, 10)
+
+        admission = self.client.get("/admission/new/", {
+            "patient": "42", "bed": "7", "doctor": "3", "duration": "15",
+            "admission_date": "2026-06-01T10:00",
+        }).context["form"].initial
+        self.assertEqual((admission["patient"], admission["bed"], admission["doctor"], admission["duration"]), (42, 7, 3, 15))
+        self.assertEqual(admission["admission_date"].hour, 10)
