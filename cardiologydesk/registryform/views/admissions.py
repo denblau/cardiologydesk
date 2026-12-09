@@ -1,6 +1,7 @@
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
+from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import (
     CreateView,
@@ -25,7 +26,7 @@ class AdmissionCreateView(
     model = Admission
     form_class = AdmissionForm
     template_name = "registryform/admission_form.html"
-    success_url = "/admissions"
+    success_url = reverse_lazy("admission_list")
     success_message = _("Admission saved successfully.")
 
     def get_initial(self):
@@ -69,12 +70,12 @@ class AdmissionEditView(
     model = Admission
     form_class = AdmissionForm
     template_name = "registryform/admission_form.html"
-    success_url = "/admissions"
+    success_url = reverse_lazy("admission_list")
     success_message = _("Admission saved successfully.")
 
 
 class AdmissionDeleteView(LoginRequiredMixin, ProtectedDeleteMixin, DeleteView):
     model = Admission
     template_name = "registryform/confirm_delete.html"
-    success_url = "/admissions"
+    success_url = reverse_lazy("admission_list")
     delete_success_message = _("Admission deleted successfully.")
