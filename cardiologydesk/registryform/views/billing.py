@@ -43,6 +43,7 @@ class BillListView(LoginRequiredMixin, SearchableListMixin, ListView):
     template_name = "registryform/list_bills.html"
     context_object_name = "bills"
     paginate_by = 25
+    ordering = ("pk",)
     search_fields = ["patient__first_name", "patient__last_name", "consultation_code__code"]
 
     def get_queryset(self):

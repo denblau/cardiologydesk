@@ -63,6 +63,7 @@ class VisitListView(LoginRequiredMixin, SearchableListMixin, ListView):
     template_name = "registryform/list_visits.html"
     context_object_name = "visits"
     paginate_by = 25
+    ordering = ("start_time", "pk")
     search_fields = ["patient__first_name", "patient__last_name"]
 
     def get_queryset(self):
