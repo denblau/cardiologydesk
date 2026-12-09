@@ -5,7 +5,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect
-from django.urls import reverse
+from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext_lazy as _
@@ -35,7 +35,7 @@ class VisitCreateView(
     model = Visit
     form_class = VisitForm
     template_name = "registryform/visit_form.html"
-    success_url = "/visits"
+    success_url = reverse_lazy("visit_list")
     success_message = _("Visit saved successfully.")
 
     def get_initial(self):
@@ -178,12 +178,12 @@ class VisitEditView(
     model = Visit
     form_class = VisitForm
     template_name = "registryform/visit_form.html"
-    success_url = "/visits"
+    success_url = reverse_lazy("visit_list")
     success_message = _("Visit saved successfully.")
 
 
 class VisitDeleteView(LoginRequiredMixin, ProtectedDeleteMixin, DeleteView):
     model = Visit
     template_name = "registryform/confirm_delete.html"
-    success_url = "/visits"
+    success_url = reverse_lazy("visit_list")
     delete_success_message = _("Visit deleted successfully.")
