@@ -143,6 +143,10 @@ body {
   text-overflow: ellipsis;
 }
 .table-responsive {
+  /* Contains the absolutely positioned .visually-hidden header labels;
+     otherwise they escape the scroll box and make the whole page scroll
+     sideways on narrow screens. */
+  position: relative;
   border: 1px solid var(--bs-border-color);
   border-radius: var(--bs-border-radius);
   background-color: var(--bs-body-bg);
