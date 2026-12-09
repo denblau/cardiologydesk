@@ -215,9 +215,12 @@ class Visit(models.Model):
     def save(self, *args, **kwargs):
         if not self.duration:
             self.duration = VISIT_DEFAULT_DURATION
+        end_time = (
+            self.start_time + timedelta(minutes=self.duration)
+            if self.room_id and self.start_time else None
+        )
         super().save(*args, **kwargs)
-        if self.room_id and self.start_time:
-            end_time = self.start_time + timedelta(minutes=self.duration)
+        if end_time:
             sync_encounter(self, room=self.room, bed=None, start_time=self.start_time,
                            end_time=end_time, encounter_type=Encounter.Type.VISIT)
 

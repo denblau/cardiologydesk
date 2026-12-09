@@ -69,6 +69,14 @@ class EncounterSchedulingModelTest(TestCase):
         self.assertEqual(visit.encounter.doctor, self.doctor1)
         self.assertIn(visit.encounter, self.exam_room1.encounters.all())
 
+    def test_invalid_datetime_does_not_save_visit_without_encounter(self):
+        with self.assertRaises(TypeError):
+            Visit.objects.create(
+                patient=self.patient1, room=self.exam_room1,
+                start_time="2026-06-01T10:00Z",
+            )
+        self.assertFalse(Visit.objects.exists())
+
     def test_admission_creation_creates_encounter(self):
         admission = Admission.objects.create(
             patient=self.patient1,
