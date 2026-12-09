@@ -63,17 +63,18 @@ class MeasurementNotesMigrationTests(TransactionTestCase):
         with connection.cursor() as cursor:
             cursor.execute(
                 "INSERT INTO registryform_patient (firstname, lastname, registration_date)"
-                " VALUES ('Old', 'Row', %s)",
+                " VALUES ('Old', 'Row', %s) RETURNING id",
                 [timezone.now()],
             )
-            patient_id = cursor.lastrowid
+            # RETURNING rather than cursor.lastrowid, which is SQLite-only.
+            patient_id = cursor.fetchone()[0]
             # Simulate rows written before the field was encrypted.
             cursor.execute(
                 "INSERT INTO registryform_clinicalmeasurement"
-                " (patient_id, measured_at, sequence, notes) VALUES (%s, %s, 1, %s)",
+                " (patient_id, measured_at, sequence, notes) VALUES (%s, %s, 1, %s) RETURNING id",
                 [patient_id, "2026-01-01", "Legacy plaintext note"],
             )
-            self.measurement_id = cursor.lastrowid
+            self.measurement_id = cursor.fetchone()[0]
 
     def tearDown(self):
         executor = MigrationExecutor(connection)
