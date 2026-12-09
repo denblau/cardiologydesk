@@ -1,3 +1,4 @@
+from datetime import datetime
 
 from django.test import TestCase
 
@@ -27,7 +28,7 @@ class RoomModelTest(TestCase):
         room = Room.objects.create(name="101", location="Wing B")
         visit = Visit.objects.create(
             patient=patient,
-            start_time="2026-03-21T09:00Z",
+            start_time=datetime.fromisoformat("2026-03-21T09:00Z"),
             duration=15,
             details="Check-up",
             doctor=doctor,
@@ -45,7 +46,7 @@ class RoomModelTest(TestCase):
         with self.assertRaises(IntegrityError):
             Visit.objects.create(
                 patient=patient,
-                start_time="2026-03-21T10:00Z",
+                start_time=datetime.fromisoformat("2026-03-21T10:00Z"),
                 duration=20,
                 details="No room assigned",
                 doctor=doctor,

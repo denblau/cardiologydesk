@@ -1,4 +1,4 @@
-from datetime import datetime, time, timedelta
+from datetime import timedelta
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import (
@@ -21,8 +21,8 @@ from ..models import (
     Doctor,
     Patient,
     Visit,
+    local_day_range,
 )
-from .billing import _bill_total_expression
 
 
 class DeskView(LoginRequiredMixin, TemplateView):
@@ -40,8 +40,7 @@ class DeskView(LoginRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         now = timezone.now()
         today = timezone.localdate()
-        day_start = timezone.make_aware(datetime.combine(today, time.min))
-        day_end = day_start + timedelta(days=1)
+        day_start, day_end = local_day_range(today)
         context.update(self._visits_today(day_start, day_end))
         context.update(self._admissions_and_beds(now))
         context.update(self._new_patients(today, day_start))
@@ -70,7 +69,6 @@ class DeskView(LoginRequiredMixin, TemplateView):
             ),
             "today_visits": upcoming[: self.list_limit],
             "today_visits_more": max(0, len(upcoming) - self.list_limit),
-            "today_visits_mine_count": len(shown),
         }
 
     def _admissions_and_beds(self, now):
@@ -117,7 +115,7 @@ class DeskView(LoginRequiredMixin, TemplateView):
         unpaid = Bill.objects.filter(status=Bill.STATUS_UNPAID)
         totals = list(
             unpaid.values("currency")
-            .annotate(total=Sum(_bill_total_expression()), count=Count("pk"))
+            .annotate(total=Sum(Bill.total_cost_expression()), count=Count("pk"))
             .order_by("currency")
         )
         oldest = list(

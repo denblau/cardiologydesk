@@ -1,6 +1,8 @@
 from datetime import date, timedelta
+from unittest.mock import patch
 
 from django.test import TestCase
+from django.utils import timezone
 
 from ..forms import PatientForm
 from ..models import (
@@ -9,26 +11,38 @@ from ..models import (
 
 
 class PatientComputedAgeTest(TestCase):
+    def test_full_name_and_str(self):
+        patient = Patient(pk=5, first_name="Ana", last_name="Pop")
+        self.assertEqual(patient.full_name, "Ana Pop")
+        self.assertEqual(str(patient), "Patient 5 - Ana Pop")
+
+    @patch("registryform.models.patients.timezone.localdate")
+    def test_age_uses_local_date(self, localdate):
+        localdate.return_value = date(2026, 1, 1)
+        patient = Patient(first_name="Ana", last_name="Pop", date_of_birth=date(2000, 1, 2))
+        self.assertEqual(patient.computed_age, 25)
+
     def test_no_dob_returns_none(self):
         patient = Patient(first_name="Jane", last_name="Doe", date_of_birth=None)
         self.assertIsNone(patient.computed_age)
 
     def test_age_is_correct(self):
         # Someone born exactly 30 years ago today should be 30.
-        dob = date.today().replace(year=date.today().year - 30)
+        today = timezone.localdate()
+        dob = today.replace(year=today.year - 30)
         patient = Patient(first_name="John", last_name="Smith", date_of_birth=dob)
         self.assertEqual(patient.computed_age, 30)
 
     def test_birthday_not_yet_this_year(self):
         # Birthday is tomorrow → still one year younger.
-        tomorrow = date.today() + timedelta(days=1)
+        tomorrow = timezone.localdate() + timedelta(days=1)
         dob = tomorrow.replace(year=tomorrow.year - 25)
         patient = Patient(first_name="Alice", last_name="Brown", date_of_birth=dob)
         self.assertEqual(patient.computed_age, 24)
 
     def test_birthday_was_yesterday(self):
         # Birthday was yesterday → already had the birthday this year.
-        yesterday = date.today() - timedelta(days=1)
+        yesterday = timezone.localdate() - timedelta(days=1)
         dob = yesterday.replace(year=yesterday.year - 25)
         patient = Patient(first_name="Bob", last_name="Green", date_of_birth=dob)
         self.assertEqual(patient.computed_age, 25)

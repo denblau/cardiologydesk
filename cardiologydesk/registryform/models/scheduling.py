@@ -1,34 +1,47 @@
 from datetime import timedelta
+from typing import NamedTuple
 
 from django.core.exceptions import ValidationError
 from django.db import models
-from django.utils.dateparse import parse_datetime
 from django.utils.translation import gettext_lazy as _
 from encrypted_model_fields.fields import (
     EncryptedTextField,
 )
 from simple_history.models import HistoricalRecords
 
-from .common import _compute_admission_dates, _ensure_datetime, _format_local, created_by_field
+from .common import (
+    ADMISSION_DEFAULT_DURATION,
+    VISIT_DEFAULT_DURATION,
+    _format_local,
+    compute_admission_dates,
+    created_by_field,
+)
 from .patients import Patient
 from .resources import Bed, Doctor, Room
 
 
+class StatusStyle(NamedTuple):
+    badge: str
+    color: str
+    text_color: str
+
+
 class Visit(models.Model):
-    STATUS_SCHEDULED = "scheduled"
-    STATUS_CHECKED_IN = "checked_in"
-    STATUS_IN_PROGRESS = "in_progress"
-    STATUS_COMPLETED = "completed"
-    STATUS_CANCELLED = "cancelled"
-    STATUS_NO_SHOW = "no_show"
-    STATUS_CHOICES = [
-        (STATUS_SCHEDULED, _("Scheduled")),
-        (STATUS_CHECKED_IN, _("Checked in")),
-        (STATUS_IN_PROGRESS, _("In progress")),
-        (STATUS_COMPLETED, _("Completed")),
-        (STATUS_CANCELLED, _("Cancelled")),
-        (STATUS_NO_SHOW, _("No-show")),
-    ]
+    class Status(models.TextChoices):
+        SCHEDULED = "scheduled", _("Scheduled")
+        CHECKED_IN = "checked_in", _("Checked in")
+        IN_PROGRESS = "in_progress", _("In progress")
+        COMPLETED = "completed", _("Completed")
+        CANCELLED = "cancelled", _("Cancelled")
+        NO_SHOW = "no_show", _("No-show")
+
+    STATUS_SCHEDULED = Status.SCHEDULED
+    STATUS_CHECKED_IN = Status.CHECKED_IN
+    STATUS_IN_PROGRESS = Status.IN_PROGRESS
+    STATUS_COMPLETED = Status.COMPLETED
+    STATUS_CANCELLED = Status.CANCELLED
+    STATUS_NO_SHOW = Status.NO_SHOW
+    STATUS_CHOICES = Status.choices
     # Visits in these states don't occupy their slot (#66): they are left out
     # of conflict checks but stay in the records and the calendar.
     INACTIVE_STATUSES = (STATUS_CANCELLED, STATUS_NO_SHOW)
@@ -48,13 +61,13 @@ class Visit(models.Model):
     created_at = models.DateField(auto_now_add=True)
     start_time = models.DateTimeField()
     duration = models.PositiveIntegerField(
-        default=30, help_text=_("Duration in minutes")
+        default=VISIT_DEFAULT_DURATION, help_text=_("Duration in minutes")
     )
     doctor = models.ForeignKey(Doctor, on_delete=models.SET_NULL, null=True)
     room = models.ForeignKey(
         Room,
         on_delete=models.PROTECT,
-        limit_choices_to={"room_type": "examination"},
+        limit_choices_to={"room_type": Room.RoomType.EXAMINATION},
     )
     status = models.CharField(
         max_length=20,
@@ -68,41 +81,44 @@ class Visit(models.Model):
     history = HistoricalRecords()
 
     def __str__(self):
-        vdt = _ensure_datetime(self.start_time)
+        vdt = self.start_time
         when = _format_local(vdt) if vdt else ""
         return (
-            f"Visit {self.pk} for Patient {self.patient.first_name} "
-            f"{self.patient.last_name} on {when}"
+            f"Visit {self.pk} for Patient {self.patient.full_name} on {when}"
         )
 
     @property
     def end_time(self):
-        vdt = _ensure_datetime(self.start_time)
+        vdt = self.start_time
         if vdt and self.duration:
             return vdt + timedelta(minutes=self.duration)
         return None
 
     # Bootstrap badge style, calendar colour and calendar text colour per status.
     STATUS_STYLES = {
-        STATUS_SCHEDULED: ("primary", "#1d4f91", "#ffffff"),
-        STATUS_CHECKED_IN: ("info", "#0dcaf0", "#000000"),
-        STATUS_IN_PROGRESS: ("warning", "#fd7e14", "#000000"),
-        STATUS_COMPLETED: ("success", "#1f8a5b", "#ffffff"),
-        STATUS_CANCELLED: ("secondary", "#dee2e6", "#495057"),
-        STATUS_NO_SHOW: ("dark", "#6c757d", "#ffffff"),
+        STATUS_SCHEDULED: StatusStyle("primary", "#1d4f91", "#ffffff"),
+        STATUS_CHECKED_IN: StatusStyle("info", "#0dcaf0", "#000000"),
+        STATUS_IN_PROGRESS: StatusStyle("warning", "#fd7e14", "#000000"),
+        STATUS_COMPLETED: StatusStyle("success", "#1f8a5b", "#ffffff"),
+        STATUS_CANCELLED: StatusStyle("secondary", "#dee2e6", "#495057"),
+        STATUS_NO_SHOW: StatusStyle("dark", "#6c757d", "#ffffff"),
     }
 
     @property
+    def status_style(self):
+        return self.STATUS_STYLES.get(self.status, self.STATUS_STYLES[self.STATUS_SCHEDULED])
+
+    @property
     def status_badge(self):
-        return self.STATUS_STYLES.get(self.status, ("primary", "#1d4f91", "#ffffff"))[0]
+        return self.status_style.badge
 
     @property
     def status_color(self):
-        return self.STATUS_STYLES.get(self.status, ("primary", "#1d4f91", "#ffffff"))[1]
+        return self.status_style.color
 
     @property
     def status_text_color(self):
-        return self.STATUS_STYLES.get(self.status, ("primary", "#1d4f91", "#ffffff"))[2]
+        return self.status_style.text_color
 
     @property
     def is_active(self):
@@ -177,7 +193,7 @@ class Visit(models.Model):
 
     def clean(self):
         super().clean()
-        vdt = _ensure_datetime(self.start_time)
+        vdt = self.start_time
         if vdt and self.duration and self.room_id and self.is_active:
             end_time = vdt + timedelta(minutes=self.duration)
             exclude_id = None
@@ -198,24 +214,12 @@ class Visit(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.duration:
-            self.duration = 30
-        if isinstance(self.start_time, str):
-            self.start_time = parse_datetime(self.start_time)
+            self.duration = VISIT_DEFAULT_DURATION
         super().save(*args, **kwargs)
         if self.room_id and self.start_time:
             end_time = self.start_time + timedelta(minutes=self.duration)
-            Encounter.objects.update_or_create(
-                visit=self,
-                defaults={
-                    "room": self.room,
-                    "bed": None,
-                    "patient": self.patient,
-                    "doctor": self.doctor,
-                    "start_time": self.start_time,
-                    "end_time": end_time,
-                    "encounter_type": "visit",
-                },
-            )
+            sync_encounter(self, room=self.room, bed=None, start_time=self.start_time,
+                           end_time=end_time, encounter_type=Encounter.Type.VISIT)
 
 
 class Admission(models.Model):
@@ -224,7 +228,7 @@ class Admission(models.Model):
     bed = models.ForeignKey(Bed, on_delete=models.PROTECT)
     admission_date = models.DateTimeField()
     duration = models.PositiveIntegerField(
-        default=12, help_text=_("Duration in hours")
+        default=ADMISSION_DEFAULT_DURATION, help_text=_("Duration in hours")
     )
     discharge_date = models.DateTimeField(blank=True)
     reason = EncryptedTextField(max_length=1000, null=True)
@@ -235,14 +239,14 @@ class Admission(models.Model):
     history = HistoricalRecords()
 
     def __str__(self):
-        return f"Admission {self.pk} - {self.patient.first_name} {self.patient.last_name}"
+        return f"Admission {self.pk} - {self.patient.full_name}"
 
     def clean(self):
         super().clean()
-        self.discharge_date, self.duration = _compute_admission_dates(
+        self.discharge_date, self.duration = compute_admission_dates(
             self.admission_date, self.discharge_date, self.duration
         )
-        adm_date = _ensure_datetime(self.admission_date)
+        adm_date = self.admission_date
         dis_date = self.discharge_date
         if dis_date and adm_date and dis_date <= adm_date:
             raise ValidationError(
@@ -268,35 +272,22 @@ class Admission(models.Model):
             )
 
     def save(self, *args, **kwargs):
-        if isinstance(self.admission_date, str):
-            self.admission_date = parse_datetime(self.admission_date)
-        if isinstance(self.discharge_date, str):
-            self.discharge_date = parse_datetime(self.discharge_date)
-
-        self.discharge_date, self.duration = _compute_admission_dates(
+        self.discharge_date, self.duration = compute_admission_dates(
             self.admission_date, self.discharge_date, self.duration
         )
         super().save(*args, **kwargs)
         if self.bed_id and self.admission_date and self.discharge_date:
-            Encounter.objects.update_or_create(
-                admission=self,
-                defaults={
-                    "room": self.bed.room,
-                    "bed": self.bed,
-                    "patient": self.patient,
-                    "doctor": self.doctor,
-                    "start_time": self.admission_date,
-                    "end_time": self.discharge_date,
-                    "encounter_type": "admission",
-                },
-            )
+            sync_encounter(self, room=self.bed.room, bed=self.bed,
+                           start_time=self.admission_date, end_time=self.discharge_date,
+                           encounter_type=Encounter.Type.ADMISSION)
 
 
 class Encounter(models.Model):
-    ENCOUNTER_TYPE_CHOICES = [
-        ("visit", _("Visit")),
-        ("admission", _("Admission")),
-    ]
+    class Type(models.TextChoices):
+        VISIT = "visit", _("Visit")
+        ADMISSION = "admission", _("Admission")
+
+    ENCOUNTER_TYPE_CHOICES = Type.choices
 
     room = models.ForeignKey(
         Room, on_delete=models.CASCADE, related_name="encounters"
@@ -390,53 +381,26 @@ class Encounter(models.Model):
         # no visit, so they are never excluded here.
         base_qs = base_qs.exclude(visit__status__in=Visit.INACTIVE_STATUSES)
 
-        # 1. Examination room conflict
-        if room and room.room_type == "examination":
-            room_conflict = base_qs.filter(room=room).first()
-            if room_conflict:
-                conflicts["room"] = _(
-                    "Room '%(room)s' is already booked from %(start)s to %(end)s."
-                ) % {
-                    "room": room.name,
-                    "start": _format_local(room_conflict.start_time),
-                    "end": _format_local(room_conflict.end_time, "%H:%M"),
-                }
-
-        # 2. Ward bed conflict
-        if bed:
-            bed_conflict = base_qs.filter(bed=bed).first()
-            if bed_conflict:
-                conflicts["bed"] = _(
-                    "Bed '%(bed)s' is already occupied from %(start)s to %(end)s."
-                ) % {
-                    "bed": bed.label,
-                    "start": _format_local(bed_conflict.start_time),
-                    "end": _format_local(bed_conflict.end_time, "%H:%M"),
-                }
-
-        # 3. Doctor conflict
-        if doctor:
-            doctor_conflict = base_qs.filter(doctor=doctor).first()
-            if doctor_conflict:
-                conflicts["doctor"] = _(
-                    "Dr. %(doctor)s already has an encounter scheduled from %(start)s to %(end)s."
-                ) % {
-                    "doctor": f"{doctor.first_name} {doctor.last_name}",
-                    "start": _format_local(doctor_conflict.start_time),
-                    "end": _format_local(doctor_conflict.end_time, "%H:%M"),
-                }
-
-        # 4. Patient conflict
-        if patient:
-            patient_conflict = base_qs.filter(patient=patient).first()
-            if patient_conflict:
-                conflicts["patient"] = _(
-                    "Patient '%(patient)s' already has an encounter scheduled from %(start)s to %(end)s."
-                ) % {
-                    "patient": f"{patient.first_name} {patient.last_name}",
-                    "start": _format_local(patient_conflict.start_time),
-                    "end": _format_local(patient_conflict.end_time, "%H:%M"),
-                }
+        resources = (
+            ("room", room if room and room.room_type == Room.RoomType.EXAMINATION else None,
+             room.name if room else None,
+             _("Room '%(room)s' is already booked from %(start)s to %(end)s.")),
+            ("bed", bed, bed.label if bed else None,
+             _("Bed '%(bed)s' is already occupied from %(start)s to %(end)s.")),
+            ("doctor", doctor, doctor.full_name if doctor else None,
+             _("Dr. %(doctor)s already has an encounter scheduled from %(start)s to %(end)s.")),
+            ("patient", patient, patient.full_name if patient else None,
+             _("Patient '%(patient)s' already has an encounter scheduled from %(start)s to %(end)s.")),
+        )
+        for key, resource, name, message in resources:
+            if resource:
+                conflict = base_qs.filter(**{key: resource}).first()
+                if conflict:
+                    conflicts[key] = message % {
+                        key: name,
+                        "start": _format_local(conflict.start_time),
+                        "end": _format_local(conflict.end_time, "%H:%M"),
+                    }
 
         return conflicts
 
@@ -449,3 +413,18 @@ class Encounter(models.Model):
                 if key in conflicts:
                     errors[alias] = conflicts[key]
             raise ValidationError(errors)
+
+
+def sync_encounter(source, *, room, bed, start_time, end_time, encounter_type):
+    Encounter.objects.update_or_create(
+        **{encounter_type: source},
+        defaults={
+            "room": room,
+            "bed": bed,
+            "patient": source.patient,
+            "doctor": source.doctor,
+            "start_time": start_time,
+            "end_time": end_time,
+            "encounter_type": encounter_type,
+        },
+    )

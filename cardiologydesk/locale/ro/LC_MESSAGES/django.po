@@ -425,6 +425,10 @@ msgstr "Numele medicamentului"
 msgid "e.g. 10 mg"
 msgstr "ex. 10 mg"
 
+#: registryform/forms.py
+msgid "e.g. 30"
+msgstr "ex. 30"
+
 #: registryform/forms.py:286
 msgid "e.g. twice daily"
 msgstr "ex. de două ori pe zi"
@@ -744,6 +748,10 @@ msgstr "Citire"
 #: registryform/models.py:1027
 msgid "Create"
 msgstr "Creare"
+
+#: registryform/models/audit.py
+msgid "Submit"
+msgstr "Trimitere"
 
 #: registryform/models.py:1028
 msgid "Update"

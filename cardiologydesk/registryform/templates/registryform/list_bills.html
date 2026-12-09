@@ -7,7 +7,7 @@
     {% elif selected_admission %}
         {% trans "Bills for Admission" %} #{{ selected_admission.pk }}
     {% elif selected_patient %}
-        {% trans "Bills for" %} {{ selected_patient.first_name }} {{ selected_patient.last_name }}
+        {% trans "Bills for" %} {{ selected_patient.full_name }}
     {% else %}
         {% trans "Bills" %}
     {% endif %} — CardiologyDesk
@@ -21,7 +21,7 @@
         {% elif selected_admission %}
             {% trans "Bills for Admission" %} #{{ selected_admission.pk }}
         {% elif selected_patient %}
-            {% trans "Bills for" %} {{ selected_patient.first_name }} {{ selected_patient.last_name }}
+            {% trans "Bills for" %} {{ selected_patient.full_name }}
         {% else %}
             {% trans "Bills" %}
         {% endif %}
@@ -89,7 +89,7 @@
             <tr{% if bill.status == "unpaid" %} class="table-warning"{% endif %}>
                 <td>{{ bill.invoice_label }}</td>
                 <td>
-                    {{ bill.patient.first_name }} {{ bill.patient.last_name }}
+                    {{ bill.patient.full_name }}
                 </td>
                 <td>{{ bill.consultation_code.code }}</td>
                 <td>

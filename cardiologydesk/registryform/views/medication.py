@@ -1,5 +1,4 @@
 
-from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.shortcuts import get_object_or_404
@@ -20,6 +19,7 @@ from ..models import (
     MedicationPlan,
     Patient,
 )
+from .mixins import DeleteSuccessMessageMixin
 from .params import _query_id
 
 
@@ -29,7 +29,7 @@ class MedicationPlanView(LoginRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         patient = get_object_or_404(Patient, pk=self.kwargs["patient_pk"])
-        plan, _ = MedicationPlan.objects.get_or_create(patient=patient)
+        plan, _created = MedicationPlan.objects.get_or_create(patient=patient)
         context["patient"] = patient
         context["plan"] = plan
         context["entries"] = plan.entries.all()
@@ -59,7 +59,6 @@ class MedicationEntryCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateV
         return context
 
     def get_success_url(self):
-        assert self.object is not None
         plan = self.object.plan
         return reverse(
             "medication_plan", kwargs={"patient_pk": plan.patient_id}
@@ -83,13 +82,11 @@ class MedicationEntryEditView(LoginRequiredMixin, SuccessMessageMixin, UpdateVie
         )
 
 
-class MedicationEntryDeleteView(LoginRequiredMixin, DeleteView):
+class MedicationEntryDeleteView(LoginRequiredMixin, DeleteSuccessMessageMixin, DeleteView):
     model = MedicationEntry
     template_name = "registryform/confirm_delete.html"
 
-    def form_valid(self, form):
-        messages.success(self.request, _("Medication removed successfully."))
-        return super().form_valid(form)
+    delete_success_message = _("Medication removed successfully.")
 
     def get_success_url(self):
         return reverse(

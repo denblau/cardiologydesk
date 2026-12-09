@@ -160,6 +160,7 @@ Translation files live in `cardiologydesk/locale/ro/`.
 
 ## Working Conventions
 
+- **Clean code conventions:** Parse query-string values with the shared parsing helpers; don't repeat strings, durations, messages or formulas. Put display formatting such as `full_name` on models, not in templates. Use `TextChoices` instead of string literals, name new fields in snake_case for what they hold, and follow the newest pattern in the codebase rather than the oldest.
 - Match existing style in models, views, forms, templates, and tests.
 - Keep changes minimal and focused on the task.
 - Templates extend `base.html`, use vendored third-party assets from `static/vendor/` (e.g. Bootstrap, FullCalendar, or any other library as needed), and include `{% csrf_token %}` in every POST form.

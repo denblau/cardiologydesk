@@ -1,5 +1,3 @@
-from datetime import date
-
 from django.db import models
 from django.utils import timezone
 from encrypted_model_fields.fields import (
@@ -19,7 +17,11 @@ class Patient(models.Model):
     history = HistoricalRecords()
 
     def __str__(self):
-        return f"Patient {self.pk}  - {self.first_name} {self.last_name}"
+        return f"Patient {self.pk} - {self.full_name}"
+
+    @property
+    def full_name(self):
+        return f"{self.first_name} {self.last_name}"
 
     @property
     def computed_age(self):
@@ -30,7 +32,7 @@ class Patient(models.Model):
         dob = self.date_of_birth
         if not dob:
             return None
-        today = date.today()
+        today = timezone.localdate()
         if hasattr(dob, "date"):
             dob = dob.date()
         return today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))

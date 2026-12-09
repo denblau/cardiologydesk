@@ -36,7 +36,7 @@ def _filter_resource_queryset(qs, resource):
 
 
 def _encounter_event(encounter):
-    patient_name = f"{encounter.patient.first_name} {encounter.patient.last_name}"
+    patient_name = encounter.patient.full_name
     type_label = str(encounter.get_encounter_type_display())
     if encounter.visit_id:
         edit_url = reverse("visit_edit", args=[encounter.visit_id])
@@ -68,7 +68,7 @@ def _encounter_event(encounter):
         "classNames": class_names,
         "extendedProps": {
             "patient_id": encounter.patient_id,
-            "doctor": f"{encounter.doctor.first_name} {encounter.doctor.last_name}"
+            "doctor": encounter.doctor.full_name
             if encounter.doctor
             else "",
             "room": encounter.room.name if encounter.room else "",
@@ -86,12 +86,12 @@ class ScheduleView(LoginRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["rooms"] = Room.objects.filter(room_type="examination").order_by("name")
+        context["rooms"] = Room.objects.examination()
         context["doctors"] = Doctor.objects.order_by("last_name", "first_name", "pk")
         context["initial_date"] = self.request.GET.get("date", "")
         context["time_zone"] = settings.TIME_ZONE
         context["visit_statuses"] = [
-            (label, Visit.STATUS_STYLES[value][1])
+            (label, Visit.STATUS_STYLES[value].color)
             for value, label in Visit.STATUS_CHOICES
         ]
         return context

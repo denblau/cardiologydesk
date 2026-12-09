@@ -26,22 +26,36 @@ class Doctor(models.Model):
 
     history = HistoricalRecords()
 
+    @property
+    def full_name(self):
+        return f"{self.first_name} {self.last_name}"
+
     def __str__(self):
-        return f"Dr. {self.first_name} {self.last_name}"
+        return f"Dr. {self.full_name}"
+
+
+class RoomQuerySet(models.QuerySet):
+    def examination(self):
+        return self.filter(room_type=Room.RoomType.EXAMINATION).order_by("name")
+
+    def wards(self):
+        return self.filter(room_type=Room.RoomType.WARD).order_by("name")
 
 
 class Room(models.Model):
-    ROOM_TYPE_CHOICES = [
-        ("examination", _("Examination")),
-        ("ward", _("Ward")),
-    ]
+    class RoomType(models.TextChoices):
+        EXAMINATION = "examination", _("Examination")
+        WARD = "ward", _("Ward")
+
+    ROOM_TYPE_CHOICES = RoomType.choices
 
     name = models.CharField(max_length=100)
     location = models.CharField(max_length=200, blank=True)
     room_type = models.CharField(
-        max_length=20, choices=ROOM_TYPE_CHOICES, default="examination"
+        max_length=20, choices=RoomType.choices, default=RoomType.EXAMINATION
     )
 
+    objects = RoomQuerySet.as_manager()
     history = HistoricalRecords()
 
     def __str__(self):
@@ -53,7 +67,7 @@ class Bed(models.Model):
     room = models.ForeignKey(
         Room,
         on_delete=models.CASCADE,
-        limit_choices_to={"room_type": "ward"},
+        limit_choices_to={"room_type": Room.RoomType.WARD},
         related_name="beds",
     )
 

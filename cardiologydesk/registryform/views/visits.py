@@ -1,4 +1,4 @@
-from datetime import datetime, time, timedelta
+from datetime import timedelta
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -24,13 +24,21 @@ from ..models import (
     Doctor,
     Room,
     Visit,
+    local_day_range,
 )
-from .mixins import CreatedByMixin, PatientDatalistMixin, ProtectedDeleteMixin, SearchableListMixin
+from .mixins import (
+    CreatedByMixin,
+    InitialFromQueryMixin,
+    PatientDatalistMixin,
+    ProtectedDeleteMixin,
+    SearchableListMixin,
+)
 from .params import _parse_positive_int, _parse_query_date, _parse_query_datetime, _query_id
 
 
 class VisitCreateView(
-    LoginRequiredMixin, CreatedByMixin, PatientDatalistMixin, SuccessMessageMixin, CreateView
+    LoginRequiredMixin, CreatedByMixin, PatientDatalistMixin, InitialFromQueryMixin,
+    SuccessMessageMixin, CreateView
 ):
     model = Visit
     form_class = VisitForm
@@ -38,24 +46,11 @@ class VisitCreateView(
     success_url = reverse_lazy("visit_list")
     success_message = _("Visit saved successfully.")
 
-    def get_initial(self):
-        initial = super().get_initial()
-        patient = _query_id(self.request, "patient")
-        if patient:
-            initial["patient"] = patient
-        room = _query_id(self.request, "room")
-        if room:
-            initial["room"] = room
-        doctor = _query_id(self.request, "doctor")
-        if doctor:
-            initial["doctor"] = doctor
-        duration = _parse_positive_int(self.request.GET.get("duration"))
-        if duration:
-            initial["duration"] = duration
-        start_time = _parse_query_datetime(self.request.GET.get("start_time", ""))
-        if start_time:
-            initial["start_time"] = start_time
-        return initial
+    initial_from_query = {
+        "patient": _parse_positive_int, "room": _parse_positive_int,
+        "doctor": _parse_positive_int, "duration": _parse_positive_int,
+        "start_time": _parse_query_datetime,
+    }
 
 
 class VisitListView(LoginRequiredMixin, SearchableListMixin, ListView):
@@ -105,8 +100,7 @@ class VisitTodayView(LoginRequiredMixin, ListView):
 
     def get_queryset(self):
         day = self.get_day()
-        start = timezone.make_aware(datetime.combine(day, time.min))
-        end = start + timedelta(days=1)
+        start, end = local_day_range(day)
         qs = (
             Visit.objects.filter(start_time__gte=start, start_time__lt=end)
             .select_related("patient", "doctor", "room")
@@ -133,7 +127,7 @@ class VisitTodayView(LoginRequiredMixin, ListView):
             prev_day=day - timedelta(days=1),
             next_day=day + timedelta(days=1),
             doctors=Doctor.objects.order_by("last_name", "first_name", "pk"),
-            rooms=Room.objects.filter(room_type="examination").order_by("name"),
+            rooms=Room.objects.examination(),
             selected_doctor=doctor_raw,
             selected_room=self.request.GET.get("room", ""),
             status_counts=[
@@ -160,7 +154,7 @@ class VisitStatusView(LoginRequiredMixin, View):
                 request,
                 _("%(patient)s: %(status)s.")
                 % {
-                    "patient": f"{visit.patient.first_name} {visit.patient.last_name}",
+                    "patient": visit.patient.full_name,
                     "status": visit.get_status_display(),
                 },
             )
