@@ -2,6 +2,8 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
+from django.contrib.staticfiles import finders
+from django.templatetags.static import static
 from django.test import TestCase
 from django.utils import timezone
 
@@ -31,6 +33,14 @@ class SiteMenuTests(TestCase):
         self.assertNotContains(response, 'href="/patients/"')
         self.assertNotContains(response, 'href="/visit/new/"')
         self.assertContains(response, 'href="/accounts/login/"')
+
+    def test_favicon_is_available_on_public_and_authenticated_pages(self):
+        icon = "images/favicon.svg"
+        self.assertIsNotNone(finders.find(icon))
+        link = f'<link rel="icon" type="image/svg+xml" href="{static(icon)}">'
+        self.assertContains(self.client.get("/"), link, html=True)
+        self.client.force_login(self.user)
+        self.assertContains(self.client.get("/desk/"), link, html=True)
 
     def test_signed_in_menu_lists_sections_and_quick_actions(self):
         self.client.force_login(self.user)
