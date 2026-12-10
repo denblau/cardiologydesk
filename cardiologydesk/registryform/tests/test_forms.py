@@ -323,6 +323,31 @@ class FormTemplatesRenderTest(TestCase):
                 for name in form_class.base_fields:
                     self.assertContains(response, f'name="{name}"', count=1)
 
+    def test_patient_edit_page_sizes_fields(self):
+        response = self.client.get(f"/patient/edit/{self.patient.pk}/")
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        expected = {
+            "first_name": "col-md-6",
+            "last_name": "col-md-6",
+            "cnp": "col-md-4",
+            "date_of_birth": "col-md-4",
+            "sex": "col-md-4",
+            "phone": "col-md-4",
+            "email": "col-md-8",
+            "emergency_contact_name": "col-md-8",
+            "emergency_contact_phone": "col-md-4",
+            "insurance_house": "col-md-4",
+            "private_insurer": "col-md-5",
+        }
+        for name in ("emergency_contact_name", "insurance_house", "private_insurer"):
+            self.assertRegex(html, rf'<input[^>]*id="id_{name}"')
+        for name, col in expected.items():
+            with self.subTest(field=name):
+                label = html.index(f'for="id_{name}"')
+                wrapper = html[html.rindex('<div class="mb-3', 0, label):label]
+                self.assertIn(col, wrapper)
+
     def test_bill_form_selects_use_form_select(self):
         response = self.client.get("/bill/new/")
         self.assertContains(response, 'class="form-select"')
@@ -373,6 +398,19 @@ class FormUnitSuffixTest(TestCase):
         self.assertContains(response, "TA sistolică")
         self.assertContains(response, '<span class="input-group-text">resp/min</span>')
         self.assertContains(response, "IMC")
+
+
+class PatientFormWidgetTest(TestCase):
+
+    def test_short_text_fields_are_single_line_inputs(self):
+        form = PatientForm()
+        for name in ('emergency_contact_name', 'insurance_house', 'private_insurer'):
+            self.assertIsInstance(form.fields[name].widget, forms.TextInput, name)
+
+    def test_long_text_fields_stay_textareas(self):
+        form = PatientForm()
+        for name in ('address', 'medical_history'):
+            self.assertIsInstance(form.fields[name].widget, forms.Textarea, name)
 
 
 class LocalTimeZoneDisplayTest(TestCase):
