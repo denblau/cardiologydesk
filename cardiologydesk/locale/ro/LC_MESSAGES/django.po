@@ -16,6 +16,42 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n==1?0:(((n%100>19)||((n%100==0)&&(n!=0)))?2:1));\n"
 
+msgid "CNP"
+msgstr "CNP"
+
+msgid "Sex"
+msgstr "Sex"
+
+msgid "Male"
+msgstr "Masculin"
+
+msgid "Female"
+msgstr "Feminin"
+
+msgid "Phone"
+msgstr "Telefon"
+
+msgid "Address"
+msgstr "Adresă"
+
+msgid "Emergency contact name"
+msgstr "Numele persoanei de contact în caz de urgență"
+
+msgid "Emergency contact phone"
+msgstr "Telefonul persoanei de contact în caz de urgență"
+
+msgid "CNAS insured"
+msgstr "Asigurat CNAS"
+
+msgid "Insurance house"
+msgstr "Casa de asigurări"
+
+msgid "Private insurer"
+msgstr "Asigurător privat"
+
+msgid "Enter a valid Romanian personal identification number (CNP)."
+msgstr "Introduceți un cod numeric personal (CNP) valid."
+
 #: accounts/forms.py:17 accounts/templates/accounts/login.html:22
 msgid "Username or email"
 msgstr "Nume de utilizator sau email"

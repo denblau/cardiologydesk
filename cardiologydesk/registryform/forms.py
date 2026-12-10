@@ -17,6 +17,7 @@ from .models import (
     Visit,
     compute_admission_dates,
 )
+from .validators import cnp_birth_date, validate_cnp
 
 DATETIME_LOCAL_FORMAT = '%Y-%m-%dT%H:%M'
 
@@ -29,9 +30,36 @@ class PatientChoiceField(forms.ModelChoiceField):
 
 class PatientForm(FormControlMixin, forms.ModelForm):
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['date_of_birth'].required = False
+
+    def clean_cnp(self):
+        cnp = self.cleaned_data['cnp']
+        if cnp:
+            validate_cnp(cnp)
+        return cnp
+
+    def clean(self):
+        cleaned_data = super().clean()
+        cnp = cleaned_data.get('cnp')
+        if cnp:
+            if not cleaned_data.get('date_of_birth'):
+                cleaned_data['date_of_birth'] = cnp_birth_date(cnp)
+            if not cleaned_data.get('sex'):
+                if cnp[0] in '1357':
+                    cleaned_data['sex'] = Patient.Sex.MALE
+                elif cnp[0] in '2468':
+                    cleaned_data['sex'] = Patient.Sex.FEMALE
+        return cleaned_data
+
     class Meta:
         model = Patient
-        fields = ['first_name', 'last_name', 'medical_history', 'date_of_birth']
+        fields = [
+            'first_name', 'last_name', 'date_of_birth', 'cnp', 'sex',
+            'phone', 'email', 'address', 'emergency_contact_name', 'emergency_contact_phone',
+            'cnas_insured', 'insurance_house', 'private_insurer', 'medical_history',
+        ]
         labels = {
             'first_name': _('First Name'),
             'last_name': _('Last Name'),
@@ -44,7 +72,11 @@ class PatientForm(FormControlMixin, forms.ModelForm):
             'last_name': forms.TextInput(attrs={'placeholder': _('Last name')}),
             'medical_history': forms.Textarea(attrs={'rows': 4, 'placeholder': _('Medical history (optional)')}),
             'date_of_birth': forms.DateInput(attrs={'type': 'date'}),
-
+            'cnp': forms.TextInput(attrs={'inputmode': 'numeric', 'autocomplete': 'off'}),
+            'phone': forms.TextInput(attrs={'type': 'tel'}),
+            'email': forms.EmailInput(),
+            'address': forms.Textarea(attrs={'rows': 2}),
+            'emergency_contact_phone': forms.TextInput(attrs={'type': 'tel'}),
         }
 
 

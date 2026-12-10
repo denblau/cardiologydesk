@@ -1,6 +1,8 @@
 from datetime import date, timedelta
 from unittest.mock import patch
 
+from django.core.exceptions import ValidationError
+from django.db import connection
 from django.test import TestCase
 from django.utils import timezone
 
@@ -8,6 +10,35 @@ from ..forms import PatientForm
 from ..models import (
     Patient,
 )
+from ..validators import validate_cnp
+
+
+def make_cnp(prefix):
+    remainder = sum(int(a) * int(b) for a, b in zip(prefix, "279146358279", strict=True)) % 11
+    return prefix + str(1 if remainder == 10 else remainder)
+
+
+class CNPValidationTest(TestCase):
+    def test_valid_centuries_and_checksum_remainder_ten(self):
+        for prefix in ("190010101001", "290010101001", "304022901001", "404022901001",
+                       "500022901001", "600022901001", "700022901001", "800022901001",
+                       "900022901001", "190010101002"):
+            with self.subTest(prefix=prefix):
+                validate_cnp(make_cnp(prefix))
+
+    def test_invalid_values(self):
+        for cnp in ("", "123", "a" * 13, "١" * 13, "0" * 13,
+                    make_cnp("190023001001"), make_cnp("190010100001"),
+                    make_cnp("190010101000"), make_cnp("190010101001")[:-1] + "9"):
+            with self.subTest(cnp=cnp), self.assertRaises(ValidationError):
+                validate_cnp(cnp)
+
+    def test_model_validation_rejects_invalid_cnp(self):
+        patient = Patient(first_name="Ana", last_name="Pop", date_of_birth=date(1990, 1, 1),
+                          medical_history="None", cnp="123")
+        with self.assertRaises(ValidationError) as error:
+            patient.full_clean()
+        self.assertIn("cnp", error.exception.message_dict)
 
 
 class PatientComputedAgeTest(TestCase):
@@ -127,7 +158,9 @@ class PatientFormTest(TestCase):
         form = PatientForm()
         self.assertEqual(
             list(form.fields.keys()),
-            ["first_name", "last_name", "medical_history", "date_of_birth"],
+            ["first_name", "last_name", "date_of_birth", "cnp", "sex", "phone", "email",
+             "address", "emergency_contact_name", "emergency_contact_phone", "cnas_insured",
+             "insurance_house", "private_insurer", "medical_history"],
         )
 
     def test_patient_form_template_renders_expected_inputs(self):
@@ -144,3 +177,69 @@ class PatientFormTest(TestCase):
         self.assertContains(response, 'id="id_last_name"')
         self.assertContains(response, 'id="id_medical_history"')
         self.assertContains(response, 'id="id_date_of_birth"')
+        for field in ("cnp", "sex", "phone", "email", "address", "emergency_contact_name",
+                      "emergency_contact_phone", "cnas_insured", "insurance_house", "private_insurer"):
+            self.assertContains(response, f'id="id_{field}"')
+
+    def test_cnp_prefills_only_missing_demographics(self):
+        data = {"first_name": "Ana", "last_name": "Pop", "medical_history": "None", "cnp": make_cnp("290010101001")}
+        form = PatientForm(data)
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["date_of_birth"], date(1990, 1, 1))
+        self.assertEqual(form.cleaned_data["sex"], Patient.Sex.FEMALE)
+        data.update(date_of_birth="1985-02-03", sex=Patient.Sex.MALE)
+        form = PatientForm(data)
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["date_of_birth"], date(1985, 2, 3))
+        self.assertEqual(form.cleaned_data["sex"], Patient.Sex.MALE)
+
+    def test_ambiguous_century_and_sex_are_not_guessed(self):
+        for prefix, sex in (("700022901001", Patient.Sex.MALE), ("800022901001", Patient.Sex.FEMALE),
+                            ("900022901001", "")):
+            form = PatientForm({"first_name": "Ana", "last_name": "Pop", "medical_history": "None",
+                                "cnp": make_cnp(prefix)})
+            self.assertTrue(form.is_valid(), form.errors)
+            self.assertIsNone(form.cleaned_data["date_of_birth"])
+            self.assertEqual(form.cleaned_data["sex"], sex)
+
+    def test_invalid_cnp_and_email_are_rejected(self):
+        form = PatientForm({"first_name": "Ana", "last_name": "Pop", "medical_history": "None",
+                            "cnp": "123", "email": "not-an-email"})
+        self.assertFalse(form.is_valid())
+        self.assertIn("cnp", form.errors)
+        self.assertIn("email", form.errors)
+
+    def test_demographics_saved_encrypted_and_rendered_on_edit(self):
+        from django.contrib.auth import get_user_model
+
+        user = get_user_model().objects.create_user(username="demographics")
+        self.client.force_login(user)
+        values = {
+            "first_name": "Ana", "last_name": "Pop", "medical_history": "None",
+            "cnp": make_cnp("290010101001"), "phone": "0700000000", "email": "ana@example.com",
+            "address": "Example address", "emergency_contact_name": "Emergency person",
+            "emergency_contact_phone": "0711111111", "cnas_insured": "True",
+            "insurance_house": "Example house", "private_insurer": "Example insurer",
+        }
+        response = self.client.post("/patient/new/", values)
+        self.assertEqual(response.status_code, 302)
+        patient = Patient.objects.get(first_name="Ana")
+        self.assertTrue(patient.cnas_insured)
+        self.assertEqual(patient.date_of_birth, date(1990, 1, 1))
+        encrypted = ("cnp", "phone", "email", "address", "emergency_contact_name",
+                     "emergency_contact_phone", "insurance_house", "private_insurer")
+        with connection.cursor() as cursor:
+            cursor.execute(f"SELECT {', '.join(encrypted)} FROM registryform_patient WHERE id = %s", [patient.pk])
+            stored = cursor.fetchone()
+        for field, ciphertext in zip(encrypted, stored, strict=True):
+            self.assertEqual(getattr(patient, field), values[field])
+            self.assertNotIn(values[field], str(ciphertext))
+        historical = patient.history.first()
+        self.assertEqual(historical.cnp, values["cnp"])
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT cnp FROM registryform_historicalpatient WHERE history_id = %s",
+                           [historical.history_id])
+            self.assertNotIn(values["cnp"], str(cursor.fetchone()[0]))
+        response = self.client.get(f"/patient/edit/{patient.pk}/")
+        for field in encrypted:
+            self.assertContains(response, values[field])

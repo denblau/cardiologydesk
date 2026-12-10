@@ -47,6 +47,16 @@ erDiagram
         string last_name
         encrypted medical_history
         encrypted date_of_birth
+        encrypted cnp
+        string sex "male | female | blank"
+        encrypted phone
+        encrypted email
+        encrypted address
+        encrypted emergency_contact_name
+        encrypted emergency_contact_phone
+        bool cnas_insured "nullable, unknown when unset"
+        encrypted insurance_house
+        encrypted private_insurer
         datetime registration_date
     }
 
@@ -225,7 +235,8 @@ erDiagram
 
 ## Notes
 
-- Fields marked **`encrypted`** use `django-encrypted-model-fields` and are stored ciphertext-only in the database (`Patient.medical_history`, `Patient.date_of_birth`, `Visit.details`, `Admission.reason`, `Admission.notes`, `MedicationEntry.name`, `MedicationEntry.quantity`, `MedicationEntry.frequency`, `MedicationEntry.extra_indications`, `ClinicalMeasurement.notes`).
+- Fields marked **`encrypted`** use `django-encrypted-model-fields` and are stored ciphertext-only in the database, including patient CNP, contact and insurance details.
+- A valid CNP can fill a missing date of birth and sex on the patient form without overriding supplied values. For CNPs whose century is not encoded, the date of birth is not inferred; sex is not inferred from a CNP starting with 9.
 - `Encounter` represents a scheduled booking in a `Room` (examination room for visits, bed in ward room for admissions). Every `Room` tracks its scheduled bookings via `room.encounters`. `Encounter` enforces non-overlapping bookings via validation logic and constraints (`start_time < end_time` and XOR on `visit`/`admission`).
 - `Visit.status` workflow: `scheduled` → `checked_in` → `in_progress` → `completed`, plus `cancelled` / `no_show` (allowed moves are in `Visit.TRANSITIONS`, applied with `Visit.set_status()`; backward moves undo mis-clicks). Cancelled and no-show visits keep their `Encounter` (still in history and on the calendar) but are excluded from conflict checks, so their slot can be rebooked. Reinstating one re-runs conflict detection.
 - `Visit.room` is limited to examination rooms (`room_type = 'examination'`) and is mandatory. `Visit.duration` is mandatory with a default of 30 minutes.

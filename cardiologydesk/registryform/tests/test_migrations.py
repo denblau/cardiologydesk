@@ -158,3 +158,39 @@ class RenameLegacyFieldsMigrationTests(TransactionTestCase):
         self.assertEqual(visit.patient_id, self.ids["patient"])
         self.assertEqual(visit.start_time, self.start)
         self.assertIsNotNone(visit.created_at)
+
+
+class PatientDemographicsMigrationTests(TransactionTestCase):
+    migrate_from = ("registryform", "0013_alter_auditlog_action")
+    migrate_to = ("registryform", "0014_historicalpatient_address_and_more")
+
+    def setUp(self):
+        executor = MigrationExecutor(connection)
+        executor.migrate([self.migrate_from])
+        apps = executor.loader.project_state([self.migrate_from]).apps
+        patient = apps.get_model("registryform", "Patient").objects.create(
+            first_name="Ana", last_name="Pop", date_of_birth=date(1960, 5, 17), medical_history="History",
+        )
+        self.patient_id = patient.pk
+        apps.get_model("registryform", "HistoricalPatient").objects.create(
+            id=patient.pk, first_name=patient.first_name, last_name=patient.last_name,
+            date_of_birth=patient.date_of_birth, medical_history=patient.medical_history,
+            registration_date=patient.registration_date, history_date=timezone.now(), history_type="+",
+        )
+
+    def tearDown(self):
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        executor.migrate(executor.loader.graph.leaf_nodes())
+
+    def test_existing_patient_and_history_are_preserved(self):
+        executor = MigrationExecutor(connection)
+        executor.migrate([self.migrate_to])
+        apps = executor.loader.project_state([self.migrate_to]).apps
+        for model in ("Patient", "HistoricalPatient"):
+            patient = apps.get_model("registryform", model).objects.get(id=self.patient_id)
+            self.assertEqual(patient.date_of_birth, date(1960, 5, 17))
+            self.assertEqual(patient.medical_history, "History")
+            self.assertIsNone(patient.cnp)
+            self.assertIsNone(patient.cnas_insured)
+            self.assertEqual(patient.sex, "")
