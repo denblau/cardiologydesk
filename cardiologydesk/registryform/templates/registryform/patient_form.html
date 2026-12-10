@@ -15,27 +15,27 @@
     {% include "includes/form_errors.html" %}
 
     <div class="row">
-        {% include "includes/form_field.html" with field=form.first_name wrapper_class="col-md-4" %}
-        {% include "includes/form_field.html" with field=form.last_name wrapper_class="col-md-4" %}
-        {% include "includes/form_field.html" with field=form.date_of_birth wrapper_class="col-md-4" %}
+        {% include "includes/form_field.html" with field=form.first_name wrapper_class="col-md-6" %}
+        {% include "includes/form_field.html" with field=form.last_name wrapper_class="col-md-6" %}
     </div>
     <div class="row">
-        {% include "includes/form_field.html" with field=form.cnp wrapper_class="col-md-4" %}
-        {% include "includes/form_field.html" with field=form.sex wrapper_class="col-md-4" %}
+        {% include "includes/form_field.html" with field=form.cnp wrapper_class="col-sm-6 col-md-4" %}
+        {% include "includes/form_field.html" with field=form.date_of_birth wrapper_class="col-sm-6 col-md-4" %}
+        {% include "includes/form_field.html" with field=form.sex wrapper_class="col-sm-6 col-md-4" %}
     </div>
     <div class="row">
-        {% include "includes/form_field.html" with field=form.phone wrapper_class="col-md-6" %}
-        {% include "includes/form_field.html" with field=form.email wrapper_class="col-md-6" %}
+        {% include "includes/form_field.html" with field=form.phone wrapper_class="col-md-4" %}
+        {% include "includes/form_field.html" with field=form.email wrapper_class="col-md-8" %}
     </div>
     {% include "includes/form_field.html" with field=form.address %}
     <div class="row">
-        {% include "includes/form_field.html" with field=form.emergency_contact_name wrapper_class="col-md-6" %}
-        {% include "includes/form_field.html" with field=form.emergency_contact_phone wrapper_class="col-md-6" %}
+        {% include "includes/form_field.html" with field=form.emergency_contact_name wrapper_class="col-md-8" %}
+        {% include "includes/form_field.html" with field=form.emergency_contact_phone wrapper_class="col-md-4" %}
     </div>
     <div class="row">
-        {% include "includes/form_field.html" with field=form.cnas_insured wrapper_class="col-md-4" %}
-        {% include "includes/form_field.html" with field=form.insurance_house wrapper_class="col-md-4" %}
-        {% include "includes/form_field.html" with field=form.private_insurer wrapper_class="col-md-4" %}
+        {% include "includes/form_field.html" with field=form.cnas_insured wrapper_class="col-sm-4 col-md-3" %}
+        {% include "includes/form_field.html" with field=form.insurance_house wrapper_class="col-sm-8 col-md-4" %}
+        {% include "includes/form_field.html" with field=form.private_insurer wrapper_class="col-md-5" %}
     </div>
     {% include "includes/form_field.html" with field=form.medical_history %}
 

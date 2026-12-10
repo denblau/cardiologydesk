@@ -76,6 +76,9 @@ class PatientForm(FormControlMixin, forms.ModelForm):
             'phone': forms.TextInput(attrs={'type': 'tel'}),
             'email': forms.EmailInput(),
             'address': forms.Textarea(attrs={'rows': 2}),
+            'emergency_contact_name': forms.TextInput(),
+            'insurance_house': forms.TextInput(),
+            'private_insurer': forms.TextInput(),
             'emergency_contact_phone': forms.TextInput(attrs={'type': 'tel'}),
         }
 
