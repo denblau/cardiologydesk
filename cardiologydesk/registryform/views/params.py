@@ -30,6 +30,11 @@ def _query_id(request, name):
     return _parse_positive_int(request.GET.get(name))
 
 
+def _query_flag(request, name):
+    """Read an on/off checkbox from the query string: "1", "on" or "true" mean on."""
+    return request.GET.get(name, "").strip().lower() in ("1", "on", "true")
+
+
 def _parse_query_datetime(value):
     """Parse an ISO datetime query param; naive values are local (settings.TIME_ZONE)."""
     if not value:

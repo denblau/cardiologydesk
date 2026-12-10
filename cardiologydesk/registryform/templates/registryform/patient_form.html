@@ -10,6 +10,19 @@
     {% if form.instance.pk %}{% trans "Edit Patient" %}{% else %}{% trans "Add New Patient" %}{% endif %}
 </h1>
 
+{% if form.instance.is_archived %}
+<div class="alert alert-warning d-flex flex-wrap align-items-center gap-2" role="status">
+    <i class="bi bi-archive" aria-hidden="true"></i>
+    <span class="me-auto">
+        {% blocktrans with date=form.instance.archived_at|date:"Y-m-d" %}This patient was archived on {{ date }}. Their records are kept, but they can't get new visits or admissions.{% endblocktrans %}
+    </span>
+    <form method="post" action="{% url 'patient_restore' form.instance.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-outline-primary">{% trans "Restore" %}</button>
+    </form>
+</div>
+{% endif %}
+
 <form method="post">
     {% csrf_token %}
     {% include "includes/form_errors.html" %}
@@ -46,9 +59,9 @@
         <a class="btn btn-outline-secondary" href="{% url 'patient_list' %}">
             {% trans "Cancel" %}
         </a>
-        {% if form.instance.pk %}
-        <a class="btn btn-outline-danger ms-auto" href="{% url 'patient_delete' form.instance.pk %}">
-            {% trans "Delete" %}
+        {% if form.instance.pk and not form.instance.is_archived %}
+        <a class="btn btn-outline-danger ms-auto" href="{% url 'patient_archive' form.instance.pk %}">
+            <i class="bi bi-archive" aria-hidden="true"></i> {% trans "Archive" %}
         </a>
         {% endif %}
     </div>

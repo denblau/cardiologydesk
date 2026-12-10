@@ -145,22 +145,23 @@ class SaveRedirectAndMessageTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'value="2026-03-20T09:00"')
 
-    def test_patient_delete_redirects_to_list_with_success_message(self):
+    def test_patient_archive_redirects_to_list_with_success_message(self):
         patient = Patient.objects.create(
-            first_name="Delete",
+            first_name="Archive",
             last_name="Patient",
             medical_history="Initial",
             date_of_birth="1980-01-01",
         )
 
         response = self.client.post(
-            f"/patient/delete/{patient.pk}/",
+            f"/patient/archive/{patient.pk}/",
             follow=True,
         )
 
         self.assertRedirects(response, "/patients/")
-        self.assertContains(response, "Patient deleted successfully.")
-        self.assertFalse(Patient.objects.filter(pk=patient.pk).exists())
+        self.assertContains(response, "Archive Patient was archived.")
+        patient.refresh_from_db()
+        self.assertTrue(patient.is_archived)
 
     def test_visit_delete_redirects_to_list_with_success_message(self):
         patient = Patient.objects.create(

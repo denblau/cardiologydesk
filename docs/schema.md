@@ -58,6 +58,9 @@ erDiagram
         encrypted insurance_house
         encrypted private_insurer
         datetime registration_date
+        bool is_archived "default false; archived patients can't be booked"
+        datetime archived_at "nullable"
+        int archived_by_id FK "nullable, CustomUser"
     }
 
     Doctor {
@@ -205,6 +208,7 @@ erDiagram
     CustomUser ||--o{ RegistrationToken : "created_by"
     CustomUser |o--o{ FailedLoginAttempt : "failed_login_attempts"
     CustomUser |o--o| Doctor          : "doctor_profile"
+    CustomUser |o--o{ Patient         : "archived_by"
     CustomUser |o--o{ Visit           : "created_by"
     CustomUser |o--o{ Admission       : "created_by"
     CustomUser |o--o{ Bill            : "created_by"

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Archive patient" %} — CardiologyDesk{% endblock %}
+
+{% block content %}
+<div class="col-lg-6">
+    <h1 class="h3 mb-3">{% trans "Archive patient" %}</h1>
+    <div class="card">
+        <div class="card-body">
+            {% if upcoming_visits or upcoming_admissions %}
+            <div class="alert alert-danger" role="alert">
+                <p class="mb-2">
+                    {% blocktrans with name=object.full_name %}{{ name }} can't be archived yet. Cancel or move these upcoming visits and admissions first:{% endblocktrans %}
+                </p>
+                <ul class="mb-0">
+                    {% for visit in upcoming_visits %}
+                    <li><a href="{% url 'visit_edit' visit.pk %}">{% trans "Visit" %} — {{ visit.start_time|date:"Y-m-d H:i" }}{% if visit.room %}, {{ visit.room }}{% endif %}</a></li>
+                    {% endfor %}
+                    {% for admission in upcoming_admissions %}
+                    <li><a href="{% url 'admission_edit' admission.pk %}">{% trans "Admission" %} — {{ admission.admission_date|date:"Y-m-d H:i" }}{% if admission.bed %}, {{ admission.bed }}{% endif %}</a></li>
+                    {% endfor %}
+                </ul>
+            </div>
+            <a class="btn btn-outline-secondary" href="{% url 'patient_edit' object.pk %}">
+                {% trans "Back" %}
+            </a>
+            {% else %}
+            <p>
+                {% blocktrans with name=object.full_name %}Archive {{ name }}?{% endblocktrans %}
+            </p>
+            <p class="text-body-secondary">
+                {% trans "Nothing is deleted. Visits, admissions, bills, measurements and medication stay on record. The patient is hidden from the patient list and can't get new visits or admissions until restored." %}
+            </p>
+            <form method="post">
+                {% csrf_token %}
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-danger">
+                        {% trans "Archive" %}
+                    </button>
+                    <a class="btn btn-outline-secondary" href="{% url 'patient_edit' object.pk %}">
+                        {% trans "Cancel" %}
+                    </a>
+                </div>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

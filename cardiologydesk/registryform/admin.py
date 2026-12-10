@@ -36,8 +36,12 @@ class CreatedByAdminMixin:
 
 @admin.register(Patient)
 class PatientAdmin(SimpleHistoryAdmin):
-    list_display = ["id", "first_name", "last_name", "date_of_birth", "computed_age"]
+    list_display = ["id", "first_name", "last_name", "date_of_birth", "computed_age", "is_archived"]
+    list_filter = ["is_archived"]
     search_fields = ["id"]
+    # Archive state is changed with the app's Archive/Restore buttons, which
+    # record who did it. Hard delete stays here, admin-only (#52).
+    readonly_fields = ["is_archived", "archived_at", "archived_by"]
     history_list_display = ["registration_date"]
 
 
