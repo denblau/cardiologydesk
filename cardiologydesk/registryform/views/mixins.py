@@ -4,13 +4,54 @@ from django.db.models import (
     ProtectedError,
     Q,
 )
-from django.shortcuts import redirect
+from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse
+from django.utils.functional import cached_property
+from django.utils.translation import gettext_lazy as _
 
 from ..models import (
     Bill,
     Patient,
 )
 from ..models.billing import PROTECTED_DELETE_MESSAGE
+
+# Tabs of the patient page (#55): (URL name, label), in display order.
+PATIENT_TABS = [
+    ("patient_detail", _("Overview")),
+    ("patient_visits", _("Visits")),
+    ("patient_admissions", _("Admissions")),
+    ("measurement_list", _("Measurements")),
+    ("medication_plan", _("Medication")),
+    ("patient_bills", _("Bills")),
+]
+
+
+class PatientTabMixin:
+    """A page of the patient record (#55): header, actions and tabs.
+
+    Set `patient_tab` to the tab's URL name. The patient comes from the
+    `patient_pk` URL kwarg (or `pk` for the overview).
+    """
+
+    patient_tab = ""
+
+    @cached_property
+    def patient(self):
+        pk = self.kwargs.get("patient_pk", self.kwargs.get("pk"))
+        return get_object_or_404(Patient, pk=pk)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["patient"] = self.patient
+        context["patient_tabs"] = [
+            {
+                "url": reverse(url_name, args=[self.patient.pk]),
+                "label": label,
+                "active": url_name == self.patient_tab,
+            }
+            for url_name, label in PATIENT_TABS
+        ]
+        return context
 
 
 class InitialFromQueryMixin:

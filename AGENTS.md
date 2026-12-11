@@ -61,6 +61,7 @@ Implications of this decision:
 - Create/edit views pre-populate `patient`, `visit`, and `admission` from `?query` params to support cross-page linking. Check the view's existing `get_initial` before removing this.
 - `VisitForm` filters room choices to examination rooms; `AdmissionForm` includes a `duration` field (optional, auto-computed alongside discharge_date).
 - `ClinicalMeasurement`, `Visit`, and `Admission` views follow the same CBV patterns with `?patient=` pre-population.
+- **Patient page (#55)**: `patient/<pk>/` (`patient_detail`) is the patient's home: an overview plus tabs for visits, admissions, measurements, medication and bills. Every tab uses `PatientTabMixin` (loads the patient from `patient_pk`, builds the tabs) and starts with `{% include "includes/patient_header.html" %}`. To add a tab, add a view with the mixin, a `patient/<int:patient_pk>/…/` URL, and an entry in `PATIENT_TABS`. The edit page (`patient_edit`) holds only the form. Wherever a page shows a patient's name in a list, link it to `patient_detail`, and send "Patient" links and post-save redirects there.
 
 ## Code Layout
 
@@ -68,7 +69,7 @@ Implications of this decision:
 
 | Area | `models/` | `views/` | `tests/` |
 |---|---|---|---|
-| Shared helpers | `common.py` (`created_by_field`, date helpers) | `mixins.py` (`PatientDatalistMixin`, `CreatedByMixin`, `SearchableListMixin`, `ProtectedDeleteMixin`), `params.py` (`_query_id` and other query-string parsing) | |
+| Shared helpers | `common.py` (`created_by_field`, date helpers) | `mixins.py` (`PatientTabMixin`, `PatientDatalistMixin`, `CreatedByMixin`, `SearchableListMixin`, `ProtectedDeleteMixin`), `params.py` (`_query_id` and other query-string parsing) | |
 | Patients | `patients.py` | `patients.py` | `test_patients.py` |
 | Doctors, rooms, beds | `resources.py` | | `test_resources.py` |
 | Visits, admissions, encounters | `scheduling.py` | `visits.py`, `admissions.py`, `schedule.py` | `test_visits.py`, `test_admissions.py`, `test_scheduling.py` |

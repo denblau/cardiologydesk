@@ -2087,3 +2087,91 @@ msgstr ""
 "Nu se șterge nimic. Vizitele, internările, facturile, măsurătorile și "
 "medicația rămân în evidență. Pacientul este ascuns din lista de pacienți și "
 "nu poate primi vizite sau internări noi până la restaurare."
+
+#: registryform/templates (patient page, #55)
+msgid "Overview"
+msgstr "Prezentare generală"
+
+#: registryform/templates (patient page, #55)
+msgid "born"
+msgstr "născut(ă)"
+
+#: registryform/templates (patient page, #55)
+msgid "New measurement"
+msgstr "Măsurătoare nouă"
+
+#: registryform/templates (patient page, #55)
+msgid "Edit patient"
+msgstr "Editează pacientul"
+
+#: registryform/templates (patient page, #55)
+msgid "Appointments"
+msgstr "Programări"
+
+#: registryform/templates (patient page, #55)
+msgid "All visits"
+msgstr "Toate vizitele"
+
+#: registryform/templates (patient page, #55)
+msgid "Next appointment"
+msgstr "Următoarea programare"
+
+#: registryform/templates (patient page, #55)
+msgid "None scheduled"
+msgstr "Nicio programare"
+
+#: registryform/templates (patient page, #55)
+msgid "Last visit"
+msgstr "Ultima vizită"
+
+#: registryform/templates (patient page, #55)
+msgid "No visits yet"
+msgstr "Nicio vizită încă"
+
+#: registryform/templates (patient page, #55)
+msgid "Next admission"
+msgstr "Următoarea internare"
+
+#: registryform/templates (patient page, #55)
+msgid "Latest vitals"
+msgstr "Ultimele semne vitale"
+
+#: registryform/templates (patient page, #55)
+msgid "All measurements"
+msgstr "Toate măsurătorile"
+
+#: registryform/templates (patient page, #55)
+msgid "Blood pressure"
+msgstr "Tensiune arterială"
+
+#: registryform/templates (patient page, #55)
+msgid "Active medication"
+msgstr "Medicație activă"
+
+#: registryform/templates (patient page, #55)
+msgid "Open bills"
+msgstr "Facturi neachitate"
+
+#: registryform/templates (patient page, #55)
+msgid "All bills"
+msgstr "Toate facturile"
+
+#: registryform/templates (patient page, #55)
+msgid "Patient page"
+msgstr "Pagina pacientului"
+
+#: registryform/templates/includes/patient_header.html
+#, python-format
+msgid "%(years)s year"
+msgid_plural "%(years)s years"
+msgstr[0] "%(years)s an"
+msgstr[1] "%(years)s ani"
+msgstr[2] "%(years)s de ani"
+
+#: registryform/templates/registryform/patient_detail.html
+#, python-format
+msgid "%(more)s unpaid bill in total"
+msgid_plural "%(more)s unpaid bills in total"
+msgstr[0] "%(more)s factură neachitată în total"
+msgstr[1] "%(more)s facturi neachitate în total"
+msgstr[2] "%(more)s de facturi neachitate în total"

@@ -183,9 +183,9 @@ class ClinicalMeasurementViewTest(TestCase):
             ClinicalMeasurement.objects.filter(pk=self.measurement.pk).exists()
         )
 
-    def test_patient_edit_includes_measurements_link(self):
+    def test_patient_page_includes_measurements_tab(self):
         self._login()
-        response = self.client.get(f"/patient/edit/{self.patient.pk}/")
+        response = self.client.get(f"/patient/{self.patient.pk}/")
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, f"/patient/{self.patient.pk}/measurements/")
 

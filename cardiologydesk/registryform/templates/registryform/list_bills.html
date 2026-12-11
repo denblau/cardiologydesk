@@ -89,7 +89,7 @@
             <tr{% if bill.status == "unpaid" %} class="table-warning"{% endif %}>
                 <td>{{ bill.invoice_label }}</td>
                 <td>
-                    {{ bill.patient.full_name }}
+                    <a href="{% url 'patient_detail' bill.patient_id %}">{{ bill.patient.full_name }}</a>
                 </td>
                 <td>{{ bill.consultation_code.code }}</td>
                 <td>

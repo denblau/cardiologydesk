@@ -136,7 +136,7 @@ class DeskView(LoginRequiredMixin, TemplateView):
         so deleted records (and their patients) need no lookups.
         """
         sources = [
-            (Patient, _("Patient"), "patient_edit"),
+            (Patient, _("Patient"), "patient_detail"),
             (Visit, _("Visit"), "visit_edit"),
             (Admission, _("Admission"), "admission_edit"),
             (Bill, _("Bill"), "bill_edit"),

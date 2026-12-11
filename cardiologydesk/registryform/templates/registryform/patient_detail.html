@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{{ patient.full_name }} — CardiologyDesk{% endblock %}
+
+{% block content %}
+{% include "includes/patient_header.html" %}
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>{% trans "Appointments" %}</span>
+                <a class="small" href="{% url 'patient_visits' patient.pk %}">{% trans "All visits" %}</a>
+            </div>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item">
+                    <div class="small text-body-secondary">{% trans "Next appointment" %}</div>
+                    {% if next_visit %}
+                    <a href="{% url 'visit_edit' next_visit.pk %}">{{ next_visit.start_time|date:"Y-m-d H:i" }}</a>
+                    {% if next_visit.doctor %}· {% trans "Dr." %} {{ next_visit.doctor.full_name }}{% endif %}
+                    {% if next_visit.room %}· {{ next_visit.room.name }}{% endif %}
+                    {% include "includes/visit_status_badge.html" with visit=next_visit %}
+                    {% else %}
+                    <span class="text-body-secondary">{% trans "None scheduled" %}</span>
+                    {% endif %}
+                </li>
+                <li class="list-group-item">
+                    <div class="small text-body-secondary">{% trans "Last visit" %}</div>
+                    {% if last_visit %}
+                    <a href="{% url 'visit_edit' last_visit.pk %}">{{ last_visit.start_time|date:"Y-m-d H:i" }}</a>
+                    {% if last_visit.doctor %}· {% trans "Dr." %} {{ last_visit.doctor.full_name }}{% endif %}
+                    {% if last_visit.details %}<div class="cd-truncate small" title="{{ last_visit.details }}">{{ last_visit.details }}</div>{% endif %}
+                    {% else %}
+                    <span class="text-body-secondary">{% trans "No visits yet" %}</span>
+                    {% endif %}
+                </li>
+                {% if current_admission or next_admission %}
+                <li class="list-group-item">
+                    {% with admission=current_admission|default:next_admission %}
+                    <div class="small text-body-secondary">{% if current_admission %}{% trans "Admitted now" %}{% else %}{% trans "Next admission" %}{% endif %}</div>
+                    <a href="{% url 'admission_edit' admission.pk %}">{{ admission.admission_date|date:"Y-m-d H:i" }} – {{ admission.discharge_date|date:"Y-m-d H:i" }}</a>
+                    {% if admission.bed %}· {{ admission.bed.label }} ({{ admission.bed.room.name }}){% endif %}
+                    {% endwith %}
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>{% trans "Latest vitals" %}</span>
+                <a class="small" href="{% url 'measurement_list' patient.pk %}">{% trans "All measurements" %}</a>
+            </div>
+            <div class="card-body">
+                {% if latest_measurement %}
+                {% with m=latest_measurement %}
+                <div class="small text-body-secondary mb-2">
+                    <a href="{% url 'measurement_edit' m.pk %}">{{ m.measured_at|date:"Y-m-d" }}</a>
+                </div>
+                <dl class="row mb-0 small">
+                    <dt class="col-6">{% trans "Blood pressure" %}</dt>
+                    <dd class="col-6">{% if m.systolic_bp and m.diastolic_bp %}{{ m.systolic_bp }}/{{ m.diastolic_bp }} mmHg{% else %}&ndash;{% endif %}</dd>
+                    <dt class="col-6">{% trans "Heart Rate" %}</dt>
+                    <dd class="col-6">{% if m.heart_rate %}{{ m.heart_rate }} bpm{% else %}&ndash;{% endif %}</dd>
+                    <dt class="col-6">SpO₂</dt>
+                    <dd class="col-6">{% if m.spo2 %}{{ m.spo2 }} %{% else %}&ndash;{% endif %}</dd>
+                    <dt class="col-6">{% trans "Weight" %}</dt>
+                    <dd class="col-6 mb-0">{% if m.weight_kg %}{{ m.weight_kg }} kg{% else %}&ndash;{% endif %}</dd>
+                </dl>
+                {% endwith %}
+                {% else %}
+                <span class="text-body-secondary">{% trans "No measurements recorded yet." %}</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>{% trans "Active medication" %}</span>
+                <a class="small" href="{% url 'medication_plan' patient.pk %}">{% trans "Medication plan" %}</a>
+            </div>
+            <ul class="list-group list-group-flush">
+                {% for entry in medication_entries %}
+                <li class="list-group-item small">
+                    <strong>{{ entry.name }}</strong> · {{ entry.quantity }} · {{ entry.frequency }}
+                </li>
+                {% empty %}
+                <li class="list-group-item text-body-secondary">{% trans "No medications in this plan yet." %}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>{% trans "Open bills" %}</span>
+                <a class="small" href="{% url 'patient_bills' patient.pk %}">{% trans "All bills" %}</a>
+            </div>
+            {% if unpaid_totals %}
+            <div class="card-body pb-0 small">
+                {% trans "Unpaid balance:" %}
+                {% for row in unpaid_totals %}<strong>{{ row.total }} {{ row.currency }}</strong>{% if not forloop.last %}, {% endif %}{% endfor %}
+            </div>
+            {% endif %}
+            <ul class="list-group list-group-flush">
+                {% for bill in unpaid_bills %}
+                <li class="list-group-item small d-flex justify-content-between">
+                    <a href="{% url 'bill_edit' bill.pk %}">{{ bill.invoice_label }} · {{ bill.consultation_code.code }}</a>
+                    <span>{{ bill.total_cost }} {{ bill.currency }}</span>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-body-secondary">{% trans "No unpaid bills." %}</li>
+                {% endfor %}
+                {% if unpaid_count > unpaid_bills|length %}
+                <li class="list-group-item small">
+                    <a href="{% url 'patient_bills' patient.pk %}">{% blocktrans count more=unpaid_count %}{{ more }} unpaid bill in total{% plural %}{{ more }} unpaid bills in total{% endblocktrans %}</a>
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

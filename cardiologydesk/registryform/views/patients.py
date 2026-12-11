@@ -4,13 +4,15 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect
-from django.urls import reverse_lazy
+from django.urls import reverse
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.views import View
 from django.views.generic import (
     CreateView,
     DetailView,
     ListView,
+    TemplateView,
     UpdateView,
 )
 
@@ -19,9 +21,11 @@ from ..forms import (
 )
 from ..models import (
     Bill,
+    MedicationEntry,
     Patient,
+    Visit,
 )
-from .mixins import SearchableListMixin
+from .mixins import PatientTabMixin, SearchableListMixin
 from .params import _query_flag
 
 
@@ -29,8 +33,10 @@ class PatientCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
     model = Patient
     form_class = PatientForm
     template_name = "registryform/patient_form.html"
-    success_url = reverse_lazy("patient_list")
     success_message = _("Patient saved successfully.")
+
+    def get_success_url(self):
+        return reverse("patient_detail", args=[self.object.pk])
 
 
 class PatientListView(LoginRequiredMixin, SearchableListMixin, ListView):
@@ -57,22 +63,86 @@ class PatientEditView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     model = Patient
     form_class = PatientForm
     template_name = "registryform/patient_form.html"
-    success_url = reverse_lazy("patient_list")
     success_message = _("Patient saved successfully.")
+
+    def get_success_url(self):
+        return reverse("patient_detail", args=[self.object.pk])
+
+
+class PatientDetailView(LoginRequiredMixin, PatientTabMixin, TemplateView):
+    """The patient page (#55): an overview of the patient's record."""
+
+    template_name = "registryform/patient_detail.html"
+    patient_tab = "patient_detail"
+    unpaid_bills_shown = 5
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        bills = list(
-            self.object.bills.select_related("consultation_code", "visit", "admission")
+        patient = self.patient
+        now = timezone.now()
+        visits = patient.visit_set.exclude(status__in=Visit.INACTIVE_STATUSES).select_related(
+            "doctor", "room"
         )
-        context["patient_bills"] = bills
-        unpaid_totals = {}
-        for bill in bills:
-            if bill.status == Bill.STATUS_UNPAID:
-                unpaid_totals[bill.currency] = (
-                    unpaid_totals.get(bill.currency, 0) + bill.total_cost
-                )
-        context["unpaid_totals"] = sorted(unpaid_totals.items())
+        admissions = patient.admission_set.select_related("doctor", "bed__room")
+        unpaid = patient.bills.filter(status=Bill.STATUS_UNPAID)
+        context.update(
+            last_visit=visits.filter(start_time__lt=now).order_by("-start_time").first(),
+            next_visit=visits.filter(start_time__gte=now).order_by("start_time").first(),
+            current_admission=admissions.filter(
+                admission_date__lte=now, discharge_date__gt=now
+            ).first(),
+            next_admission=admissions.filter(admission_date__gt=now)
+            .order_by("admission_date")
+            .first(),
+            latest_measurement=patient.measurements.order_by(
+                "-measured_at", "-sequence"
+            ).first(),
+            medication_entries=MedicationEntry.objects.filter(plan__patient=patient),
+            unpaid_bills=unpaid.select_related("consultation_code").order_by("created_at", "pk")[
+                : self.unpaid_bills_shown
+            ],
+            unpaid_count=unpaid.count(),
+            unpaid_totals=patient.unpaid_bill_totals(),
+        )
+        return context
+
+
+class PatientVisitsView(LoginRequiredMixin, PatientTabMixin, ListView):
+    template_name = "registryform/patient_visits.html"
+    context_object_name = "visits"
+    paginate_by = 25
+    patient_tab = "patient_visits"
+
+    def get_queryset(self):
+        return self.patient.visit_set.select_related("doctor", "room").order_by(
+            "-start_time", "-pk"
+        )
+
+
+class PatientAdmissionsView(LoginRequiredMixin, PatientTabMixin, ListView):
+    template_name = "registryform/patient_admissions.html"
+    context_object_name = "admissions"
+    paginate_by = 25
+    patient_tab = "patient_admissions"
+
+    def get_queryset(self):
+        return self.patient.admission_set.select_related("doctor", "bed__room").order_by(
+            "-admission_date", "-pk"
+        )
+
+
+class PatientBillsView(LoginRequiredMixin, PatientTabMixin, ListView):
+    template_name = "registryform/patient_bills.html"
+    context_object_name = "bills"
+    paginate_by = 25
+    patient_tab = "patient_bills"
+
+    def get_queryset(self):
+        return self.patient.bills.select_related("consultation_code", "visit", "admission")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["unpaid_totals"] = self.patient.unpaid_bill_totals()
         return context
 
 
@@ -115,4 +185,4 @@ class PatientRestoreView(LoginRequiredMixin, View):
         messages.success(
             request, _("%(patient)s was restored.") % {"patient": patient.full_name}
         )
-        return redirect("patient_edit", pk=patient.pk)
+        return redirect("patient_detail", pk=patient.pk)

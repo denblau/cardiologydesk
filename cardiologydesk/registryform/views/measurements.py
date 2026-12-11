@@ -1,9 +1,7 @@
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
-from django.shortcuts import get_object_or_404
 from django.urls import reverse
-from django.utils.functional import cached_property
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import (
     CreateView,
@@ -19,26 +17,18 @@ from ..models import (
     ClinicalMeasurement,
     Patient,
 )
-from .mixins import CreatedByMixin, DeleteSuccessMessageMixin
+from .mixins import CreatedByMixin, DeleteSuccessMessageMixin, PatientTabMixin
 from .params import _query_id
 
 
-class ClinicalMeasurementListView(LoginRequiredMixin, ListView):
+class ClinicalMeasurementListView(LoginRequiredMixin, PatientTabMixin, ListView):
     model = ClinicalMeasurement
     template_name = "registryform/measurement_list.html"
     context_object_name = "measurements"
-
-    @cached_property
-    def patient(self):
-        return get_object_or_404(Patient, pk=self.kwargs["patient_pk"])
+    patient_tab = "measurement_list"
 
     def get_queryset(self):
         return self.patient.measurements.order_by("-measured_at", "-sequence")
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context["patient"] = self.patient
-        return context
 
 
 class ClinicalMeasurementCreateView(

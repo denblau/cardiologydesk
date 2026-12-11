@@ -60,7 +60,7 @@
             <tr>
                 <td>{{ visit.pk }}</td>
                 <td>
-                    {{ visit.patient.full_name }}
+                    <a href="{% url 'patient_detail' visit.patient_id %}">{{ visit.patient.full_name }}</a>
                 </td>
                 <td>
                     {% if visit.start_time %}{{ visit.start_time|date:"Y-m-d H:i" }}{% else %}&ndash;{% endif %}

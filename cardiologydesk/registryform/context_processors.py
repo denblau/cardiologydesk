@@ -4,6 +4,7 @@
 NAV_SECTIONS = {
     "registry": {
         "patient_list", "patient_edit", "patient_archive",
+        "patient_detail", "patient_visits", "patient_admissions", "patient_bills",
         "visit_list", "visit_edit", "visit_delete",
         "admission_list", "admission_edit", "admission_delete",
         "bill_list", "bill_edit", "bill_delete", "bill_pay", "bill_cancel", "bill_report",
