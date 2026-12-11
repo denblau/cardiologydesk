@@ -543,12 +543,6 @@ class BillPaymentTests(TestCase):
         self.assertNotContains(response, "Visit deleted successfully.")
         self.assertTrue(Visit.objects.filter(pk=bill.visit_id).exists())
 
-    def test_patient_delete_view_refuses_with_paid_bill(self):
-        self._bill().mark_paid(Bill.PAYMENT_CASH)
-        response = self.client.post(f"/patient/delete/{self.patient.pk}/", follow=True)
-        self.assertContains(response, "Cannot delete this record")
-        self.assertTrue(Patient.objects.filter(pk=self.patient.pk).exists())
-
     def test_visit_delete_view_still_works_with_unpaid_bill(self):
         bill = self._bill()
         response = self.client.post(f"/visit/delete/{bill.visit_id}/", follow=True)

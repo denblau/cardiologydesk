@@ -95,7 +95,7 @@ class VisitForm(FormControlMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['patient'].queryset = Patient.objects.order_by('last_name', 'first_name', 'pk')
+        self.fields['patient'].queryset = Patient.objects.bookable(self.instance)
         self.fields['room'].queryset = Room.objects.examination()
         if not self.instance.pk and 'duration' not in self.initial:
             self.fields['duration'].initial = VISIT_DEFAULT_DURATION
@@ -137,7 +137,7 @@ class AdmissionForm(FormControlMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['patient'].queryset = Patient.objects.order_by('last_name', 'first_name', 'pk')
+        self.fields['patient'].queryset = Patient.objects.bookable(self.instance)
         self.fields['bed'].queryset = Bed.objects.select_related('room').order_by('room__name', 'label')
         self.fields['duration'].required = False
         self.fields['discharge_date'].required = False
@@ -220,7 +220,7 @@ class BillForm(FormControlMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['patient'].queryset = Patient.objects.order_by('last_name', 'first_name', 'pk')
+        self.fields['patient'].queryset = Patient.objects.by_name()
         self.fields['consultation_code'].queryset = ConsultationCode.objects.order_by('code')
         # Optional on the form so existing callers keep working; blank means RON.
         self.fields['currency'].required = False
@@ -411,7 +411,7 @@ class ClinicalMeasurementForm(FormControlMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['patient'].queryset = Patient.objects.order_by('last_name', 'first_name', 'pk')
+        self.fields['patient'].queryset = Patient.objects.by_name()
         for field_name in self.fields:
             if field_name not in ('patient', 'measured_at', 'notes'):
                 self.fields[field_name].required = False

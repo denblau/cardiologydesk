@@ -2008,3 +2008,82 @@ msgstr "cont"
 #: accounts/views.py:49
 msgid "This registration token is no longer valid."
 msgstr "Acest token de înregistrare nu mai este valid."
+
+#: registryform/models/patients.py
+msgid "Archived"
+msgstr "Arhivat"
+
+#: registryform/models/patients.py
+msgid "Archived at"
+msgstr "Arhivat la"
+
+#: registryform/models/patients.py
+msgid "Archived by"
+msgstr "Arhivat de"
+
+#: registryform/models/patients.py
+msgid "Cancel or move this patient's upcoming visits and admissions before archiving."
+msgstr "Anulați sau mutați vizitele și internările viitoare ale acestui pacient înainte de arhivare."
+
+#: registryform/models/scheduling.py
+msgid "This patient is archived. Restore the patient before booking a visit or admission."
+msgstr "Acest pacient este arhivat. Restaurați pacientul înainte de a programa o vizită sau o internare."
+
+#: registryform/views/patients.py
+#, python-format
+msgid "%(patient)s was archived."
+msgstr "%(patient)s a fost arhivat."
+
+#: registryform/views/patients.py
+#, python-format
+msgid "%(patient)s was restored."
+msgstr "%(patient)s a fost restaurat."
+
+#: registryform/templates/registryform/patient_form.html
+#, python-format
+msgid ""
+"This patient was archived on %(date)s. Their records are kept, but they "
+"can't get new visits or admissions."
+msgstr ""
+"Acest pacient a fost arhivat pe %(date)s. Datele sale sunt păstrate, dar nu "
+"mai poate primi vizite sau internări noi."
+
+#: registryform/templates/registryform/patient_form.html
+msgid "Restore"
+msgstr "Restaurează"
+
+#: registryform/templates/registryform/patient_form.html
+msgid "Archive"
+msgstr "Arhivează"
+
+#: registryform/templates/registryform/list_patients.html
+msgid "Include archived"
+msgstr "Include arhivați"
+
+#: registryform/templates/registryform/patient_archive.html
+msgid "Archive patient"
+msgstr "Arhivare pacient"
+
+#: registryform/templates/registryform/patient_archive.html
+#, python-format
+msgid ""
+"%(name)s can't be archived yet. Cancel or move these upcoming visits and "
+"admissions first:"
+msgstr ""
+"%(name)s nu poate fi arhivat încă. Anulați sau mutați mai întâi aceste "
+"vizite și internări viitoare:"
+
+#: registryform/templates/registryform/patient_archive.html
+#, python-format
+msgid "Archive %(name)s?"
+msgstr "Arhivați pacientul %(name)s?"
+
+#: registryform/templates/registryform/patient_archive.html
+msgid ""
+"Nothing is deleted. Visits, admissions, bills, measurements and medication "
+"stay on record. The patient is hidden from the patient list and can't get "
+"new visits or admissions until restored."
+msgstr ""
+"Nu se șterge nimic. Vizitele, internările, facturile, măsurătorile și "
+"medicația rămân în evidență. Pacientul este ascuns din lista de pacienți și "
+"nu poate primi vizite sau internări noi până la restaurare."

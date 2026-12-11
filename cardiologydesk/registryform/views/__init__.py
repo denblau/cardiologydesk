@@ -48,10 +48,11 @@ from .pages import (
     HomePageView,
 )
 from .patients import (
+    PatientArchiveView,
     PatientCreateView,
-    PatientDeleteView,
     PatientEditView,
     PatientListView,
+    PatientRestoreView,
 )
 from .schedule import (
     ScheduleEventsView,
@@ -85,7 +86,8 @@ __all__ = [
     "VisitEditView",
     "PROTECTED_DELETE_MESSAGE",
     "ProtectedDeleteMixin",
-    "PatientDeleteView",
+    "PatientArchiveView",
+    "PatientRestoreView",
     "VisitDeleteView",
     "AdmissionCreateView",
     "AdmissionListView",

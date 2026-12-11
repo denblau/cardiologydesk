@@ -22,10 +22,14 @@
             placeholder="{% trans 'Search by name…' %}"
             value="{{ search_query }}"
         >
+        <div class="form-check align-self-center">
+            <input class="form-check-input" type="checkbox" name="archived" value="1" id="show-archived"{% if show_archived %} checked{% endif %}>
+            <label class="form-check-label" for="show-archived">{% trans "Include archived" %}</label>
+        </div>
         <button type="submit" class="btn btn-outline-secondary">
             {% trans "Search" %}
         </button>
-        {% if search_query %}
+        {% if search_query or show_archived %}
         <a class="btn btn-outline-secondary" href="{% url 'patient_list' %}">
             {% trans "Clear" %}
         </a>
@@ -48,7 +52,10 @@
             {% for patient in object_list %}
             <tr>
                 <td>{{ patient.first_name }}</td>
-                <td>{{ patient.last_name }}</td>
+                <td>
+                    {{ patient.last_name }}
+                    {% if patient.is_archived %}<span class="badge text-bg-secondary ms-1">{% trans "Archived" %}</span>{% endif %}
+                </td>
                 <td>
                     {% if patient.date_of_birth %}{{ patient.date_of_birth|date:"Y-m-d" }}{% else %}&ndash;{% endif %}
                 </td>

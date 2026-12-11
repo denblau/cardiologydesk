@@ -35,11 +35,20 @@ class DeleteSuccessMessageMixin:
 
 
 class PatientDatalistMixin:
-    """Injects the patient queryset into template context for datalist rendering."""
+    """Injects the patient queryset into template context for datalist rendering.
+
+    Uses the form's own patient choices when it has them, so the datalist
+    offers exactly the patients the form accepts (e.g. no archived patients
+    for a new booking, #52).
+    """
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["patients"] = Patient.objects.order_by("last_name", "first_name", "pk")
+        form = context.get("form")
+        if form is not None and "patient" in form.fields:
+            context["patients"] = form.fields["patient"].queryset
+        else:
+            context["patients"] = Patient.objects.active().by_name()
         return context
 
 

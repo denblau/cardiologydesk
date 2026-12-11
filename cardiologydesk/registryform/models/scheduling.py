@@ -19,6 +19,26 @@ from .common import (
 from .patients import Patient
 from .resources import Bed, Doctor, Room
 
+ARCHIVED_PATIENT_MESSAGE = _(
+    "This patient is archived. Restore the patient before booking a visit or admission."
+)
+
+
+def validate_patient_bookable(booking):
+    """Archived patients can't get new visits or admissions (#52).
+
+    Editing an existing booking for the same patient stays allowed, so past
+    records of an archived patient can still be corrected.
+    """
+    if not booking.patient_id:
+        return
+    unchanged = (
+        booking.pk
+        and type(booking).objects.filter(pk=booking.pk, patient_id=booking.patient_id).exists()
+    )
+    if not unchanged and Patient.objects.filter(pk=booking.patient_id, is_archived=True).exists():
+        raise ValidationError({"patient": ARCHIVED_PATIENT_MESSAGE})
+
 
 class StatusStyle(NamedTuple):
     badge: str
@@ -193,6 +213,7 @@ class Visit(models.Model):
 
     def clean(self):
         super().clean()
+        validate_patient_bookable(self)
         vdt = self.start_time
         if vdt and self.duration and self.room_id and self.is_active:
             end_time = vdt + timedelta(minutes=self.duration)
@@ -246,6 +267,7 @@ class Admission(models.Model):
 
     def clean(self):
         super().clean()
+        validate_patient_bookable(self)
         self.discharge_date, self.duration = compute_admission_dates(
             self.admission_date, self.discharge_date, self.duration
         )
