@@ -6,18 +6,12 @@
 {% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">
-        {% trans "Medication Plan" %} &mdash; {{ patient.full_name }}
-    </h1>
-    <div class="d-flex gap-2">
-        <a class="btn btn-sm btn-outline-secondary" href="{% url 'patient_edit' patient.pk %}">
-            {% trans "Back to Patient" %}
-        </a>
-        <a class="btn btn-sm btn-outline-primary" href="{% url 'medication_entry_new' %}?plan={{ plan.pk }}">
-            {% trans "Add Medication" %}
-        </a>
-    </div>
+{% include "includes/patient_header.html" %}
+
+<div class="d-flex justify-content-end mb-2">
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'medication_entry_new' %}?plan={{ plan.pk }}">
+        <i class="bi bi-capsule" aria-hidden="true"></i> {% trans "Add Medication" %}
+    </a>
 </div>
 
 <div class="table-responsive">

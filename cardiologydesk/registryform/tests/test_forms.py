@@ -26,7 +26,7 @@ class SaveRedirectAndMessageTest(TestCase):
         self.user = User.objects.create_user(username="clinician", password="pass1234")
         self.client.login(username="clinician", password="pass1234")
 
-    def test_patient_create_redirects_to_list_with_success_message(self):
+    def test_patient_create_redirects_to_patient_page_with_success_message(self):
         response = self.client.post(
             "/patient/new/",
             {
@@ -38,10 +38,11 @@ class SaveRedirectAndMessageTest(TestCase):
             follow=True,
         )
 
-        self.assertRedirects(response, "/patients/")
+        patient = Patient.objects.get(last_name="Blue")
+        self.assertRedirects(response, f"/patient/{patient.pk}/")
         self.assertContains(response, "Patient saved successfully.")
 
-    def test_patient_edit_redirects_to_list_with_success_message(self):
+    def test_patient_edit_redirects_to_patient_page_with_success_message(self):
         patient = Patient.objects.create(
             first_name="Lina",
             last_name="Gray",
@@ -60,7 +61,7 @@ class SaveRedirectAndMessageTest(TestCase):
             follow=True,
         )
 
-        self.assertRedirects(response, "/patients/")
+        self.assertRedirects(response, f"/patient/{patient.pk}/")
         self.assertContains(response, "Patient saved successfully.")
 
     def test_visit_create_redirects_to_list_with_success_message(self):

@@ -2,6 +2,7 @@
 <div class="dropdown cd-row-menu">
     {% include "includes/row_menu_toggle.html" with label=label %}
     <ul class="dropdown-menu dropdown-menu-end cd-dropdown">
+        <li><a class="dropdown-item" href="{% url 'patient_detail' patient.pk %}"><i class="bi bi-person cd-ic cd-ic-purple" aria-hidden="true"></i>{% trans "Patient page" %}</a></li>
         <li><a class="dropdown-item" href="{% url 'patient_edit' patient.pk %}"><i class="bi bi-pencil cd-ic cd-ic-blue" aria-hidden="true"></i>{% trans "Edit" %}</a></li>
         {% if not patient.is_archived %}
         <li><hr class="dropdown-divider"></li>
@@ -11,6 +12,6 @@
         <li><hr class="dropdown-divider"></li>
         <li><a class="dropdown-item" href="{% url 'measurement_list' patient.pk %}"><i class="bi bi-activity cd-ic cd-ic-red" aria-hidden="true"></i>{% trans "Measurements" %}</a></li>
         <li><a class="dropdown-item" href="{% url 'medication_plan' patient.pk %}"><i class="bi bi-capsule cd-ic cd-ic-teal" aria-hidden="true"></i>{% trans "Medication plan" %}</a></li>
-        <li><a class="dropdown-item" href="{% url 'bill_list' %}?patient={{ patient.pk }}"><i class="bi bi-receipt cd-ic cd-ic-orange" aria-hidden="true"></i>{% trans "Bills" %}</a></li>
+        <li><a class="dropdown-item" href="{% url 'patient_bills' patient.pk %}"><i class="bi bi-receipt cd-ic cd-ic-orange" aria-hidden="true"></i>{% trans "Bills" %}</a></li>
     </ul>
 </div>

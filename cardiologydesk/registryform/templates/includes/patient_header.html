@@ -1,0 +1,53 @@
+{% comment %}
+Header of every patient page (#55): name, key facts, actions, archived
+banner and tabs. Needs `patient` and `patient_tabs` (PatientTabMixin).
+{% endcomment %}
+{% load i18n %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+    <div>
+        <h1 class="h3 mb-1">
+            {{ patient.full_name }}
+            {% if patient.is_archived %}<span class="badge text-bg-secondary align-middle fs-6">{% trans "Archived" %}</span>{% endif %}
+        </h1>
+        <div class="text-body-secondary small">
+            {% trans "ID" %} {{ patient.pk }}
+            {% if patient.computed_age is not None %} · {% blocktrans count years=patient.computed_age %}{{ years }} year{% plural %}{{ years }} years{% endblocktrans %}{% endif %}
+            {% if patient.sex %} · {{ patient.get_sex_display }}{% endif %}
+            {% if patient.date_of_birth %} · {% trans "born" %} {{ patient.date_of_birth|date:"Y-m-d" }}{% endif %}
+        </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        {% if not patient.is_archived %}
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'visit_new' %}?patient={{ patient.pk }}">
+            <i class="bi bi-calendar-plus" aria-hidden="true"></i> {% trans "New visit" %}
+        </a>
+        {% endif %}
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'measurement_new' %}?patient={{ patient.pk }}">
+            <i class="bi bi-activity" aria-hidden="true"></i> {% trans "New measurement" %}
+        </a>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'patient_edit' patient.pk %}">
+            <i class="bi bi-pencil" aria-hidden="true"></i> {% trans "Edit patient" %}
+        </a>
+    </div>
+</div>
+
+{% if patient.is_archived %}
+<div class="alert alert-warning d-flex flex-wrap align-items-center gap-2 py-2" role="status">
+    <i class="bi bi-archive" aria-hidden="true"></i>
+    <span class="me-auto">
+        {% blocktrans with date=patient.archived_at|date:"Y-m-d" %}This patient was archived on {{ date }}. Their records are kept, but they can't get new visits or admissions.{% endblocktrans %}
+    </span>
+    <form method="post" action="{% url 'patient_restore' patient.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-outline-primary">{% trans "Restore" %}</button>
+    </form>
+</div>
+{% endif %}
+
+<ul class="nav nav-tabs mb-3">
+    {% for tab in patient_tabs %}
+    <li class="nav-item">
+        <a class="nav-link{% if tab.active %} active{% endif %}" href="{{ tab.url }}"{% if tab.active %} aria-current="page"{% endif %}>{{ tab.label }}</a>
+    </li>
+    {% endfor %}
+</ul>

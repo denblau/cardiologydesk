@@ -96,12 +96,13 @@ class RowActionMenuTests(TestCase):
         response = self.client.get("/patients/")
         self.assertContains(response, 'aria-label="Actions for Ana Radu"')
         for url in (
+            f"/patient/{self.patient.pk}/",
             f"/patient/edit/{self.patient.pk}/",
             f"/visit/new/?patient={self.patient.pk}",
             f"/admission/new/?patient={self.patient.pk}",
             f"/patient/{self.patient.pk}/measurements/",
             f"/patient/{self.patient.pk}/medication-plan/",
-            f"/bills/?patient={self.patient.pk}",
+            f"/patient/{self.patient.pk}/bills/",
         ):
             with self.subTest(url=url):
                 self.assertContains(response, f'href="{url}"')

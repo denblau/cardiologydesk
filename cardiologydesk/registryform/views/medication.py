@@ -1,7 +1,6 @@
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
-from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import (
@@ -17,20 +16,18 @@ from ..forms import (
 from ..models import (
     MedicationEntry,
     MedicationPlan,
-    Patient,
 )
-from .mixins import DeleteSuccessMessageMixin
+from .mixins import DeleteSuccessMessageMixin, PatientTabMixin
 from .params import _query_id
 
 
-class MedicationPlanView(LoginRequiredMixin, TemplateView):
+class MedicationPlanView(LoginRequiredMixin, PatientTabMixin, TemplateView):
     template_name = "registryform/medication_plan.html"
+    patient_tab = "medication_plan"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        patient = get_object_or_404(Patient, pk=self.kwargs["patient_pk"])
-        plan, _created = MedicationPlan.objects.get_or_create(patient=patient)
-        context["patient"] = patient
+        plan, _created = MedicationPlan.objects.get_or_create(patient=self.patient)
         context["plan"] = plan
         context["entries"] = plan.entries.all()
         return context

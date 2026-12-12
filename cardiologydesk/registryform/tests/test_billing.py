@@ -170,12 +170,13 @@ class BillingViewTest(TestCase):
         )
 
         patient_list_response = self.client.get("/patients/")
-        self.assertContains(patient_list_response, f"/bills/?patient={self.patient.pk}")
+        self.assertContains(patient_list_response, f"/patient/{self.patient.pk}/bills/")
 
-        patient_edit_response = self.client.get(f"/patient/edit/{self.patient.pk}/")
-        self.assertEqual(patient_edit_response.status_code, 200)
-        self.assertContains(patient_edit_response, bill.consultation_code.code)
-        self.assertContains(patient_edit_response, "250.00")
+        bills_tab_response = self.client.get(f"/patient/{self.patient.pk}/bills/")
+        self.assertEqual(bills_tab_response.status_code, 200)
+        self.assertContains(bills_tab_response, bill.consultation_code.code)
+        self.assertContains(bills_tab_response, "250.00")
+        self.assertContains(bills_tab_response, f"/bill/new/?patient={self.patient.pk}")
 
     def test_encounter_forms_link_to_filtered_bill_pages(self):
         visit_response = self.client.get(f"/visit/edit/{self.visit.pk}/")
@@ -393,9 +394,14 @@ class BillPaymentTests(TestCase):
         self._bill(extra="20.00", hour=8)
         paid = self._bill(hour=9)
         paid.mark_paid(Bill.PAYMENT_CASH)
-        response = self.client.get(f"/patient/edit/{self.patient.pk}/")
-        self.assertEqual(response.context["unpaid_totals"], [("RON", Decimal("120.00"))])
-        self.assertContains(response, "Unpaid balance:")
+        for url in (f"/patient/{self.patient.pk}/", f"/patient/{self.patient.pk}/bills/"):
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertEqual(
+                    response.context["unpaid_totals"],
+                    [{"currency": "RON", "total": Decimal("120.00"), "count": 1}],
+                )
+                self.assertContains(response, "Unpaid balance:")
 
     # --- report --------------------------------------------------------
 

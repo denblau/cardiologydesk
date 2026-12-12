@@ -52,7 +52,7 @@
             <tr>
                 <td>{{ admission.pk }}</td>
                 <td>
-                    {{ admission.patient.full_name }}
+                    <a href="{% url 'patient_detail' admission.patient_id %}">{{ admission.patient.full_name }}</a>
                 </td>
                 <td>
                     {% if admission.doctor %}

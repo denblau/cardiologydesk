@@ -9,8 +9,14 @@ from django.utils import timezone
 from ..forms import AdmissionForm, BillForm, PatientForm, VisitForm
 from ..models import (
     Admission,
+    AuditLog,
     Bed,
+    Bill,
+    ClinicalMeasurement,
+    ConsultationCode,
     Doctor,
+    MedicationEntry,
+    MedicationPlan,
     Patient,
     Room,
     Visit,
@@ -328,20 +334,22 @@ class PatientArchiveTest(TestCase):
         url = f"/patient/restore/{self.patient.pk}/"
         self.assertEqual(self.client.get(url).status_code, 405)
         response = self.client.post(url, follow=True)
-        self.assertRedirects(response, f"/patient/edit/{self.patient.pk}/")
+        self.assertRedirects(response, f"/patient/{self.patient.pk}/")
         self.assertContains(response, "Ada Old was restored.")
         self.patient.refresh_from_db()
         self.assertFalse(self.patient.is_archived)
         self.assertIsNone(self.patient.archived_at)
         self.assertIsNone(self.patient.archived_by)
 
-    def test_edit_page_shows_banner_for_archived_patient(self):
+    def test_patient_page_shows_banner_for_archived_patient(self):
         response = self.client.get(f"/patient/edit/{self.patient.pk}/")
         self.assertContains(response, f"/patient/archive/{self.patient.pk}/")
         self.patient.archive(self.user)
-        response = self.client.get(f"/patient/edit/{self.patient.pk}/")
+        response = self.client.get(f"/patient/{self.patient.pk}/")
         self.assertContains(response, "This patient was archived on")
         self.assertContains(response, f"/patient/restore/{self.patient.pk}/")
+        self.assertNotContains(response, f"/visit/new/?patient={self.patient.pk}")
+        response = self.client.get(f"/patient/edit/{self.patient.pk}/")
         self.assertNotContains(response, f"/patient/archive/{self.patient.pk}/")
 
     # Lists
@@ -403,3 +411,142 @@ class PatientArchiveTest(TestCase):
                 self.assertIn("patient", response.context["form"].errors)
         # Bills and measurements still accept archived patients (past care).
         self.assertIn(self.patient, BillForm().fields["patient"].queryset)
+
+
+class PatientPageTest(TestCase):
+    """The patient page and its tabs (#55)."""
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+
+        self.user = get_user_model().objects.create_user(username="viewer", password="pass1234")
+        self.client.force_login(self.user)
+        self.patient = Patient.objects.create(
+            first_name="Ana", last_name="Radu", sex=Patient.Sex.FEMALE,
+            date_of_birth=date(1970, 1, 1),
+        )
+        self.other = Patient.objects.create(first_name="Otto", last_name="Else")
+        self.doctor = Doctor.objects.create(first_name="Doc", last_name="Heart")
+        self.room = Room.objects.create(name="Exam 55", room_type="examination")
+        self.bed = Bed.objects.create(
+            label="W-55", room=Room.objects.create(name="Ward 55", room_type="ward")
+        )
+        self.code = ConsultationCode.objects.create(
+            code="CONS-55", description="Consultation", fixed_cost="100.00"
+        )
+        now = timezone.now()
+        self.past = self._visit(now - timedelta(days=10), details="Chest pain follow-up")
+        self.next = self._visit(now + timedelta(days=3))
+        self._visit(now + timedelta(days=1), status=Visit.STATUS_CANCELLED)
+        self.admission = Admission.objects.create(
+            patient=self.patient, doctor=self.doctor, bed=self.bed,
+            admission_date=now - timedelta(hours=2),
+        )
+
+    def _visit(self, start, patient=None, **kwargs):
+        return Visit.objects.create(
+            patient=patient or self.patient, start_time=start, doctor=self.doctor,
+            room=self.room, **kwargs,
+        )
+
+    def _tab_urls(self, pk):
+        return [
+            f"/patient/{pk}/",
+            f"/patient/{pk}/visits/",
+            f"/patient/{pk}/admissions/",
+            f"/patient/{pk}/measurements/",
+            f"/patient/{pk}/medication-plan/",
+            f"/patient/{pk}/bills/",
+        ]
+
+    def test_overview_summarises_the_record(self):
+        ClinicalMeasurement.objects.create(
+            patient=self.patient, measured_at="2026-01-01", systolic_bp=150, diastolic_bp=90
+        )
+        ClinicalMeasurement.objects.create(
+            patient=self.patient, measured_at="2026-02-01", systolic_bp=128, diastolic_bp=82,
+            heart_rate=64,
+        )
+        plan = MedicationPlan.objects.create(patient=self.patient)
+        MedicationEntry.objects.create(
+            plan=plan, name="Bisoprolol", quantity="5 mg", frequency="once daily"
+        )
+        Bill.objects.create(patient=self.patient, visit=self.past, consultation_code=self.code)
+
+        response = self.client.get(f"/patient/{self.patient.pk}/")
+
+        self.assertEqual(response.context["next_visit"], self.next)  # cancelled one skipped
+        self.assertEqual(response.context["last_visit"], self.past)
+        self.assertEqual(response.context["current_admission"], self.admission)
+        self.assertContains(response, "Admitted now")
+        self.assertContains(response, "Chest pain follow-up")
+        self.assertContains(response, "128/82 mmHg")
+        self.assertNotContains(response, "150/90")
+        self.assertContains(response, "Bisoprolol")
+        self.assertContains(response, "CONS-55")
+        self.assertContains(response, "Unpaid balance:")
+
+    def test_overview_of_an_empty_record(self):
+        response = self.client.get(f"/patient/{self.other.pk}/")
+        self.assertContains(response, "None scheduled")
+        self.assertContains(response, "No visits yet")
+        self.assertContains(response, "No unpaid bills.")
+        self.assertFalse(MedicationPlan.objects.filter(patient=self.other).exists())
+
+    def test_header_and_tabs_on_every_tab(self):
+        for url in self._tab_urls(self.patient.pk):
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, "Ana Radu")
+                self.assertContains(response, "Female")
+                self.assertContains(response, f'href="{url}" aria-current="page"')
+                for tab_url in self._tab_urls(self.patient.pk):
+                    self.assertContains(response, f'href="{tab_url}"')
+                self.assertContains(response, f"/patient/edit/{self.patient.pk}/")
+                self.assertContains(response, f"/visit/new/?patient={self.patient.pk}")
+                self.assertContains(response, f"/measurement/new/?patient={self.patient.pk}")
+
+    def test_unknown_patient_is_404(self):
+        for url in self._tab_urls(999999):
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_tabs_list_only_this_patients_records(self):
+        other_visit = self._visit(timezone.now() + timedelta(days=20), patient=self.other)
+        other_bill = Bill.objects.create(
+            patient=self.other, visit=other_visit, consultation_code=self.code,
+            additional_cost="7.00",
+        )
+        Bill.objects.create(patient=self.patient, visit=self.past, consultation_code=self.code)
+
+        visits = self.client.get(f"/patient/{self.patient.pk}/visits/").context["visits"]
+        self.assertEqual(len(visits), 3)
+        self.assertNotIn(other_visit, visits)
+        self.assertEqual(visits[0], self.next)  # newest first
+        admissions = self.client.get(f"/patient/{self.patient.pk}/admissions/").context["admissions"]
+        self.assertEqual(list(admissions), [self.admission])
+        bills = self.client.get(f"/patient/{self.patient.pk}/bills/").context["bills"]
+        self.assertNotIn(other_bill, bills)
+        self.assertEqual(len(bills), 1)
+
+    def test_patient_related_pages_link_to_the_patient_page(self):
+        Bill.objects.create(patient=self.patient, visit=self.past, consultation_code=self.code)
+        link = f'href="/patient/{self.patient.pk}/"'
+        for url in ("/patients/", "/visits/", "/admissions/", "/bills/",
+                    f"/patient/{self.patient.pk}/visits/",
+                    f"/patient/archive/{self.patient.pk}/"):
+            with self.subTest(url=url):
+                self.assertContains(self.client.get(url), link)
+
+    def test_patient_page_access_is_audited(self):
+        for url in self._tab_urls(self.patient.pk):
+            with self.subTest(url=url):
+                AuditLog.objects.all().delete()
+                self.client.get(url)
+                self.assertTrue(AuditLog.objects.filter(path=url, user=self.user).exists())
+
+    def test_edit_page_keeps_only_the_form(self):
+        response = self.client.get(f"/patient/edit/{self.patient.pk}/")
+        self.assertNotContains(response, "View / edit plan")
+        self.assertContains(response, f'href="/patient/{self.patient.pk}/"')  # Cancel

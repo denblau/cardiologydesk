@@ -88,6 +88,18 @@ class Patient(models.Model):
         admissions = self.admission_set.filter(discharge_date__gt=now)
         return visits.order_by("start_time"), admissions.order_by("admission_date")
 
+    def unpaid_bill_totals(self):
+        """Unpaid balance per currency: [{"currency", "total", "count"}, ...]."""
+        bills = self.bills.filter(status=self.bills.model.STATUS_UNPAID)
+        return list(
+            bills.values("currency")
+            .annotate(
+                total=models.Sum(self.bills.model.total_cost_expression()),
+                count=models.Count("pk"),
+            )
+            .order_by("currency")
+        )
+
     def archive(self, user):
         """Archive instead of deleting (#52). Refused while bookings are pending."""
         visits, admissions = self.upcoming_bookings()

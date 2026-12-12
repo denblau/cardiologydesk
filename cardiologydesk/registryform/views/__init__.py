@@ -48,11 +48,15 @@ from .pages import (
     HomePageView,
 )
 from .patients import (
+    PatientAdmissionsView,
     PatientArchiveView,
+    PatientBillsView,
     PatientCreateView,
+    PatientDetailView,
     PatientEditView,
     PatientListView,
     PatientRestoreView,
+    PatientVisitsView,
 )
 from .schedule import (
     ScheduleEventsView,
@@ -76,7 +80,11 @@ __all__ = [
     "AboutPageView",
     "ScheduleView",
     "ScheduleEventsView",
+    "PatientAdmissionsView",
+    "PatientBillsView",
     "PatientCreateView",
+    "PatientDetailView",
+    "PatientVisitsView",
     "VisitCreateView",
     "PatientListView",
     "VisitListView",

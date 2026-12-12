@@ -51,9 +51,9 @@
         <tbody>
             {% for patient in object_list %}
             <tr>
-                <td>{{ patient.first_name }}</td>
+                <td><a href="{% url 'patient_detail' patient.pk %}">{{ patient.first_name }}</a></td>
                 <td>
-                    {{ patient.last_name }}
+                    <a href="{% url 'patient_detail' patient.pk %}">{{ patient.last_name }}</a>
                     {% if patient.is_archived %}<span class="badge text-bg-secondary ms-1">{% trans "Archived" %}</span>{% endif %}
                 </td>
                 <td>
