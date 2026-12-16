@@ -91,6 +91,7 @@
                 {% for entry in medication_entries %}
                 <li class="list-group-item small">
                     <strong>{{ entry.name }}</strong> · {{ entry.quantity }} · {{ entry.frequency }}
+                    {% include "includes/allergy_match_badges.html" %}
                 </li>
                 {% empty %}
                 <li class="list-group-item text-body-secondary">{% trans "No medications in this plan yet." %}</li>

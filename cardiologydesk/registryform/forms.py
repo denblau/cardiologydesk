@@ -6,6 +6,7 @@ from .models import (
     ADMISSION_DEFAULT_DURATION,
     VISIT_DEFAULT_DURATION,
     Admission,
+    Allergy,
     Bed,
     Bill,
     ClinicalMeasurement,
@@ -319,10 +320,34 @@ class MedicationEntryForm(FormControlMixin, forms.ModelForm):
         queryset=MedicationPlan.objects.none(),
         widget=forms.HiddenInput(),
     )
-
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['plan'].queryset = MedicationPlan.objects.all()
+        self.allergy_matches = []
+        if self.is_bound:
+            # Shown only after a name matched one of the patient's allergies (#60).
+            self.fields['confirm_allergy'] = forms.BooleanField(
+                required=False,
+                label=_('I have checked this medication against the allergy and want to save it.'),
+                widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            )
+
+    def clean(self):
+        cleaned_data = super().clean()
+        plan, name = cleaned_data.get('plan'), cleaned_data.get('name')
+        # Re-check only a new entry or a changed name, so saving an edit
+        # to the dose doesn't ask again.
+        if plan and name and (not self.instance.pk or 'name' in self.changed_data):
+            self.allergy_matches = [
+                allergy for allergy in Allergy.for_patient(plan.patient_id)
+                if allergy.matches(name)
+            ]
+        if self.allergy_matches and not cleaned_data.get('confirm_allergy'):
+            self.add_error('name', _(
+                'This medication matches the patient\'s allergy to %(allergies)s. '
+                'Check it, then tick the box below to save it anyway.'
+            ) % {'allergies': ', '.join(a.label for a in self.allergy_matches)})
+        return cleaned_data
 
     class Meta:
         model = MedicationEntry
@@ -338,6 +363,18 @@ class MedicationEntryForm(FormControlMixin, forms.ModelForm):
             'quantity': forms.TextInput(attrs={'placeholder': _('e.g. 10 mg')}),
             'frequency': forms.TextInput(attrs={'placeholder': _('e.g. twice daily')}),
             'extra_indications': forms.Textarea(attrs={'rows': 3, 'placeholder': _('Additional notes (optional)')}),
+        }
+
+
+class AllergyForm(FormControlMixin, forms.ModelForm):
+
+    class Meta:
+        model = Allergy
+        fields = ['substance', 'severity', 'reaction', 'recorded_on']
+        widgets = {
+            'substance': forms.TextInput(attrs={'placeholder': _('e.g. Penicillin')}),
+            'reaction': forms.TextInput(attrs={'placeholder': _('e.g. rash, anaphylaxis (optional)')}),
+            'recorded_on': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
         }
 
 

@@ -28,7 +28,10 @@
         <tbody>
             {% for entry in entries %}
             <tr>
-                <td>{{ entry.name }}</td>
+                <td>
+                    {{ entry.name }}
+                    {% include "includes/allergy_match_badges.html" %}
+                </td>
                 <td>{{ entry.quantity }}</td>
                 <td>{{ entry.frequency }}</td>
                 <td>{% if entry.extra_indications %}<span class="cd-truncate" title="{{ entry.extra_indications }}">{{ entry.extra_indications }}</span>{% else %}—{% endif %}</td>
