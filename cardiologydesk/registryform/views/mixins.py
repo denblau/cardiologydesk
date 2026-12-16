@@ -21,12 +21,12 @@ from .params import _parse_positive_int, _parse_query_date
 # Tabs of the patient page (#55): (URL name, label), in display order.
 PATIENT_TABS = [
     ("patient_detail", _("Overview")),
-    ("allergy_list", _("Allergies")),
     ("patient_visits", _("Visits")),
     ("patient_admissions", _("Admissions")),
     ("measurement_list", _("Measurements")),
     ("medication_plan", _("Medication")),
     ("patient_bills", _("Bills")),
+    ("allergy_list", _("Allergies")),
 ]
 
 

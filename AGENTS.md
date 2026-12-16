@@ -65,7 +65,7 @@ Implications of this decision:
 - English dates use our formats in `cardiologydesk/formats/en/` (24-hour, `Y-m-d` short dates, Monday-first weeks); use the named formats (`SHORT_DATETIME_FORMAT` etc.) rather than new hard-coded ones.
 - `VisitForm` filters room choices to examination rooms; `AdmissionForm` includes a `duration` field (optional, auto-computed alongside discharge_date).
 - `ClinicalMeasurement`, `Visit`, and `Admission` views follow the same CBV patterns with `?patient=` pre-population.
-- **Patient page (#55)**: `patient/<pk>/` (`patient_detail`) is the patient's home: an overview plus tabs for allergies, visits, admissions, measurements, medication and bills. Every tab uses `PatientTabMixin` (loads the patient from `patient_pk`, builds the tabs) and starts with `{% include "includes/patient_header.html" %}`. To add a tab, add a view with the mixin, a `patient/<int:patient_pk>/…/` URL, and an entry in `PATIENT_TABS`. The edit page (`patient_edit`) holds only the form. Wherever a page shows a patient's name in a list, link it to `patient_detail`, and send "Patient" links and post-save redirects there.
+- **Patient page (#55)**: `patient/<pk>/` (`patient_detail`) is the patient's home: an overview plus tabs for visits, admissions, measurements, medication, bills and allergies. Every tab uses `PatientTabMixin` (loads the patient from `patient_pk`, builds the tabs) and starts with `{% include "includes/patient_header.html" %}`. To add a tab, add a view with the mixin, a `patient/<int:patient_pk>/…/` URL, and an entry in `PATIENT_TABS`. The edit page (`patient_edit`) holds only the form. Wherever a page shows a patient's name in a list, link it to `patient_detail`, and send "Patient" links and post-save redirects there.
 
 ## Code Layout
 
