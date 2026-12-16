@@ -52,7 +52,7 @@ class DeskDashboardTests(TestCase):
             room=room or self.room,
             start_time=self.slot.replace(hour=hour),
             duration=30,
-            details="x",
+            reason="x",
         )
         for step in {
             "checked_in": ["checked_in"],
@@ -178,7 +178,7 @@ class DeskDashboardTests(TestCase):
         )
         Visit.objects.create(
             patient=patient, doctor=self.doctor, room=self.room,
-            start_time=self.slot, duration=30, details="SECRET-DETAILS",
+            start_time=self.slot, duration=30, reason="SECRET-DETAILS",
         )
         response = self.client.get("/desk/")
         self.assertNotContains(response, "SECRET-HISTORY")

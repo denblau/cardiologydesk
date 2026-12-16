@@ -122,7 +122,7 @@ class EncounterSchedulingModelTest(TestCase):
             room=self.exam_room1,
             start_time=datetime.fromisoformat("2026-06-01T10:00Z"),
             duration=30,
-            details="First visit",
+            reason="First visit",
         )
         overlapping_visit = Visit(
             patient=self.patient2,
@@ -130,7 +130,7 @@ class EncounterSchedulingModelTest(TestCase):
             room=self.exam_room1,
             start_time=datetime.fromisoformat("2026-06-01T10:15Z"),
             duration=30,
-            details="Overlapping visit",
+            reason="Overlapping visit",
         )
         with self.assertRaises(ValidationError) as cm:
             overlapping_visit.full_clean()
@@ -143,7 +143,7 @@ class EncounterSchedulingModelTest(TestCase):
             room=self.exam_room1,
             start_time=datetime.fromisoformat("2026-06-01T10:00Z"),
             duration=30,
-            details="First visit",
+            reason="First visit",
         )
         second_visit = Visit(
             patient=self.patient2,
@@ -151,7 +151,7 @@ class EncounterSchedulingModelTest(TestCase):
             room=self.exam_room2,
             start_time=datetime.fromisoformat("2026-06-01T10:00Z"),
             duration=30,
-            details="Second visit",
+            reason="Second visit",
         )
         second_visit.full_clean()
         second_visit.save()
@@ -206,7 +206,7 @@ class EncounterSchedulingModelTest(TestCase):
             room=self.exam_room1,
             start_time=datetime.fromisoformat("2026-06-01T10:00Z"),
             duration=30,
-            details="First visit",
+            reason="First visit",
         )
         conflicting_visit = Visit(
             patient=self.patient2,
@@ -214,7 +214,7 @@ class EncounterSchedulingModelTest(TestCase):
             room=self.exam_room2,
             start_time=datetime.fromisoformat("2026-06-01T10:15Z"),
             duration=30,
-            details="Conflicting visit",
+            reason="Conflicting visit",
         )
         with self.assertRaises(ValidationError) as cm:
             conflicting_visit.full_clean()
@@ -229,7 +229,7 @@ class EncounterSchedulingModelTest(TestCase):
             room=self.exam_room1,
             start_time=datetime.fromisoformat("2026-06-01T10:00Z"),
             duration=60,
-            details="First visit",
+            reason="First visit",
         )
         Admission(
             patient=self.patient2,
@@ -253,17 +253,17 @@ class EncounterSchedulingModelTest(TestCase):
             room=self.exam_room1,
             start_time=datetime.fromisoformat("2026-06-03T09:00Z"),
             duration=30,
-            details="Outpatient during the admission",
+            reason="Outpatient during the admission",
         ).full_clean()
 
     def test_zero_minute_visit_is_rejected_instead_of_skipping_conflicts(self):
         Visit.objects.create(
             patient=self.patient1, doctor=self.doctor1, room=self.exam_room1,
-            start_time=datetime.fromisoformat("2026-06-01T10:00Z"), duration=30, details="x",
+            start_time=datetime.fromisoformat("2026-06-01T10:00Z"), duration=30, reason="x",
         )
         visit = Visit(
             patient=self.patient2, doctor=self.doctor1, room=self.exam_room1,
-            start_time=datetime.fromisoformat("2026-06-01T10:00Z"), duration=0, details="y",
+            start_time=datetime.fromisoformat("2026-06-01T10:00Z"), duration=0, reason="y",
         )
         with self.assertRaises(ValidationError) as cm:
             visit.full_clean()
@@ -277,7 +277,7 @@ class EncounterSchedulingModelTest(TestCase):
         )
         visit = Visit(
             patient=self.patient1, doctor=self.doctor1, room=self.exam_room1,
-            start_time=datetime.fromisoformat("2026-06-02T09:00Z"), duration=30, details="x",
+            start_time=datetime.fromisoformat("2026-06-02T09:00Z"), duration=30, reason="x",
         )
         with self.assertRaises(ValidationError) as cm:
             visit.full_clean()
@@ -291,7 +291,7 @@ class EncounterSchedulingModelTest(TestCase):
             room=self.exam_room1,
             start_time=datetime.fromisoformat("2026-06-01T10:00Z"),
             duration=30,
-            details="First visit",
+            reason="First visit",
         )
         conflicting_visit = Visit(
             patient=self.patient1,
@@ -299,7 +299,7 @@ class EncounterSchedulingModelTest(TestCase):
             room=self.exam_room2,
             start_time=datetime.fromisoformat("2026-06-01T10:15Z"),
             duration=30,
-            details="Conflicting visit",
+            reason="Conflicting visit",
         )
         with self.assertRaises(ValidationError) as cm:
             conflicting_visit.full_clean()
@@ -312,12 +312,12 @@ class EncounterSchedulingModelTest(TestCase):
             room=self.exam_room1,
             start_time=datetime.fromisoformat("2026-06-01T10:00Z"),
             duration=30,
-            details="Original",
+            reason="Original",
         )
-        visit.details = "Updated note"
+        visit.reason = "Updated note"
         visit.full_clean()
         visit.save()
-        self.assertEqual(visit.details, "Updated note")
+        self.assertEqual(visit.reason, "Updated note")
 
 
 class EncounterSchedulingFormViewTest(TestCase):

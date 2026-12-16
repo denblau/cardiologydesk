@@ -9,11 +9,21 @@ from simple_history.models import HistoricalRecords
 
 from .common import created_by_field
 from .patients import Patient
+from .scheduling import Visit
 
 
 class ClinicalMeasurement(models.Model):
     patient = models.ForeignKey(
         Patient, on_delete=models.CASCADE, related_name="measurements"
+    )
+    # Set when the vitals were entered on a visit's notes page (#62).
+    visit = models.ForeignKey(
+        Visit,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="measurements",
+        verbose_name=_("Visit"),
     )
     measured_at = models.DateField(verbose_name=_("Measurement Date"))
     sequence = models.PositiveIntegerField(verbose_name=_("Sequence"))

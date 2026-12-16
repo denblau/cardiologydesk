@@ -69,7 +69,7 @@ class VisitListView(LoginRequiredMixin, DateRangeFilterMixin, SearchableListMixi
     search_fields = ["patient__first_name", "patient__last_name"]
 
     def get_queryset(self):
-        qs = super().get_queryset().select_related("patient", "doctor", "room")
+        qs = super().get_queryset().select_related("patient", "doctor", "room", "note")
         status = self.request.GET.get("status", "").strip()
         if status in dict(Visit.STATUS_CHOICES):
             qs = qs.filter(status=status)

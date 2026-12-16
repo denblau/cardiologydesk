@@ -3,6 +3,7 @@
     {% include "includes/row_menu_toggle.html" with label=label %}
     <ul class="dropdown-menu dropdown-menu-end cd-dropdown">
         <li><a class="dropdown-item" href="{% url 'visit_edit' visit.pk %}"><i class="bi bi-pencil cd-ic cd-ic-blue" aria-hidden="true"></i>{% trans "Edit" %}</a></li>
+        <li><a class="dropdown-item" href="{% url 'visit_notes' visit.pk %}"><i class="bi bi-journal-medical cd-ic cd-ic-blue" aria-hidden="true"></i>{% trans "Consultation notes" %}</a></li>
         <li><a class="dropdown-item" href="{% url 'patient_detail' visit.patient_id %}"><i class="bi bi-person cd-ic cd-ic-purple" aria-hidden="true"></i>{% trans "Patient" %}</a></li>
         <li><a class="dropdown-item" href="{% url 'diagnosis_new' visit.patient_id %}?visit={{ visit.pk }}"><i class="bi bi-clipboard2-plus cd-ic cd-ic-red" aria-hidden="true"></i>{% trans "Add diagnosis" %}</a></li>
         <li><hr class="dropdown-divider"></li>

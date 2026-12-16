@@ -6,6 +6,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.template.loader import render_to_string
 from django.test import TestCase
+from django.utils import timezone
 
 from ..form_mixins import FormControlMixin
 from ..forms import AdmissionForm, ClinicalMeasurementForm, PatientForm, VisitForm
@@ -80,7 +81,7 @@ class SaveRedirectAndMessageTest(TestCase):
                 "patient": patient.pk,
                 "start_time": "2026-03-20T10:30",
                 "duration": 30,
-                "details": "Routine follow-up",
+                "reason": "Routine follow-up",
                 "doctor": doctor.pk,
                 "room": room.pk,
             },
@@ -103,7 +104,7 @@ class SaveRedirectAndMessageTest(TestCase):
             patient=patient,
             start_time=datetime.fromisoformat("2026-03-20T09:00Z"),
             duration=20,
-            details="Initial note",
+            reason="Initial note",
             doctor=doctor,
             room=room,
         )
@@ -114,7 +115,7 @@ class SaveRedirectAndMessageTest(TestCase):
                 "patient": patient.pk,
                 "start_time": "2026-03-20T11:00",
                 "duration": 45,
-                "details": "Updated note",
+                "reason": "Updated note",
                 "doctor": doctor.pk,
                 "room": room.pk,
             },
@@ -137,7 +138,7 @@ class SaveRedirectAndMessageTest(TestCase):
             patient=patient,
             start_time=datetime.fromisoformat("2026-03-20T09:00+02:00"),
             duration=20,
-            details="Initial note",
+            reason="Initial note",
             doctor=doctor,
             room=room,
         )
@@ -177,7 +178,7 @@ class SaveRedirectAndMessageTest(TestCase):
             patient=patient,
             start_time=datetime.fromisoformat("2026-03-20T09:00Z"),
             duration=20,
-            details="Delete me",
+            reason="Delete me",
             doctor=doctor,
             room=room,
         )
@@ -307,9 +308,20 @@ class FormTemplatesRenderTest(TestCase):
 
     def test_every_form_field_is_rendered(self):
         """Templates that lay fields out explicitly must not drop any field."""
-        from ..forms import BillForm, DiagnosisForm, MedicationEntryForm
+        from ..forms import (
+            BillForm,
+            DiagnosisForm,
+            MedicationEntryForm,
+            VisitNoteForm,
+            VisitVitalsForm,
+        )
 
         plan = MedicationPlan.objects.create(patient=self.patient)
+        room = Room.objects.create(name="Guard room", room_type=Room.RoomType.EXAMINATION)
+        visit = Visit.objects.create(
+            patient=self.patient, room=room, start_time=timezone.now(), duration=30
+        )
+        notes_url = f"/visit/{visit.pk}/notes/"
         pages = [
             ("/patient/new/", PatientForm),
             ("/visit/new/", VisitForm),
@@ -318,13 +330,16 @@ class FormTemplatesRenderTest(TestCase):
             (f"/measurement/new/?patient={self.patient.pk}", ClinicalMeasurementForm),
             (f"/medication-entry/new/?plan={plan.pk}", MedicationEntryForm),
             (f"/patient/{self.patient.pk}/diagnoses/new/", DiagnosisForm),
+            (notes_url, VisitNoteForm),
+            (notes_url, VisitVitalsForm),
         ]
         for url, form_class in pages:
-            with self.subTest(url=url):
+            with self.subTest(url=url, form=form_class.__name__):
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, 200)
+                prefix = f"{form_class.prefix}-" if form_class.prefix else ""
                 for name in form_class.base_fields:
-                    self.assertContains(response, f'name="{name}"', count=1)
+                    self.assertContains(response, f'name="{prefix}{name}"', count=1)
 
     def test_patient_edit_page_sizes_fields(self):
         response = self.client.get(f"/patient/edit/{self.patient.pk}/")

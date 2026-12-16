@@ -33,7 +33,7 @@
                 <td><span class="badge {% if diagnosis.status == 'active' %}text-bg-primary{% else %}text-bg-secondary{% endif %}">{{ diagnosis.get_status_display }}</span></td>
                 <td class="d-none d-md-table-cell">{{ diagnosis.onset_date|date:"SHORT_DATE_FORMAT"|default:"–" }}</td>
                 <td class="d-none d-md-table-cell">
-                    {% if diagnosis.visit %}<a href="{% url 'visit_edit' diagnosis.visit_id %}">{% trans "Visit" %} {{ diagnosis.visit.start_time|date:"SHORT_DATE_FORMAT" }}</a>
+                    {% if diagnosis.visit %}<a href="{% url 'visit_notes' diagnosis.visit_id %}">{% trans "Visit" %} {{ diagnosis.visit.start_time|date:"SHORT_DATE_FORMAT" }}</a>
                     {% elif diagnosis.admission %}<a href="{% url 'admission_edit' diagnosis.admission_id %}">{% trans "Admission" %} {{ diagnosis.admission.admission_date|date:"SHORT_DATE_FORMAT" }}</a>
                     {% else %}{{ diagnosis.recorded_at|date:"SHORT_DATE_FORMAT" }}{% endif %}
                 </td>

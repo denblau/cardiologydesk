@@ -194,3 +194,42 @@ class PatientDemographicsMigrationTests(TransactionTestCase):
             self.assertIsNone(patient.cnp)
             self.assertIsNone(patient.cnas_insured)
             self.assertEqual(patient.sex, "")
+
+
+class VisitReasonMigrationTests(TransactionTestCase):
+    """Migration 0021 renames Visit.details to reason, keeping the text (#62)."""
+
+    migrate_from = ("registryform", "0020_seed_diagnosis_codes")
+    migrate_to = ("registryform", "0021_visit_notes")
+
+    def setUp(self):
+        executor = MigrationExecutor(connection)
+        executor.migrate([self.migrate_from])
+        apps = executor.loader.project_state([self.migrate_from]).apps
+        start = timezone.make_aware(datetime(2026, 3, 2, 9, 30))
+        patient = apps.get_model("registryform", "Patient").objects.create(first_name="Ana", last_name="Pop")
+        room = apps.get_model("registryform", "Room").objects.create(name="101")
+        visit = apps.get_model("registryform", "Visit").objects.create(
+            patient=patient, room=room, start_time=start, details="Chest pain on exertion",
+        )
+        apps.get_model("registryform", "HistoricalVisit").objects.create(
+            id=visit.pk, patient_id=patient.pk, room_id=room.pk, start_time=start, duration=30,
+            status="scheduled", created_at=visit.created_at, details="Chest pain on exertion",
+            history_date=start, history_type="+",
+        )
+        self.visit_id = visit.pk
+
+    def tearDown(self):
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        executor.migrate(executor.loader.graph.leaf_nodes())
+
+    def test_details_survive_as_reason(self):
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        executor.migrate([self.migrate_to])
+        apps = executor.loader.project_state([self.migrate_to]).apps
+        visit = apps.get_model("registryform", "Visit").objects.get(pk=self.visit_id)
+        self.assertEqual(visit.reason, "Chest pain on exertion")
+        history = apps.get_model("registryform", "HistoricalVisit").objects.get(id=self.visit_id)
+        self.assertEqual(history.reason, "Chest pain on exertion")

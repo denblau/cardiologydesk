@@ -87,7 +87,7 @@ erDiagram
     Visit {
         int id PK
         int patient_id FK
-        encrypted details
+        encrypted reason "nullable, reason for visit"
         date created_at
         datetime start_time
         int duration "minutes, default 30"
@@ -207,9 +207,22 @@ erDiagram
         int created_by_id FK "nullable, CustomUser"
     }
 
+    VisitNote {
+        int id PK
+        int visit_id FK "one-to-one, CASCADE"
+        encrypted history_of_present_illness "nullable"
+        encrypted physical_examination "nullable"
+        encrypted ecg_interpretation "nullable"
+        encrypted assessment "nullable"
+        encrypted plan "nullable"
+        date follow_up_date "nullable"
+        datetime updated_at
+    }
+
     ClinicalMeasurement {
         int id PK
         int patient_id FK
+        int visit_id FK "nullable, SET_NULL"
         date measured_at
         int sequence
         int systolic_bp "mmHg"
@@ -273,6 +286,8 @@ erDiagram
     DiagnosisCode ||--o{ Diagnosis : "diagnoses"
     Visit |o--o{ Diagnosis : "diagnoses"
     Admission |o--o{ Diagnosis : "diagnoses"
+    Visit ||--o| VisitNote : "note"
+    Visit |o--o{ ClinicalMeasurement : "measurements"
 ```
 
 ## Notes
@@ -292,6 +307,7 @@ erDiagram
 - `Allergy` (#60) records a patient's allergies and intolerances. They show as a red banner on every patient page and on the forms that pick a patient, and a medication whose name matches a substance (case-insensitive text match, either way round) needs an explicit confirmation before it is saved. The substance is encrypted, so matching and sorting (most severe first) happen in Python.
 - `DiagnosisCode` (#61) is ICD-10 reference data, seeded by migration `0020` with about 150 common cardiology codes and comorbidities. `name` shows `name_ro` in Romanian when set, else `name_en`. Untick `is_active` in the admin to stop offering a code; codes in use can't be deleted (`PROTECT`).
 - `Diagnosis` (#61) is an entry on the patient's problem list. It can be linked to the visit or admission it came from (one at most, and only the patient's own); deleting that visit or admission keeps the diagnosis. Active problems show on the patient Overview.
+- `VisitNote` (#62) holds the structured consultation notes for one visit, one at most. The reason for the visit stays on `Visit.reason` (written when booking, and editable from the notes page). The note is created the first time the notes page is saved, not when it is opened. Vitals typed on the notes page are saved as a `ClinicalMeasurement` linked to the visit (`ClinicalMeasurement.visit`); later saves update that same measurement. Deleting a visit deletes its note and keeps its measurements.
 - `Doctor.user` optionally links a doctor to a login. Accounts without a `Doctor` record (e.g. receptionists) are normal. `created_by` (on `Visit`, `Admission`, `Bill`, `ClinicalMeasurement`, `Allergy`, `Diagnosis`) records the account that created the record — who booked it, not who treats the patient — and is `SET_NULL` if the account is deleted. Attribution only, not permissions.
 - All core domain models carry `HistoricalRecords()` from `django-simple-history` for full change history; `HistoryRequestMiddleware` stores the acting user in each row's `history_user`.
 - `AuditLog` is immutable — no update or delete operations are permitted through any interface.

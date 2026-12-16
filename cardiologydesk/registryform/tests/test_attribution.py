@@ -50,7 +50,7 @@ class AttributionTests(TestCase):
                 "patient": self.patient.pk,
                 "start_time": "2026-03-20T10:30",
                 "duration": 30,
-                "details": "Follow-up",
+                "reason": "Follow-up",
                 "doctor": self.doctor.pk,
                 "room": self.room.pk,
             },
@@ -111,13 +111,13 @@ class AttributionTests(TestCase):
                 "patient": self.patient.pk,
                 "start_time": "2026-03-20T11:00",
                 "duration": 30,
-                "details": "Moved",
+                "reason": "Moved",
                 "doctor": self.doctor.pk,
                 "room": self.room.pk,
             },
         )
         visit.refresh_from_db()
-        self.assertEqual(visit.details, "Moved")
+        self.assertEqual(visit.reason, "Moved")
         self.assertEqual(visit.created_by, self.receptionist)
 
     def test_history_records_acting_user(self):
@@ -145,7 +145,7 @@ class AttributionTests(TestCase):
                 "patient": self.patient.pk,
                 "start_time": "2026-03-21T10:30",
                 "duration": 30,
-                "details": "x",
+                "reason": "x",
                 "doctor": self.doctor.pk,
                 "room": self.room.pk,
                 "created_by": self.doctor_user.pk,

@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}
+    {% trans "Consultation notes" %} — {{ patient.full_name }} — CardiologyDesk
+{% endblock %}
+
+{% block content %}
+{% include "includes/patient_header.html" %}
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <h2 class="h5 mb-0">{% trans "Consultation notes" %}</h2>
+    <span class="text-body-secondary">
+        {{ visit.start_time|date:"SHORT_DATETIME_FORMAT" }}
+        {% if visit.doctor %} · {{ visit.doctor }}{% endif %}
+        {% if visit.room %} · {{ visit.room }}{% endif %}
+    </span>
+    {% include "includes/visit_status_badge.html" with visit=visit %}
+    <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'visit_edit' visit.pk %}">
+        <i class="bi bi-pencil" aria-hidden="true"></i> {% trans "Edit visit" %}
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <form method="post">
+            {% csrf_token %}
+            {% include "includes/form_errors.html" with form=note_form %}
+            {% include "includes/form_errors.html" with form=vitals_form %}
+
+            {% include "includes/form_field.html" with field=note_form.reason %}
+            {% include "includes/form_field.html" with field=note_form.history_of_present_illness %}
+
+            <fieldset class="mb-3">
+                <legend class="form-label fs-6 mb-2">{% trans "Vitals" %}</legend>
+                <div class="row">
+                    {% include "includes/form_field.html" with field=vitals_form.systolic_bp wrapper_class="col-6 col-md-4" %}
+                    {% include "includes/form_field.html" with field=vitals_form.diastolic_bp wrapper_class="col-6 col-md-4" %}
+                    {% include "includes/form_field.html" with field=vitals_form.heart_rate wrapper_class="col-6 col-md-4" %}
+                    {% include "includes/form_field.html" with field=vitals_form.spo2 wrapper_class="col-6 col-md-4" %}
+                    {% include "includes/form_field.html" with field=vitals_form.weight_kg wrapper_class="col-6 col-md-4" %}
+                </div>
+                <div class="form-text mt-n2">
+                    {% if measurement.pk %}
+                    {% trans "Saved as a measurement for this visit." %}
+                    <a href="{% url 'measurement_edit' measurement.pk %}">{% trans "Open the full measurement" %}</a>
+                    {% else %}
+                    {% trans "Filling any of these saves a measurement for this visit." %}
+                    {% endif %}
+                </div>
+            </fieldset>
+
+            {% include "includes/form_field.html" with field=note_form.physical_examination %}
+            {% include "includes/form_field.html" with field=note_form.ecg_interpretation %}
+            {% include "includes/form_field.html" with field=note_form.assessment %}
+            {% include "includes/form_field.html" with field=note_form.plan %}
+            <div class="row">
+                {% include "includes/form_field.html" with field=note_form.follow_up_date wrapper_class="col-md-4" %}
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 align-items-center mt-2">
+                <button type="submit" class="btn btn-primary">{% trans "Save notes" %}</button>
+                <a class="btn btn-outline-secondary" href="{% url 'patient_visits' patient.pk %}">{% trans "Back to visits" %}</a>
+                {% if note_form.instance.pk %}
+                <span class="small text-body-secondary ms-auto">{% trans "Last updated" %} {{ note_form.instance.updated_at|date:"SHORT_DATETIME_FORMAT" }}</span>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span>{% trans "Diagnoses from this visit" %}</span>
+                <a class="btn btn-sm btn-outline-primary" href="{% url 'diagnosis_new' patient.pk %}?visit={{ visit.pk }}&amp;next={{ notes_url|urlencode }}">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i> {% trans "Add diagnosis" %}
+                </a>
+            </div>
+            <ul class="list-group list-group-flush">
+                {% for diagnosis in diagnoses %}
+                <li class="list-group-item d-flex justify-content-between align-items-start gap-2">
+                    <span><strong>{{ diagnosis.code.code }}</strong> {{ diagnosis.code.name }}</span>
+                    <span class="badge {% if diagnosis.status == 'active' %}text-bg-primary{% else %}text-bg-secondary{% endif %}">{{ diagnosis.get_status_display }}</span>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-body-secondary">{% trans "No diagnoses linked to this visit." %}</li>
+                {% endfor %}
+            </ul>
+            <div class="card-footer small text-body-secondary">{% trans "Save your notes before adding a diagnosis." %}</div>
+        </div>
+
+        {% if follow_up_url %}
+        <div class="card">
+            <div class="card-body">
+                <div class="mb-2">{% trans "Next follow-up" %}: <strong>{{ note_form.instance.follow_up_date|date:"SHORT_DATE_FORMAT" }}</strong></div>
+                <a class="btn btn-sm btn-outline-primary" href="{{ follow_up_url }}">
+                    <i class="bi bi-calendar-plus" aria-hidden="true"></i> {% trans "Book follow-up" %}
+                </a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

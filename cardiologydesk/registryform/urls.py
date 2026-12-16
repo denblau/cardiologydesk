@@ -47,6 +47,7 @@ from .views import (
                     VisitDeleteView,
                     VisitEditView,
                     VisitListView,
+                    VisitNoteView,
                     VisitStatusView,
                     VisitTodayView,
 )
@@ -64,6 +65,7 @@ urlpatterns = [
     path('visits/', VisitListView.as_view(), name='visit_list'),
     path('visits/today/', VisitTodayView.as_view(), name='visit_today'),
     path('visit/<int:pk>/status/', VisitStatusView.as_view(), name='visit_status'),
+    path('visit/<int:pk>/notes/', VisitNoteView.as_view(), name='visit_notes'),
     path('admissions/', AdmissionListView.as_view(), name='admission_list'),
     path('bills/', BillListView.as_view(), name='bill_list'),
     path('bill/new/', BillCreateView.as_view(), name='bill_new'),

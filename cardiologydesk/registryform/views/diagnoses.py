@@ -14,7 +14,7 @@ from django.views.generic import (
 from ..forms import DiagnosisForm
 from ..models import Diagnosis, Patient
 from .mixins import CreatedByMixin, DeleteSuccessMessageMixin, PatientTabMixin
-from .params import _query_id
+from .params import _next_url, _query_id, _query_next_url
 
 
 class DiagnosisListView(LoginRequiredMixin, PatientTabMixin, TemplateView):
@@ -45,10 +45,15 @@ class DiagnosisFormMixin:
         context = super().get_context_data(**kwargs)
         context["patient"] = self.patient
         context["diagnosis_codes"] = context["form"].fields["code"].queryset
+        # Opened from a visit's notes page: go back there afterwards (#62).
+        context["next_url"] = _query_next_url(self.request, "")
+        context["cancel_url"] = context["next_url"] or reverse(
+            "diagnosis_list", args=[self.patient.pk]
+        )
         return context
 
     def get_success_url(self):
-        return reverse("diagnosis_list", args=[self.patient.pk])
+        return _next_url(self.request, reverse("diagnosis_list", args=[self.patient.pk]))
 
 
 class DiagnosisCreateView(

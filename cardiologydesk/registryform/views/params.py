@@ -57,11 +57,20 @@ def _parse_query_date(value):
         return None
 
 
+def _safe_url(request, url, default):
+    """`url` if it is a page on this site, else `default`."""
+    if url and url_has_allowed_host_and_scheme(
+        url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return url
+    return default
+
+
 def _next_url(request, default):
     """The POSTed `next` page if it is on this site, else `default` (a URL)."""
-    next_url = request.POST.get("next", "")
-    if url_has_allowed_host_and_scheme(
-        next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
-    ):
-        return next_url
-    return default
+    return _safe_url(request, request.POST.get("next", ""), default)
+
+
+def _query_next_url(request, default):
+    """The `?next=` page if it is on this site, else `default` (a URL)."""
+    return _safe_url(request, request.GET.get("next", ""), default)
