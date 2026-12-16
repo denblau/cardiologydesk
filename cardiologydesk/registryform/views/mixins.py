@@ -27,6 +27,7 @@ PATIENT_TABS = [
     ("medication_plan", _("Medication")),
     ("patient_bills", _("Bills")),
     ("allergy_list", _("Allergies")),
+    ("diagnosis_list", _("Diagnoses")),
 ]
 
 

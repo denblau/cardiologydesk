@@ -7,6 +7,25 @@
 {% include "includes/patient_header.html" %}
 
 <div class="row g-3">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>{% trans "Active problems" %}</span>
+                <a class="small" href="{% url 'diagnosis_list' patient.pk %}">{% trans "All diagnoses" %}</a>
+            </div>
+            <ul class="list-group list-group-flush">
+                {% for diagnosis in active_diagnoses %}
+                <li class="list-group-item small">
+                    <strong>{{ diagnosis.code.code }}</strong> {{ diagnosis.code.name }}
+                    {% if diagnosis.onset_date %}<span class="text-body-secondary">· {% trans "since" %} {{ diagnosis.onset_date|date:"SHORT_DATE_FORMAT" }}</span>{% endif %}
+                </li>
+                {% empty %}
+                <li class="list-group-item text-body-secondary">{% trans "No active problems recorded." %}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
     <div class="col-md-6">
         <div class="card h-100">
             <div class="card-header d-flex justify-content-between align-items-center">

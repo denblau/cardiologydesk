@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% load i18n static %}
+
+{% block title %}
+    {% if form.instance.pk %}{% trans "Edit diagnosis" %}{% else %}{% trans "Add diagnosis" %}{% endif %} — {{ patient.full_name }} — CardiologyDesk
+{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">
+    {% if form.instance.pk %}{% trans "Edit diagnosis" %}{% else %}{% trans "Add diagnosis" %}{% endif %}
+    <small class="text-body-secondary">— <a href="{% url 'patient_detail' patient.pk %}">{{ patient.full_name }}</a></small>
+</h1>
+{% include "includes/created_by.html" with object=form.instance %}
+
+<form method="post">
+    {% csrf_token %}
+    {% include "includes/form_errors.html" %}
+
+    {% include "includes/code_search_field.html" with field=form.code %}
+    <div class="row">
+        {% include "includes/form_field.html" with field=form.status wrapper_class="col-md-3" %}
+        {% include "includes/form_field.html" with field=form.onset_date wrapper_class="col-md-3" %}
+        {% include "includes/form_field.html" with field=form.visit wrapper_class="col-md-3" %}
+        {% include "includes/form_field.html" with field=form.admission wrapper_class="col-md-3" %}
+    </div>
+    {% include "includes/form_field.html" with field=form.notes %}
+
+    <div class="d-flex gap-2 align-items-center mt-3">
+        <button type="submit" class="btn btn-primary">{% trans "Save" %}</button>
+        <a class="btn btn-outline-secondary" href="{% url 'diagnosis_list' patient.pk %}">{% trans "Cancel" %}</a>
+        {% if form.instance.pk %}
+        <a class="btn btn-outline-danger ms-auto" href="{% url 'diagnosis_delete' form.instance.pk %}">{% trans "Delete" %}</a>
+        {% endif %}
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/code-search.js' %}"></script>
+{% endblock %}

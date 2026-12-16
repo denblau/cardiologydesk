@@ -31,6 +31,12 @@ from .billing import (
 from .desk import (
     DeskView,
 )
+from .diagnoses import (
+    DiagnosisCreateView,
+    DiagnosisDeleteView,
+    DiagnosisEditView,
+    DiagnosisListView,
+)
 from .measurements import (
     ClinicalMeasurementCreateView,
     ClinicalMeasurementDeleteView,
@@ -126,6 +132,10 @@ __all__ = [
     "AllergyDeleteView",
     "AllergyEditView",
     "AllergyListView",
+    "DiagnosisCreateView",
+    "DiagnosisDeleteView",
+    "DiagnosisEditView",
+    "DiagnosisListView",
     "ClinicalMeasurementCreateView",
     "ClinicalMeasurementEditView",
     "ClinicalMeasurementDeleteView",

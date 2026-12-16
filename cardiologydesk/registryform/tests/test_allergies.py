@@ -81,10 +81,15 @@ class AllergyViewsTest(TestCase):
         self.assertRedirects(response, reverse("allergy_list", args=[self.patient.pk]))
         self.assertFalse(Allergy.objects.exists())
 
-    def test_allergies_is_the_last_tab(self):
+    def test_tab_order(self):
+        """New tabs go at the end: Allergies after Bills, then Diagnoses (#61)."""
         response = self.client.get(reverse("patient_detail", args=[self.patient.pk]))
-        tabs = response.context["patient_tabs"]
-        self.assertEqual(tabs[-1]["url"], reverse("allergy_list", args=[self.patient.pk]))
+        urls = [tab["url"] for tab in response.context["patient_tabs"]]
+        expected = [
+            "patient_detail", "patient_visits", "patient_admissions", "measurement_list",
+            "medication_plan", "patient_bills", "allergy_list", "diagnosis_list",
+        ]
+        self.assertEqual(urls, [reverse(name, args=[self.patient.pk]) for name in expected])
 
     def test_unknown_patient_is_404(self):
         self.assertEqual(self.client.get(reverse("allergy_new", args=[999999])).status_code, 404)

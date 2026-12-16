@@ -9,6 +9,8 @@ from .models import (
     Bill,
     ClinicalMeasurement,
     ConsultationCode,
+    Diagnosis,
+    DiagnosisCode,
     Doctor,
     Encounter,
     InvoiceCounter,
@@ -234,6 +236,24 @@ class AllergyAdmin(CreatedByAdminMixin, SimpleHistoryAdmin):
     list_filter = ["severity"]
     search_fields = ["patient__first_name", "patient__last_name"]
     history_list_display = ["severity"]
+
+
+@admin.register(DiagnosisCode)
+class DiagnosisCodeAdmin(SimpleHistoryAdmin):
+    list_display = ["code", "name_en", "name_ro", "is_active"]
+    list_filter = ["is_active"]
+    search_fields = ["code", "name_en", "name_ro"]
+    history_list_display = ["name_en", "is_active"]
+
+
+@admin.register(Diagnosis)
+class DiagnosisAdmin(CreatedByAdminMixin, SimpleHistoryAdmin):
+    list_display = ["id", "patient", "code", "status", "onset_date"]
+    list_filter = ["status"]
+    search_fields = ["patient__first_name", "patient__last_name", "code__code"]
+    autocomplete_fields = ["code"]
+    raw_id_fields = ["patient", "visit", "admission"]
+    history_list_display = ["code", "status"]
 
 
 @admin.register(ClinicalMeasurement)

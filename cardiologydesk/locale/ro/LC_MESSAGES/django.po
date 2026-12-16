@@ -2257,3 +2257,91 @@ msgstr "Alergia a fost actualizată."
 
 msgid "Allergy removed."
 msgstr "Alergia a fost ștearsă."
+
+msgid "Choose a code from the suggestions."
+msgstr "Alegeți un cod din sugestii."
+
+msgid "Diagnosis"
+msgstr "Diagnostic"
+
+msgid "Code"
+msgstr "Cod"
+
+msgid "Name (English)"
+msgstr "Denumire (engleză)"
+
+msgid "Name (Romanian)"
+msgstr "Denumire (română)"
+
+msgid "Offered in the picker"
+msgstr "Oferit la selecție"
+
+msgid "Untick to stop offering a code without touching existing diagnoses."
+msgstr "Debifați pentru a nu mai oferi codul, fără a modifica diagnosticele existente."
+
+msgid "Diagnosis code"
+msgstr "Cod de diagnostic"
+
+msgid "Diagnosis codes"
+msgstr "Coduri de diagnostic"
+
+msgid "Active"
+msgstr "Activ"
+
+msgid "Resolved"
+msgstr "Rezolvat"
+
+msgid "Onset date"
+msgstr "Data debutului"
+
+msgid "Diagnoses"
+msgstr "Diagnostice"
+
+msgid "Link the diagnosis to a visit or an admission, not both."
+msgstr "Legați diagnosticul de o vizită sau de o internare, nu de ambele."
+
+msgid "This belongs to another patient."
+msgstr "Aceasta aparține altui pacient."
+
+msgid "Type a code or a word, e.g. I48 or fibrillation…"
+msgstr "Tastați un cod sau un cuvânt, ex. I48 sau fibrilație…"
+
+msgid "Add diagnosis"
+msgstr "Adăugare diagnostic"
+
+#, python-format
+msgid "Actions for %(code)s"
+msgstr "Acțiuni pentru %(code)s"
+
+msgid "Edit diagnosis"
+msgstr "Editare diagnostic"
+
+msgid "Recorded at"
+msgstr "Înregistrat la"
+
+msgid "No diagnoses recorded."
+msgstr "Niciun diagnostic înregistrat."
+
+msgid "Active problems"
+msgstr "Probleme active"
+
+msgid "All diagnoses"
+msgstr "Toate diagnosticele"
+
+msgid "since"
+msgstr "din"
+
+msgid "No active problems recorded."
+msgstr "Nicio problemă activă înregistrată."
+
+msgid "Diagnosis added."
+msgstr "Diagnosticul a fost adăugat."
+
+msgid "Diagnosis updated."
+msgstr "Diagnosticul a fost actualizat."
+
+msgid "Diagnosis removed."
+msgstr "Diagnosticul a fost șters."
+
+msgid "This patient already has this diagnosis as an active problem."
+msgstr "Pacientul are deja acest diagnostic ca problemă activă."

@@ -1,0 +1,9 @@
+{% load i18n %}{% blocktrans asvar label with code=diagnosis.code.code %}Actions for {{ code }}{% endblocktrans %}
+<div class="dropdown cd-row-menu">
+    {% include "includes/row_menu_toggle.html" with label=label %}
+    <ul class="dropdown-menu dropdown-menu-end cd-dropdown">
+        <li><a class="dropdown-item" href="{% url 'diagnosis_edit' diagnosis.pk %}"><i class="bi bi-pencil cd-ic cd-ic-blue" aria-hidden="true"></i>{% trans "Edit" %}</a></li>
+        <li><hr class="dropdown-divider"></li>
+        <li><a class="dropdown-item cd-danger" href="{% url 'diagnosis_delete' diagnosis.pk %}"><i class="bi bi-trash3" aria-hidden="true"></i>{% trans "Delete" %}</a></li>
+    </ul>
+</div>

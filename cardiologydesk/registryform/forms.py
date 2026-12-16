@@ -1,4 +1,6 @@
 from django import forms
+from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 
 from .form_mixins import FormControlMixin
@@ -11,6 +13,8 @@ from .models import (
     Bill,
     ClinicalMeasurement,
     ConsultationCode,
+    Diagnosis,
+    DiagnosisCode,
     MedicationEntry,
     MedicationPlan,
     Patient,
@@ -364,6 +368,62 @@ class MedicationEntryForm(FormControlMixin, forms.ModelForm):
             'frequency': forms.TextInput(attrs={'placeholder': _('e.g. twice daily')}),
             'extra_indications': forms.Textarea(attrs={'rows': 3, 'placeholder': _('Additional notes (optional)')}),
         }
+
+
+class EncounterChoiceField(forms.ModelChoiceField):
+    """A visit or admission, labelled by when it starts."""
+
+    def __init__(self, *args, start_field, **kwargs):
+        self.start_field = start_field
+        super().__init__(*args, **kwargs)
+
+    def label_from_instance(self, obj):
+        start = getattr(obj, self.start_field)
+        return date_format(timezone.localtime(start), 'SHORT_DATETIME_FORMAT') if start else str(obj.pk)
+
+
+class DiagnosisCodeChoiceField(forms.ModelChoiceField):
+    """The code picker's hidden field (includes/code_search_field.html)."""
+
+    default_error_messages = {
+        'required': _('Choose a code from the suggestions.'),
+        'invalid_choice': _('Choose a code from the suggestions.'),
+    }
+
+
+class DiagnosisForm(FormControlMixin, forms.ModelForm):
+    """A diagnosis for one patient (#61): pass ``patient``."""
+
+    code = DiagnosisCodeChoiceField(
+        queryset=DiagnosisCode.objects.none(), label=_('Diagnosis'), widget=forms.HiddenInput(),
+    )
+    visit = EncounterChoiceField(
+        queryset=Visit.objects.none(), required=False, label=_('Visit'), start_field='start_time',
+    )
+    admission = EncounterChoiceField(
+        queryset=Admission.objects.none(), required=False, label=_('Admission'),
+        start_field='admission_date',
+    )
+
+    class Meta:
+        model = Diagnosis
+        fields = ['code', 'status', 'onset_date', 'visit', 'admission', 'notes']
+        widgets = {
+            'onset_date': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+            'notes': forms.Textarea(attrs={'rows': 3}),
+        }
+
+    def __init__(self, *args, patient, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.instance.patient = patient
+        # Codes offered in the picker, plus the one already chosen even if
+        # it has since been retired in the admin.
+        codes = DiagnosisCode.objects.filter(is_active=True)
+        if self.instance.code_id:
+            codes = codes | DiagnosisCode.objects.filter(pk=self.instance.code_id)
+        self.fields['code'].queryset = codes.order_by('code')
+        self.fields['visit'].queryset = patient.visit_set.order_by('-start_time')
+        self.fields['admission'].queryset = patient.admission_set.order_by('-admission_date')
 
 
 class AllergyForm(FormControlMixin, forms.ModelForm):
