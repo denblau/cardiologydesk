@@ -220,7 +220,9 @@ class EncounterSchedulingModelTest(TestCase):
             conflicting_visit.full_clean()
         self.assertIn("doctor", cm.exception.message_dict)
 
-    def test_doctor_overlap_prevention_across_visit_and_admission(self):
+    def test_admissions_do_not_make_the_doctor_busy(self):
+        # A doctor caring for inpatients still sees outpatients and admits
+        # other patients: only overlapping visits clash for a doctor.
         Visit.objects.create(
             patient=self.patient1,
             doctor=self.doctor1,
@@ -229,17 +231,58 @@ class EncounterSchedulingModelTest(TestCase):
             duration=60,
             details="First visit",
         )
-        conflicting_adm = Admission(
+        Admission(
             patient=self.patient2,
             doctor=self.doctor1,
             bed=self.bed1,
             admission_date=datetime.fromisoformat("2026-06-01T10:30Z"),
             duration=12,
             reason="Observation",
+        ).full_clean()
+        Admission.objects.create(
+            patient=self.patient2,
+            doctor=self.doctor1,
+            bed=self.bed1,
+            admission_date=datetime.fromisoformat("2026-06-02T08:00Z"),
+            duration=72,
+            reason="Observation",
+        )
+        Visit(
+            patient=self.patient1,
+            doctor=self.doctor1,
+            room=self.exam_room1,
+            start_time=datetime.fromisoformat("2026-06-03T09:00Z"),
+            duration=30,
+            details="Outpatient during the admission",
+        ).full_clean()
+
+    def test_zero_minute_visit_is_rejected_instead_of_skipping_conflicts(self):
+        Visit.objects.create(
+            patient=self.patient1, doctor=self.doctor1, room=self.exam_room1,
+            start_time=datetime.fromisoformat("2026-06-01T10:00Z"), duration=30, details="x",
+        )
+        visit = Visit(
+            patient=self.patient2, doctor=self.doctor1, room=self.exam_room1,
+            start_time=datetime.fromisoformat("2026-06-01T10:00Z"), duration=0, details="y",
         )
         with self.assertRaises(ValidationError) as cm:
-            conflicting_adm.full_clean()
-        self.assertIn("doctor", cm.exception.message_dict)
+            visit.full_clean()
+        self.assertIn("duration", cm.exception.message_dict)
+
+    def test_conflict_message_names_the_end_date_of_a_multi_day_stay(self):
+        Admission.objects.create(
+            patient=self.patient1, doctor=self.doctor1, bed=self.bed1,
+            admission_date=datetime.fromisoformat("2026-06-01T08:00Z"), duration=72,
+            reason="Observation",
+        )
+        visit = Visit(
+            patient=self.patient1, doctor=self.doctor1, room=self.exam_room1,
+            start_time=datetime.fromisoformat("2026-06-02T09:00Z"), duration=30, details="x",
+        )
+        with self.assertRaises(ValidationError) as cm:
+            visit.full_clean()
+        message = cm.exception.message_dict["patient"][0]
+        self.assertIn("2026-06-01 11:00 to 2026-06-04 11:00", message)
 
     def test_patient_overlap_prevention(self):
         Visit.objects.create(

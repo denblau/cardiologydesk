@@ -110,6 +110,22 @@ class ClinicalMeasurementViewTest(TestCase):
     def _login(self):
         self.client.login(username="clinician2", password="pass1234")
 
+    def test_new_measurement_from_the_menu_offers_a_patient_picker(self):
+        self._login()
+        response = self.client.get("/measurement/new/")
+        self.assertContains(response, 'id="patient-search"')
+        self.assertContains(response, f'data-pk="{self.patient.pk}"')
+        response = self.client.post("/measurement/new/", {
+            "patient": self.patient.pk, "measured_at": "2026-02-01", "heart_rate": 70,
+        })
+        self.assertRedirects(response, f"/patient/{self.patient.pk}/measurements/")
+
+    def test_new_measurement_for_a_patient_names_them(self):
+        self._login()
+        response = self.client.get(f"/measurement/new/?patient={self.patient.pk}")
+        self.assertNotContains(response, 'id="patient-search"')
+        self.assertContains(response, "Meas Patient")
+
     def test_measurement_list_requires_login(self):
         response = self.client.get(f"/patient/{self.patient.pk}/measurements/")
         self.assertEqual(response.status_code, 302)

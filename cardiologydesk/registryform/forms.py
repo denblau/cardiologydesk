@@ -225,16 +225,18 @@ class BillForm(FormControlMixin, forms.ModelForm):
         # Optional on the form so existing callers keep working; blank means RON.
         self.fields['currency'].required = False
 
+        # List the encounters of the patient being chosen: a submitted
+        # patient first, then the saved bill's, then one from the URL.
         patient_id = None
-        if self.instance.pk:
-            patient_id = self.instance.patient_id
-        elif self.initial.get('patient'):
-            patient_id = self.initial['patient']
-        elif self.data.get('patient'):
+        if self.is_bound:
             try:
-                patient_id = int(self.data['patient'])
-            except (ValueError, TypeError):
+                patient_id = self.fields['patient'].clean(self.data.get('patient')).pk
+            except forms.ValidationError:
                 pass
+        if not patient_id and self.instance.pk:
+            patient_id = self.instance.patient_id
+        if not patient_id:
+            patient_id = self.initial.get('patient')
 
         if patient_id:
             self.fields['visit'].queryset = Visit.objects.filter(

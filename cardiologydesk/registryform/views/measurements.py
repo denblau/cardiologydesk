@@ -17,7 +17,12 @@ from ..models import (
     ClinicalMeasurement,
     Patient,
 )
-from .mixins import CreatedByMixin, DeleteSuccessMessageMixin, PatientTabMixin
+from .mixins import (
+    CreatedByMixin,
+    DeleteSuccessMessageMixin,
+    PatientDatalistMixin,
+    PatientTabMixin,
+)
 from .params import _query_id
 
 
@@ -32,7 +37,7 @@ class ClinicalMeasurementListView(LoginRequiredMixin, PatientTabMixin, ListView)
 
 
 class ClinicalMeasurementCreateView(
-    LoginRequiredMixin, CreatedByMixin, SuccessMessageMixin, CreateView
+    LoginRequiredMixin, CreatedByMixin, PatientDatalistMixin, SuccessMessageMixin, CreateView
 ):
     model = ClinicalMeasurement
     form_class = ClinicalMeasurementForm

@@ -112,6 +112,43 @@ class BillingViewTest(TestCase):
         )
         self.client.login(username="billing", password="pass1234")
 
+    def test_bill_without_encounter_shows_one_plain_message(self):
+        response = self.client.post("/bill/new/", {
+            "patient": self.patient.pk, "consultation_code": self.consultation_code.pk,
+            "additional_cost": "0", "currency": "RON",
+        })
+        errors = response.context["form"].non_field_errors()
+        self.assertEqual(list(errors), ["Select either a visit or an admission for the bill."])
+        self.assertNotContains(response, "bill_requires_single_encounter")
+
+    def test_negative_additional_cost_is_rejected(self):
+        response = self.client.post("/bill/new/", {
+            "patient": self.patient.pk, "visit": self.visit.pk,
+            "consultation_code": self.consultation_code.pk,
+            "additional_cost": "-200", "currency": "RON",
+        })
+        self.assertIn("additional_cost", response.context["form"].errors)
+        self.assertFalse(Bill.objects.exists())
+
+    def test_bill_form_lists_encounters_of_the_submitted_patient(self):
+        other_visit = Visit.objects.create(
+            patient=self.other_patient, doctor=self.doctor, room=self.room,
+            start_time=datetime.fromisoformat("2026-04-08T09:00Z"),
+        )
+        response = self.client.post("/bill/new/", {
+            "patient": self.other_patient.pk, "consultation_code": self.consultation_code.pk,
+            "additional_cost": "0",
+        })
+        self.assertEqual(list(response.context["form"].fields["visit"].queryset), [other_visit])
+        # Choosing a patient on a new bill reloads the page for that patient.
+        response = self.client.get("/bill/new/")
+        self.assertContains(response, "data-reload-on-patient")
+        self.assertContains(response, "js/bill-form.js")
+        bill = Bill.objects.create(
+            patient=self.patient, visit=self.visit, consultation_code=self.consultation_code
+        )
+        self.assertNotContains(self.client.get(f"/bill/edit/{bill.pk}/"), "data-reload-on-patient")
+
     def test_bill_list_requires_login(self):
         self.client.logout()
         response = self.client.get("/bills/")

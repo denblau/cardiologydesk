@@ -59,7 +59,7 @@ class Room(models.Model):
     history = HistoricalRecords()
 
     def __str__(self):
-        return f"{self.room_type} {self.name}"
+        return self.name
 
 
 class Bed(models.Model):

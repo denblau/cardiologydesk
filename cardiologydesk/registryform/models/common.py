@@ -40,6 +40,12 @@ def _format_local(value, fmt="%Y-%m-%d %H:%M"):
     return value.strftime(fmt)
 
 
+def _format_end(start, end):
+    """Format the end of a time range: time only on the same local day, else date and time."""
+    same_day = timezone.localtime(start).date() == timezone.localtime(end).date()
+    return _format_local(end, "%H:%M" if same_day else "%Y-%m-%d %H:%M")
+
+
 def compute_admission_dates(admission_date, discharge_date, duration):
     """Return (discharge_date, duration) with one auto-computed from the other if missing."""
     if not admission_date:

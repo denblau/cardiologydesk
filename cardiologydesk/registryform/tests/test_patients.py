@@ -256,6 +256,13 @@ class PatientFormTest(TestCase):
             self.assertContains(response, values[field])
 
 
+class PatientFormOptionalHistoryTest(TestCase):
+    def test_medical_history_is_optional(self):
+        form = PatientForm(data={"first_name": "Ana", "last_name": "Pop", "cnas_insured": "unknown"})
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertFalse(form.fields["medical_history"].required)
+
+
 class PatientArchiveTest(TestCase):
     """Patients are archived, never deleted from the app (#52)."""
 
