@@ -1,6 +1,9 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
+from django.contrib.auth import get_user_model
 from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
 
 from ..forms import AdmissionForm
 from ..models import (
@@ -202,3 +205,82 @@ class AdmissionViewTest(TestCase):
         response = self.client.get(f"/admission/edit/{admission.pk}/")
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, f"/admission/delete/{admission.pk}/")
+
+
+class AdmissionDischargeAndPeriodTest(TestCase):
+    """Discharging from the list (review item 15) and the period filter (item 10)."""
+
+    def setUp(self):
+        user = get_user_model().objects.create_user(username="ward", password="pass1234")
+        self.client.force_login(user)
+        ward = Room.objects.create(name="Ward E", room_type="ward")
+        now = timezone.now()
+
+        def admit(name, bed_label, start, hours):
+            return Admission.objects.create(
+                patient=Patient.objects.create(first_name=name, last_name="Ward"),
+                bed=Bed.objects.create(label=bed_label, room=ward),
+                admission_date=start,
+                duration=hours,
+                reason="Observation",
+            )
+
+        self.past = admit("Past", "E-1", now - timedelta(days=5), 24)
+        self.current = admit("Current", "E-2", now - timedelta(hours=2), 48)
+        self.upcoming = admit("Upcoming", "E-3", now + timedelta(days=2), 24)
+
+    def _discharge(self, admission, next_url="/admissions/"):
+        return self.client.post(
+            reverse("admission_discharge", args=[admission.pk]), {"next": next_url}
+        )
+
+    def test_discharge_ends_the_stay_now(self):
+        response = self._discharge(self.current)
+        self.assertRedirects(response, "/admissions/", fetch_redirect_response=False)
+        self.current.refresh_from_db()
+        self.assertLessEqual(self.current.discharge_date, timezone.now())
+        self.assertGreater(self.current.discharge_date, self.current.admission_date)
+        self.assertEqual(self.current.encounter.end_time, self.current.discharge_date)
+        self.assertFalse(self.current.is_current)
+
+    def test_only_a_current_stay_can_be_discharged(self):
+        planned_end = self.upcoming.discharge_date
+        response = self._discharge(self.upcoming)
+        self.upcoming.refresh_from_db()
+        self.assertEqual(self.upcoming.discharge_date, planned_end)
+        messages = [str(m) for m in response.wsgi_request._messages]
+        self.assertIn("Only a patient who is in the ward now can be discharged.", messages)
+
+    def test_discharge_is_post_only(self):
+        response = self.client.get(reverse("admission_discharge", args=[self.current.pk]))
+        self.assertEqual(response.status_code, 405)
+
+    def test_discharge_ignores_an_outside_next_url(self):
+        response = self._discharge(self.current, next_url="https://example.com/")
+        self.assertRedirects(response, "/admissions/", fetch_redirect_response=False)
+
+    def test_discharge_button_only_for_current_stays(self):
+        response = self.client.get("/admissions/")
+        self.assertContains(response, reverse("admission_discharge", args=[self.current.pk]))
+        self.assertNotContains(response, reverse("admission_discharge", args=[self.upcoming.pk]))
+        self.assertNotContains(response, reverse("admission_discharge", args=[self.past.pk]))
+
+    def test_list_is_newest_first(self):
+        response = self.client.get("/admissions/")
+        self.assertEqual(
+            list(response.context["admissions"]), [self.upcoming, self.current, self.past]
+        )
+
+    def test_period_filter(self):
+        for period, expected in [
+            ("current", [self.current]),
+            ("upcoming", [self.upcoming]),
+            ("past", [self.past]),
+            ("bogus", [self.upcoming, self.current, self.past]),
+        ]:
+            with self.subTest(period=period):
+                response = self.client.get("/admissions/", {"period": period})
+                self.assertEqual(list(response.context["admissions"]), expected)
+
+    def test_reason_is_optional(self):
+        self.assertFalse(AdmissionForm().fields["reason"].required)

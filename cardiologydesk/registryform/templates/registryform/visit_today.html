@@ -55,20 +55,24 @@
             <tr>
                 <th>{% trans "Time" %}</th>
                 <th>{% trans "Patient" %}</th>
-                <th>{% trans "Doctor" %}</th>
-                <th>{% trans "Room" %}</th>
-                <th>{% trans "Status" %}</th>
+                <th class="d-none d-md-table-cell">{% trans "Doctor" %}</th>
+                <th class="d-none d-md-table-cell">{% trans "Room" %}</th>
+                <th class="d-none d-md-table-cell">{% trans "Status" %}</th>
                 <th class="cd-row-actions"><span class="visually-hidden">{% trans "Actions" %}</span></th>
             </tr>
         </thead>
         <tbody>
             {% for visit in visits %}
             <tr{% if not visit.is_active %} class="text-body-secondary"{% endif %}>
-                <td>{{ visit.start_time|time:"H:i" }}–{{ visit.end_time|time:"H:i" }}</td>
-                <td><a href="{% url 'visit_edit' visit.pk %}">{{ visit.patient.full_name }}</a></td>
-                <td>{% if visit.doctor %}{{ visit.doctor.full_name }}{% else %}&ndash;{% endif %}</td>
-                <td>{{ visit.room.name }}</td>
-                <td>{% include "includes/visit_status_badge.html" %}</td>
+                <td>{{ visit.start_time|time:"H:i" }}<span class="d-none d-md-inline">–{{ visit.end_time|time:"H:i" }}</span></td>
+                <td>
+                    <a href="{% url 'patient_detail' visit.patient_id %}">{{ visit.patient.full_name }}</a>
+                    {# On phones the status sits under the name, leaving room for the action button. #}
+                    <div class="d-md-none mt-1">{% include "includes/visit_status_badge.html" %}</div>
+                </td>
+                <td class="d-none d-md-table-cell">{% if visit.doctor %}{{ visit.doctor.full_name }}{% else %}&ndash;{% endif %}</td>
+                <td class="d-none d-md-table-cell">{{ visit.room.name }}</td>
+                <td class="d-none d-md-table-cell">{% include "includes/visit_status_badge.html" %}</td>
                 <td class="cd-row-actions">{% include "includes/row_actions/visit_today.html" with next=request.get_full_path %}</td>
             </tr>
             {% empty %}

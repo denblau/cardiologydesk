@@ -1,6 +1,7 @@
 
 from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_datetime
+from django.utils.http import url_has_allowed_host_and_scheme
 
 # Largest primary key the database can hold (64-bit BigAutoField).
 _MAX_PK = 2**63 - 1
@@ -54,3 +55,13 @@ def _parse_query_date(value):
         return parse_date(value or "")
     except ValueError:
         return None
+
+
+def _next_url(request, default):
+    """The POSTed `next` page if it is on this site, else `default` (a URL)."""
+    next_url = request.POST.get("next", "")
+    if url_has_allowed_host_and_scheme(
+        next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return next_url
+    return default

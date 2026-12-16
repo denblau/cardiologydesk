@@ -450,3 +450,38 @@ class VisitStatusActionSplitTests(TestCase):
     def test_other_actions_put_destructive_last(self):
         others = self._visit(Visit.STATUS_SCHEDULED).other_status_actions
         self.assertEqual([a[0] for a in others], [Visit.STATUS_NO_SHOW, Visit.STATUS_CANCELLED])
+
+
+class VisitListOrderAndDatesTest(TestCase):
+    """Visits list: newest first and a from/to date filter (review item 10)."""
+
+    def setUp(self):
+        user = get_user_model().objects.create_user(username="lister", password="pass1234")
+        self.client.force_login(user)
+        patient = Patient.objects.create(first_name="Ana", last_name="List")
+        room = Room.objects.create(name="Cabinet L", room_type="examination")
+        self.visits = [
+            Visit.objects.create(
+                patient=patient,
+                room=room,
+                start_time=datetime.fromisoformat(f"2026-03-{day:02d}T10:00+02:00"),
+                duration=30,
+            )
+            for day in (1, 10, 20)
+        ]
+
+    def test_newest_first(self):
+        response = self.client.get("/visits/")
+        self.assertEqual(list(response.context["visits"]), self.visits[::-1])
+
+    def test_date_range_includes_both_days(self):
+        response = self.client.get("/visits/", {"from": "2026-03-10", "to": "2026-03-20"})
+        self.assertEqual(list(response.context["visits"]), [self.visits[2], self.visits[1]])
+        self.assertContains(response, 'value="2026-03-10"')
+
+    def test_bad_dates_are_ignored(self):
+        response = self.client.get("/visits/", {"from": "2026-02-30", "to": "junk"})
+        self.assertEqual(len(response.context["visits"]), 3)
+
+    def test_details_are_optional(self):
+        self.assertFalse(VisitForm().fields["details"].required)

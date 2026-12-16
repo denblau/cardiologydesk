@@ -19,7 +19,7 @@
             type="search"
             name="q"
             class="form-control"
-            placeholder="{% trans 'Search by name…' %}"
+            placeholder="{% trans 'Search by name or ID…' %}"
             value="{{ search_query }}"
         >
         <div class="form-check align-self-center">
@@ -43,7 +43,7 @@
             <tr>
                 <th>{% trans "First name" %}</th>
                 <th>{% trans "Last name" %}</th>
-                <th>{% trans "Date of birth" %}</th>
+                <th class="d-none d-md-table-cell">{% trans "Date of birth" %}</th>
                 <th>{% trans "Age" %}</th>
                 <th class="cd-row-actions"><span class="visually-hidden">{% trans "Actions" %}</span></th>
             </tr>
@@ -56,7 +56,7 @@
                     <a href="{% url 'patient_detail' patient.pk %}">{{ patient.last_name }}</a>
                     {% if patient.is_archived %}<span class="badge text-bg-secondary ms-1">{% trans "Archived" %}</span>{% endif %}
                 </td>
-                <td>
+                <td class="d-none d-md-table-cell">
                     {% if patient.date_of_birth %}{{ patient.date_of_birth|date:"Y-m-d" }}{% else %}&ndash;{% endif %}
                 </td>
                 <td>

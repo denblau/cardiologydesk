@@ -1,11 +1,11 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
-from django.utils import timezone
+from django.utils import formats, timezone, translation
 
 from ..models import (
     Admission,
@@ -203,3 +203,44 @@ class DeskDashboardTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "No more appointments today.")
         self.assertContains(response, "No unpaid bills.")
+
+
+class ReviewPagesTest(TestCase):
+    """Desk activity names, the home redirect, date formats and About text
+    (review items 16-19)."""
+
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(username="deskuser", password="pass1234")
+
+    def test_recent_activity_names_the_patient(self):
+        self.client.force_login(self.user)
+        patient = Patient.objects.create(first_name="Named", last_name="Patient")
+        Visit.objects.create(
+            patient=patient,
+            room=Room.objects.create(name="Cabinet D", room_type="examination"),
+            start_time=timezone.now() + timedelta(days=1),
+            duration=30,
+        )
+        response = self.client.get("/desk/")
+        self.assertContains(response, "Named Patient")
+        names = {item["patient_name"] for item in response.context["recent_activity"]}
+        self.assertEqual(names, {"Named Patient"})
+
+    def test_home_sends_signed_in_staff_to_the_desk(self):
+        self.client.force_login(self.user)
+        self.assertRedirects(self.client.get("/"), "/desk/", fetch_redirect_response=False)
+
+    def test_home_is_public_for_visitors(self):
+        self.assertEqual(self.client.get("/").status_code, 200)
+
+    def test_english_dates_use_24_hours_and_iso_short_dates(self):
+        moment = timezone.make_aware(datetime(2026, 12, 16, 14, 5))
+        with translation.override("en"):
+            self.assertEqual(formats.date_format(moment, "SHORT_DATETIME_FORMAT"), "2026-12-16 14:05")
+            self.assertEqual(formats.date_format(moment, "DATETIME_FORMAT"), "16 Dec 2026, 14:05")
+            self.assertEqual(formats.get_format("FIRST_DAY_OF_WEEK"), 1)
+
+    def test_about_page_makes_no_hipaa_or_role_claims(self):
+        response = self.client.get("/about/")
+        for claim in ("HIPAA", "tamper-proof", "Role-based"):
+            self.assertNotContains(response, claim)

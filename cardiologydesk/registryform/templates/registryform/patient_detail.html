@@ -41,6 +41,9 @@
                     <div class="small text-body-secondary">{% if current_admission %}{% trans "Admitted now" %}{% else %}{% trans "Next admission" %}{% endif %}</div>
                     <a href="{% url 'admission_edit' admission.pk %}">{{ admission.admission_date|date:"Y-m-d H:i" }} – {{ admission.discharge_date|date:"Y-m-d H:i" }}</a>
                     {% if admission.bed %}· {{ admission.bed.label }} ({{ admission.bed.room.name }}){% endif %}
+                    {% if current_admission %}
+                    {% include "includes/discharge_form.html" with form_class="mt-2" btn_class="btn btn-sm btn-outline-success" %}
+                    {% endif %}
                     {% endwith %}
                 </li>
                 {% endif %}

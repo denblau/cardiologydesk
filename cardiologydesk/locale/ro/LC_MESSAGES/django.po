@@ -1026,16 +1026,6 @@ msgstr "Limbă"
 msgid "About"
 msgstr "Despre"
 
-#: registryform/templates/registryform/about.html:12
-msgid ""
-"CardiologyDesk is a HIPAA-aware patient registry built specifically for "
-"cardiology clinics, giving clinical teams a single, secure place to manage "
-"patients, visits, and admissions."
-msgstr ""
-"CardiologyDesk este un registru de pacienți conform HIPAA, construit special"
-" pentru clinicile de cardiologie, oferind echipelor clinice un singur loc "
-"securizat pentru gestionarea pacienților, vizitelor și internărilor."
-
 #: registryform/templates/registryform/about.html:15
 msgid ""
 "Designed with the cardiology workflow in mind, CardiologyDesk reduces "
@@ -1062,14 +1052,6 @@ msgstr "Misiunea noastră"
 msgid "Privacy First"
 msgstr "Confidențialitate în primul rând"
 
-#: registryform/templates/registryform/about.html:34
-msgid ""
-"All sensitive patient data is encrypted at rest. We follow HIPAA guidelines "
-"to protect every record."
-msgstr ""
-"Toate datele sensibile ale pacienților sunt criptate la stocare. Respectăm "
-"ghidurile HIPAA pentru a proteja fiecare înregistrare."
-
 #: registryform/templates/registryform/about.html:39
 msgid "Clinical Efficiency"
 msgstr "Eficiență clinică"
@@ -1081,18 +1063,6 @@ msgid ""
 msgstr ""
 "Fluxuri de lucru simplificate pentru înregistrarea pacienților, programarea "
 "vizitelor și gestionarea internărilor în secție — toate într-un singur loc."
-
-#: registryform/templates/registryform/about.html:46
-msgid "Full Audit Trail"
-msgstr "Istoric de audit complet"
-
-#: registryform/templates/registryform/about.html:48
-msgid ""
-"Every action is logged with a tamper-proof audit trail, ensuring "
-"accountability and regulatory compliance."
-msgstr ""
-"Fiecare acțiune este înregistrată cu un istoric de audit inviolabil, "
-"asigurând responsabilitatea și conformitatea cu reglementările."
 
 #: registryform/templates/registryform/about.html:57
 msgid "Medical team"
@@ -1113,10 +1083,6 @@ msgstr "Urmărirea vizitelor legate de medici și săli"
 #: registryform/templates/registryform/about.html:64
 msgid "Inpatient admission management with bed allocation"
 msgstr "Gestionarea internărilor cu alocarea paturilor"
-
-#: registryform/templates/registryform/about.html:65
-msgid "Role-based access and full change history"
-msgstr "Acces bazat pe roluri și istoric complet al modificărilor"
 
 #: registryform/templates/registryform/about.html:66
 msgid "Multi-language support"
@@ -1538,10 +1504,6 @@ msgstr "Cost fix"
 msgid "No bills found."
 msgstr "Nu s-au găsit facturi."
 
-#: registryform/templates/registryform/list_patients.html:22
-msgid "Search by name…"
-msgstr "Căutare după nume…"
-
 #: registryform/templates/registryform/list_patients.html:42
 msgid "Date of birth"
 msgstr "Data nașterii"
@@ -1709,10 +1671,6 @@ msgstr "Editare vizită"
 #: registryform/templates/registryform/visit_form.html:10
 msgid "Add New Visit"
 msgstr "Adaugă vizită nouă"
-
-#: registryform/templates/registryform/visit_form.html:26
-msgid "Patient Nr.:"
-msgstr "Nr. pacient:"
 
 #: registryform/templates/registryform/visit_today.html:12
 msgid "Previous day"
@@ -2175,3 +2133,58 @@ msgid_plural "%(more)s unpaid bills in total"
 msgstr[0] "%(more)s factură neachitată în total"
 msgstr[1] "%(more)s facturi neachitate în total"
 msgstr[2] "%(more)s de facturi neachitate în total"
+
+msgid "Choose a patient from the suggestions."
+msgstr "Alegeți un pacient din sugestii."
+
+msgid "Only a patient who is in the ward now can be discharged."
+msgstr "Doar un pacient aflat acum în salon poate fi externat."
+
+msgid "From"
+msgstr "De la"
+
+msgid "From date"
+msgstr "Data de început"
+
+msgid "To"
+msgstr "Până la"
+
+msgid "To date"
+msgstr "Data de sfârșit"
+
+msgid "Discharge now"
+msgstr "Externează acum"
+
+msgid "Page navigation"
+msgstr "Navigare între pagini"
+
+msgid "CardiologyDesk is a patient registry built for cardiology clinics, giving the clinic team a single, secure place to manage patients, visits, and admissions."
+msgstr "CardiologyDesk este un registru de pacienți creat pentru clinicile de cardiologie, care oferă echipei clinicii un singur loc sigur pentru gestionarea pacienților, vizitelor și internărilor."
+
+msgid "Sensitive patient data is encrypted in the database, and only signed-in clinic staff can see it."
+msgstr "Datele sensibile ale pacienților sunt criptate în baza de date și le poate vedea doar personalul clinicii autentificat."
+
+msgid "Full Activity Log"
+msgstr "Jurnal complet de activitate"
+
+msgid "Every page a user opens and every change to a record is logged. The log is read-only: nobody can edit or delete it in the app."
+msgstr "Fiecare pagină deschisă de un utilizator și fiecare modificare a unei înregistrări sunt jurnalizate. Jurnalul poate fi doar citit: nimeni nu îl poate modifica sau șterge din aplicație."
+
+msgid "Full change history for every record"
+msgstr "Istoric complet al modificărilor pentru fiecare înregistrare"
+
+msgid "Search by name or ID…"
+msgstr "Căutare după nume sau ID…"
+
+msgid "In the ward now"
+msgstr "Acum în salon"
+
+msgid "Upcoming"
+msgstr "Programate"
+
+msgid "Discharged"
+msgstr "Externați"
+
+#, python-format
+msgid "%(patient)s was discharged."
+msgstr "%(patient)s a fost externat(ă)."

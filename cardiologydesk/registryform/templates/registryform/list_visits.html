@@ -31,10 +31,11 @@
             <option value="{{ value }}"{% if value == selected_status %} selected{% endif %}>{{ label }}</option>
             {% endfor %}
         </select>
+        {% include "includes/date_range_filter.html" %}
         <button type="submit" class="btn btn-outline-secondary">
             {% trans "Search" %}
         </button>
-        {% if search_query or selected_status %}
+        {% if search_query or selected_status or date_from or date_to %}
         <a class="btn btn-outline-secondary" href="{% url 'visit_list' %}">
             {% trans "Clear" %}
         </a>
@@ -46,32 +47,34 @@
     <table class="table table-striped table-sm">
         <thead>
             <tr>
-                <th>{% trans "Visit ID" %}</th>
+                <th class="d-none d-md-table-cell">{% trans "Visit ID" %}</th>
                 <th>{% trans "Patient" %}</th>
                 <th>{% trans "Visit Date & Time" %}</th>
-                <th>{% trans "Duration" %}</th>
-                <th>{% trans "Details" %}</th>
-                <th>{% trans "Status" %}</th>
+                <th class="d-none d-md-table-cell">{% trans "Duration" %}</th>
+                <th class="d-none d-md-table-cell">{% trans "Details" %}</th>
+                <th class="d-none d-md-table-cell">{% trans "Status" %}</th>
                 <th class="cd-row-actions"><span class="visually-hidden">{% trans "Actions" %}</span></th>
             </tr>
         </thead>
         <tbody>
             {% for visit in visits %}
             <tr>
-                <td>{{ visit.pk }}</td>
+                <td class="d-none d-md-table-cell">{{ visit.pk }}</td>
                 <td>
                     <a href="{% url 'patient_detail' visit.patient_id %}">{{ visit.patient.full_name }}</a>
+                    {# On phones the status sits under the name, leaving room for the actions. #}
+                    <div class="d-md-none mt-1">{% include "includes/visit_status_badge.html" %}</div>
                 </td>
                 <td>
                     {% if visit.start_time %}{{ visit.start_time|date:"Y-m-d H:i" }}{% else %}&ndash;{% endif %}
                 </td>
-                <td>
+                <td class="d-none d-md-table-cell">
                     {% if visit.duration %}{{ visit.duration }} {% trans "min" %}{% else %}&ndash;{% endif %}
                 </td>
-                <td>
+                <td class="d-none d-md-table-cell">
                     {% if visit.details %}<span class="cd-truncate" title="{{ visit.details }}">{{ visit.details }}</span>{% else %}&ndash;{% endif %}
                 </td>
-                <td>{% include "includes/visit_status_badge.html" %}</td>
+                <td class="d-none d-md-table-cell">{% include "includes/visit_status_badge.html" %}</td>
                 <td class="cd-row-actions">{% include "includes/row_actions/visit.html" %}</td>
             </tr>
             {% empty %}

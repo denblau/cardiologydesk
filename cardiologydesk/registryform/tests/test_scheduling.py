@@ -519,3 +519,52 @@ class SchedulePrefillTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'value="2026-09-22T08:00"')
         self.assertContains(response, 'value="24"')
+
+
+class ScheduleAdmissionBarTest(TestCase):
+    """Admissions are all-day bars on the schedule (review item 14)."""
+
+    def setUp(self):
+        user = get_user_model().objects.create_user(username="barview", password="pass1234")
+        self.client.force_login(user)
+        ward = Room.objects.create(name="Ward S", room_type="ward")
+        self.admission = Admission.objects.create(
+            patient=Patient.objects.create(first_name="Bar", last_name="Stay"),
+            bed=Bed.objects.create(label="S-1", room=ward),
+            admission_date=datetime.fromisoformat("2026-06-01T14:00+03:00"),
+            discharge_date=datetime.fromisoformat("2026-06-03T10:00+03:00"),
+        )
+
+    def _event(self):
+        response = self.client.get(
+            "/schedule/events/", {"start": "2026-06-01T00:00:00", "end": "2026-06-08T00:00:00"}
+        )
+        (event,) = response.json()
+        return event
+
+    def test_admission_is_an_all_day_bar_through_the_discharge_day(self):
+        event = self._event()
+        self.assertTrue(event["allDay"])
+        self.assertEqual(event["start"], "2026-06-01")
+        self.assertEqual(event["end"], "2026-06-04")  # exclusive
+        self.assertIn("S-1", event["title"])
+
+    def test_discharge_at_midnight_ends_the_bar_the_day_before(self):
+        self.admission.discharge_date = datetime.fromisoformat("2026-06-03T00:00+03:00")
+        self.admission.duration = None
+        self.admission.save()
+        self.assertEqual(self._event()["end"], "2026-06-03")
+
+    def test_visits_stay_timed(self):
+        Visit.objects.create(
+            patient=Patient.objects.create(first_name="Timed", last_name="Visit"),
+            room=Room.objects.create(name="Cabinet S", room_type="examination"),
+            start_time=datetime.fromisoformat("2026-06-02T10:00+03:00"),
+            duration=30,
+        )
+        response = self.client.get(
+            "/schedule/events/", {"start": "2026-06-02T00:00:00", "end": "2026-06-02T23:00:00"}
+        )
+        visit_event = next(e for e in response.json() if e["extendedProps"]["visit_id"])
+        self.assertFalse(visit_event["allDay"])
+        self.assertEqual(visit_event["start"], "2026-06-02T10:00:00")

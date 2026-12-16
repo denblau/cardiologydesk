@@ -12,8 +12,10 @@ from django.utils.translation import gettext_lazy as _
 from ..models import (
     Bill,
     Patient,
+    local_day_range,
 )
 from ..models.billing import PROTECTED_DELETE_MESSAGE
+from .params import _parse_positive_int, _parse_query_date
 
 # Tabs of the patient page (#55): (URL name, label), in display order.
 PATIENT_TABS = [
@@ -26,7 +28,23 @@ PATIENT_TABS = [
 ]
 
 
-class PatientTabMixin:
+class PaginationContextMixin:
+    """Context for `includes/pagination.html`: page links that keep the filters."""
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        if context.get("paginator") is None:
+            return context
+        query_params = self.request.GET.copy()
+        query_params.pop("page", None)
+        context["pagination_query"] = query_params.urlencode()
+        context["pagination_page_range"] = context["paginator"].get_elided_page_range(
+            context["page_obj"].number
+        )
+        return context
+
+
+class PatientTabMixin(PaginationContextMixin):
     """A page of the patient record (#55): header, actions and tabs.
 
     Set `patient_tab` to the tab's URL name. The patient comes from the
@@ -101,8 +119,11 @@ class CreatedByMixin:
         return super().form_valid(form)
 
 
-class SearchableListMixin:
+class SearchableListMixin(PaginationContextMixin):
+    """`?q=` search over `search_fields`; with `search_by_pk`, a number also matches the ID."""
+
     search_fields = []
+    search_by_pk = False
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -111,18 +132,44 @@ class SearchableListMixin:
             query = Q()
             for field in self.search_fields:
                 query |= Q(**{f"{field}__icontains": q})
+            pk = _parse_positive_int(q) if self.search_by_pk else None
+            if pk:
+                query |= Q(pk=pk)
             qs = qs.filter(query)
         return qs
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["search_query"] = self.request.GET.get("q", "")
-        query_params = self.request.GET.copy()
-        query_params.pop("page", None)
-        context["pagination_query"] = query_params.urlencode()
-        context["pagination_page_range"] = context["paginator"].get_elided_page_range(
-            context["page_obj"].number
+        return context
+
+
+class DateRangeFilterMixin:
+    """Filter a list by `?from=` and `?to=` dates (inclusive, local days).
+
+    Set `date_range_field` to the datetime field to filter on.
+    """
+
+    date_range_field = None
+
+    def _date_range(self):
+        return (
+            _parse_query_date(self.request.GET.get("from")),
+            _parse_query_date(self.request.GET.get("to")),
         )
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        date_from, date_to = self._date_range()
+        if date_from:
+            qs = qs.filter(**{f"{self.date_range_field}__gte": local_day_range(date_from)[0]})
+        if date_to:
+            qs = qs.filter(**{f"{self.date_range_field}__lt": local_day_range(date_to)[1]})
+        return qs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["date_from"], context["date_to"] = self._date_range()
         return context
 
 

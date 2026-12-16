@@ -1,0 +1,10 @@
+{% comment %}From/to date inputs for list filters (DateRangeFilterMixin).{% endcomment %}
+{% load i18n %}
+<div class="input-group w-auto">
+    <span class="input-group-text">{% trans "From" %}</span>
+    <input type="date" name="from" class="form-control" value="{{ date_from|date:'Y-m-d' }}" aria-label="{% trans 'From date' %}">
+</div>
+<div class="input-group w-auto">
+    <span class="input-group-text">{% trans "To" %}</span>
+    <input type="date" name="to" class="form-control" value="{{ date_to|date:'Y-m-d' }}" aria-label="{% trans 'To date' %}">
+</div>

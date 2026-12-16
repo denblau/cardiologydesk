@@ -191,7 +191,7 @@
                     <span>
                         <strong>{% if item.user %}{{ item.user.get_full_name|default:item.user.get_username }}{% else %}{% trans "System" %}{% endif %}</strong>
                         {{ item.verb }}
-                        {% if item.url %}<a class="text-nowrap" href="{{ item.url }}">{{ item.label }} #{{ item.object_id }}</a>{% else %}<span class="text-nowrap">{{ item.label }} #{{ item.object_id }}</span>{% endif %}
+                        {% if item.url %}<a class="text-nowrap" href="{{ item.url }}">{{ item.label }} #{{ item.object_id }}</a>{% else %}<span class="text-nowrap">{{ item.label }} #{{ item.object_id }}</span>{% endif %}{% if item.patient_name %} · <span class="text-nowrap">{{ item.patient_name }}</span>{% endif %}
                     </span>
                 </li>
                 {% empty %}

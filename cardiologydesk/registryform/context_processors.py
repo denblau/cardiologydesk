@@ -6,7 +6,7 @@ NAV_SECTIONS = {
         "patient_list", "patient_edit", "patient_archive",
         "patient_detail", "patient_visits", "patient_admissions", "patient_bills",
         "visit_list", "visit_edit", "visit_delete",
-        "admission_list", "admission_edit", "admission_delete",
+        "admission_list", "admission_edit", "admission_delete", "admission_discharge",
         "bill_list", "bill_edit", "bill_delete", "bill_pay", "bill_cancel", "bill_report",
         "medication_plan", "medication_entry_edit", "medication_entry_delete",
         "measurement_list", "measurement_edit", "measurement_delete",

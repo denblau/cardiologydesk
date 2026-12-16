@@ -44,8 +44,9 @@ class PatientListView(LoginRequiredMixin, SearchableListMixin, ListView):
     template_name = "registryform/list_patients.html"
     context_object_name = "patients"
     paginate_by = 25
-    ordering = ("pk",)
+    ordering = ("last_name", "first_name", "pk")
     search_fields = ["first_name", "last_name"]
+    search_by_pk = True
 
     def get_queryset(self):
         qs = super().get_queryset()

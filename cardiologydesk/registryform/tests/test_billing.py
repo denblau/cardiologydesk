@@ -624,3 +624,53 @@ class BillPaymentTests(TestCase):
         # The whole action is refused; nothing is deleted.
         self.assertTrue(Bill.objects.filter(pk=unpaid.pk).exists())
         self.assertTrue(Bill.objects.filter(pk=paid.pk).exists())
+
+
+class BillListAndPickerTest(TestCase):
+    """Bills: newest first, a from/to date filter (review item 10) and the
+    same type-to-search patient picker as the other forms (item 12)."""
+
+    def setUp(self):
+        user = get_user_model().objects.create_user(username="cashier", password="pass1234")
+        self.client.force_login(user)
+        self.patient = Patient.objects.create(first_name="Bill", last_name="Picker")
+        room = Room.objects.create(name="Cabinet B", room_type="examination")
+        self.code = ConsultationCode.objects.create(
+            code="CONS-B", description="Consultation", fixed_cost=Decimal("100.00")
+        )
+        self.bills = []
+        for day in (1, 10, 20):
+            visit = Visit.objects.create(
+                patient=self.patient,
+                room=room,
+                start_time=datetime.fromisoformat(f"2026-03-{day:02d}T10:00+02:00"),
+                duration=30,
+            )
+            bill = Bill.objects.create(
+                patient=self.patient,
+                visit=visit,
+                consultation_code=self.code,
+                created_at=datetime.fromisoformat(f"2026-03-{day:02d}T11:00+02:00"),
+            )
+            self.bills.append(bill)
+
+    def test_newest_first(self):
+        response = self.client.get("/bills/")
+        self.assertEqual(list(response.context["bills"]), self.bills[::-1])
+
+    def test_date_range(self):
+        response = self.client.get("/bills/", {"from": "2026-03-05", "to": "2026-03-10"})
+        self.assertEqual(list(response.context["bills"]), [self.bills[1]])
+
+    def test_new_bill_uses_the_search_picker(self):
+        response = self.client.get("/bill/new/")
+        self.assertContains(response, 'id="patient-search"')
+        self.assertContains(response, '<input type="hidden" name="patient"')
+        self.assertContains(response, f'value="{self.patient.pk} - Bill Picker"')
+
+    def test_typed_name_without_a_choice_asks_to_pick_one(self):
+        response = self.client.post(
+            "/bill/new/", {"patient": "", "consultation_code": self.code.pk}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Choose a patient from the suggestions.")

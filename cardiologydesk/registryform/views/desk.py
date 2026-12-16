@@ -132,8 +132,8 @@ class DeskView(LoginRequiredMixin, TemplateView):
     def _recent_activity(self):
         """Latest changes across the main records, from django-simple-history.
 
-        One query per model. Shows who did what to which record, by id only,
-        so deleted records (and their patients) need no lookups.
+        One query per model, plus one for the patients' names. A patient
+        who has since been deleted from the admin shows without a name.
         """
         sources = [
             (Patient, _("Patient"), "patient_detail"),
@@ -157,6 +157,7 @@ class DeskView(LoginRequiredMixin, TemplateView):
                         "type": row.history_type,
                         "label": label,
                         "object_id": row.id,
+                        "patient_id": row.id if model is Patient else row.patient_id,
                         "url": "" if row.history_type == "-" else reverse(url_name, args=[row.id]),
                     }
                 )
@@ -171,4 +172,9 @@ class DeskView(LoginRequiredMixin, TemplateView):
             ):
                 continue
             collapsed.append(item)
-        return collapsed[: self.activity_limit]
+        collapsed = collapsed[: self.activity_limit]
+        patients = Patient.objects.in_bulk({item["patient_id"] for item in collapsed})
+        for item in collapsed:
+            patient = patients.get(item["patient_id"])
+            item["patient_name"] = patient.full_name if patient else ""
+        return collapsed
