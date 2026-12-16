@@ -398,7 +398,7 @@ class PatientArchiveTest(TestCase):
         visit = self._visit(timezone.now() - timedelta(days=3))
         admission = self._admission(timezone.now() - timedelta(days=10))
         self.patient.archive(self.user)
-        visit.details = "Corrected note"
+        visit.reason = "Corrected note"
         visit.full_clean()
         admission.reason = "Corrected reason"
         admission.full_clean()
@@ -442,7 +442,7 @@ class PatientPageTest(TestCase):
             code="CONS-55", description="Consultation", fixed_cost="100.00"
         )
         now = timezone.now()
-        self.past = self._visit(now - timedelta(days=10), details="Chest pain follow-up")
+        self.past = self._visit(now - timedelta(days=10), reason="Chest pain follow-up")
         self.next = self._visit(now + timedelta(days=3))
         self._visit(now + timedelta(days=1), status=Visit.STATUS_CANCELLED)
         self.admission = Admission.objects.create(

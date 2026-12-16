@@ -75,6 +75,7 @@ from .schedule import (
     ScheduleEventsView,
     ScheduleView,
 )
+from .visit_notes import VisitNoteView
 from .visits import (
     VisitCreateView,
     VisitDeleteView,
@@ -103,6 +104,7 @@ __all__ = [
     "VisitListView",
     "VisitTodayView",
     "VisitStatusView",
+    "VisitNoteView",
     "PatientEditView",
     "VisitEditView",
     "PROTECTED_DELETE_MESSAGE",

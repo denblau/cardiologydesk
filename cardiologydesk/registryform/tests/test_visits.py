@@ -78,7 +78,7 @@ class VisitListSearchTest(TestCase):
             patient=self.patient_a,
             start_time=datetime.fromisoformat("2026-01-10T10:00Z"),
             duration=20,
-            details="Alice visit",
+            reason="Alice visit",
             doctor=self.doctor,
             room=self.room,
         )
@@ -86,7 +86,7 @@ class VisitListSearchTest(TestCase):
             patient=self.patient_b,
             start_time=datetime.fromisoformat("2026-01-11T11:00Z"),
             duration=30,
-            details="Bob visit",
+            reason="Bob visit",
             doctor=self.doctor,
             room=self.room,
         )
@@ -163,7 +163,7 @@ class VisitStatusTests(TestCase):
             room=self.room,
             start_time=self.slot,
             duration=30,
-            details="x",
+            reason="x",
         )
 
     # --- model ---------------------------------------------------------
@@ -222,7 +222,7 @@ class VisitStatusTests(TestCase):
             room=self.room2,
             start_time=self.slot,
             duration=30,
-            details="x",
+            reason="x",
         ).full_clean()
 
     def test_cancelled_visit_does_not_block_admission_for_doctor(self):
@@ -253,7 +253,7 @@ class VisitStatusTests(TestCase):
             room=self.room,
             start_time=self.slot,
             duration=30,
-            details="x",
+            reason="x",
         )
 
     def test_cancelled_visit_stays_in_records_and_calendar(self):
@@ -286,7 +286,7 @@ class VisitStatusTests(TestCase):
         visit = self._visit()
         visit.set_status(Visit.STATUS_CANCELLED)
         self._clashing_visit().save()
-        visit.details = "Patient called to cancel"
+        visit.reason = "Patient called to cancel"
         visit.full_clean()  # its old slot is taken, but it no longer needs it
 
     def test_status_actions_match_transitions(self):
@@ -483,5 +483,5 @@ class VisitListOrderAndDatesTest(TestCase):
         response = self.client.get("/visits/", {"from": "2026-02-30", "to": "junk"})
         self.assertEqual(len(response.context["visits"]), 3)
 
-    def test_details_are_optional(self):
-        self.assertFalse(VisitForm().fields["details"].required)
+    def test_reason_is_optional(self):
+        self.assertFalse(VisitForm().fields["reason"].required)

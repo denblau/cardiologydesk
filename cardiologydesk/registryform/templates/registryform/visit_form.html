@@ -33,7 +33,7 @@
         {% include "includes/form_field.html" with field=form.doctor wrapper_class="col-md-6" %}
         {% include "includes/form_field.html" with field=form.room wrapper_class="col-md-6" %}
     </div>
-    {% include "includes/form_field.html" with field=form.details %}
+    {% include "includes/form_field.html" with field=form.reason %}
 
     <div class="d-flex gap-2 align-items-center mt-3">
         <button type="submit" class="btn btn-primary">
@@ -43,6 +43,9 @@
             {% trans "Cancel" %}
         </a>
         {% if form.instance.pk %}
+        <a class="btn btn-outline-primary" href="{% url 'visit_notes' form.instance.pk %}">
+            {% trans "Consultation notes" %}
+        </a>
         <a class="btn btn-outline-primary" href="{% url 'bill_list' %}?visit={{ form.instance.pk }}">
             {% trans "Bills" %}
         </a>

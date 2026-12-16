@@ -2345,3 +2345,63 @@ msgstr "Diagnosticul a fost șters."
 
 msgid "This patient already has this diagnosis as an active problem."
 msgstr "Pacientul are deja acest diagnostic ca problemă activă."
+
+msgid "Reason for visit"
+msgstr "Motivul prezentării"
+
+msgid "History of present illness"
+msgstr "Istoricul bolii actuale"
+
+msgid "Physical examination"
+msgstr "Examen clinic"
+
+msgid "ECG interpretation"
+msgstr "Interpretare ECG"
+
+msgid "Assessment"
+msgstr "Concluzie"
+
+msgid "Plan and recommendations"
+msgstr "Plan și recomandări"
+
+msgid "Next follow-up"
+msgstr "Următorul control"
+
+msgid "Last updated"
+msgstr "Ultima actualizare"
+
+msgid "Consultation notes"
+msgstr "Fișa consultației"
+
+msgid "Vitals"
+msgstr "Semne vitale"
+
+msgid "Saved as a measurement for this visit."
+msgstr "Salvate ca măsurătoare pentru această vizită."
+
+msgid "Open the full measurement"
+msgstr "Deschide măsurătoarea completă"
+
+msgid "Filling any of these saves a measurement for this visit."
+msgstr "Completarea oricăruia dintre aceste câmpuri salvează o măsurătoare pentru această vizită."
+
+msgid "Save notes"
+msgstr "Salvează fișa"
+
+msgid "Back to visits"
+msgstr "Înapoi la vizite"
+
+msgid "Diagnoses from this visit"
+msgstr "Diagnostice din această vizită"
+
+msgid "No diagnoses linked to this visit."
+msgstr "Niciun diagnostic legat de această vizită."
+
+msgid "Save your notes before adding a diagnosis."
+msgstr "Salvați fișa înainte de a adăuga un diagnostic."
+
+msgid "Book follow-up"
+msgstr "Programează controlul"
+
+msgid "Consultation notes saved."
+msgstr "Fișa consultației a fost salvată."

@@ -47,9 +47,9 @@
                 <li class="list-group-item">
                     <div class="small text-body-secondary">{% trans "Last visit" %}</div>
                     {% if last_visit %}
-                    <a href="{% url 'visit_edit' last_visit.pk %}">{{ last_visit.start_time|date:"Y-m-d H:i" }}</a>
+                    <a href="{% url 'visit_notes' last_visit.pk %}">{{ last_visit.start_time|date:"Y-m-d H:i" }}</a>
                     {% if last_visit.doctor %}· {% trans "Dr." %} {{ last_visit.doctor.full_name }}{% endif %}
-                    {% if last_visit.details %}<div class="cd-truncate small" title="{{ last_visit.details }}">{{ last_visit.details }}</div>{% endif %}
+                    {% if last_visit.reason %}<div class="cd-truncate small" title="{{ last_visit.reason }}">{{ last_visit.reason }}</div>{% endif %}
                     {% else %}
                     <span class="text-body-secondary">{% trans "No visits yet" %}</span>
                     {% endif %}

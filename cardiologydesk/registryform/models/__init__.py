@@ -50,10 +50,16 @@ from .scheduling import (
     Encounter,
     Visit,
 )
+from .visit_notes import (
+    NOTE_SECTION_MAX_LENGTH,
+    VisitNote,
+)
 
 __all__ = [
     "Diagnosis",
     "DiagnosisCode",
+    "NOTE_SECTION_MAX_LENGTH",
+    "VisitNote",
     "Allergy",
     "MIN_ALLERGY_MATCH_LENGTH",
     "created_by_field",

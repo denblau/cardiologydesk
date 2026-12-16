@@ -123,7 +123,7 @@ class PatientVisitsView(LoginRequiredMixin, PatientTabMixin, ListView):
     patient_tab = "patient_visits"
 
     def get_queryset(self):
-        return self.patient.visit_set.select_related("doctor", "room").order_by(
+        return self.patient.visit_set.select_related("doctor", "room", "note").order_by(
             "-start_time", "-pk"
         )
 

@@ -80,7 +80,11 @@ class Visit(models.Model):
     }
 
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE)
-    details = EncryptedTextField(max_length=1000, null=True, blank=True)
+    # The reason for the visit, written when booking. It is the first section
+    # of the consultation notes (#62); the other sections are on VisitNote.
+    reason = EncryptedTextField(
+        max_length=1000, null=True, blank=True, verbose_name=_("Reason for visit")
+    )
     created_at = models.DateField(auto_now_add=True)
     start_time = models.DateTimeField()
     duration = models.PositiveIntegerField(

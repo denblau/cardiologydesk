@@ -14,7 +14,7 @@
                 <th class="d-none d-md-table-cell">{% trans "Duration" %}</th>
                 <th>{% trans "Doctor" %}</th>
                 <th class="d-none d-md-table-cell">{% trans "Room" %}</th>
-                <th class="d-none d-md-table-cell">{% trans "Details" %}</th>
+                <th class="d-none d-md-table-cell">{% trans "Reason for visit" %}</th>
                 <th class="d-none d-md-table-cell">{% trans "Status" %}</th>
                 <th class="cd-row-actions"><span class="visually-hidden">{% trans "Actions" %}</span></th>
             </tr>
@@ -30,7 +30,7 @@
                 <td class="d-none d-md-table-cell">{{ visit.duration }} {% trans "min" %}</td>
                 <td>{% if visit.doctor %}{% trans "Dr." %} {{ visit.doctor.full_name }}{% else %}&ndash;{% endif %}</td>
                 <td class="d-none d-md-table-cell">{% if visit.room %}{{ visit.room.name }}{% else %}&ndash;{% endif %}</td>
-                <td class="d-none d-md-table-cell">{% if visit.details %}<span class="cd-truncate" title="{{ visit.details }}">{{ visit.details }}</span>{% else %}&ndash;{% endif %}</td>
+                <td class="d-none d-md-table-cell">{% include "includes/visit_reason_cell.html" %}</td>
                 <td class="d-none d-md-table-cell">{% include "includes/visit_status_badge.html" %}</td>
                 <td class="cd-row-actions">{% include "includes/row_actions/visit.html" %}</td>
             </tr>

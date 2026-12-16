@@ -30,7 +30,7 @@ class RoomModelTest(TestCase):
             patient=patient,
             start_time=datetime.fromisoformat("2026-03-21T09:00Z"),
             duration=15,
-            details="Check-up",
+            reason="Check-up",
             doctor=doctor,
             room=room,
         )
@@ -48,7 +48,7 @@ class RoomModelTest(TestCase):
                 patient=patient,
                 start_time=datetime.fromisoformat("2026-03-21T10:00Z"),
                 duration=20,
-                details="No room assigned",
+                reason="No room assigned",
                 doctor=doctor,
             )
 

@@ -19,6 +19,7 @@ from .models import (
     Patient,
     Room,
     Visit,
+    VisitNote,
 )
 
 
@@ -62,6 +63,14 @@ class VisitAdmin(CreatedByAdminMixin, SimpleHistoryAdmin):
     search_fields = ["patient__id"]
     list_filter = ["status"]
     history_list_display = ["status", "start_time", "duration", "created_at"]
+
+
+@admin.register(VisitNote)
+class VisitNoteAdmin(SimpleHistoryAdmin):
+    list_display = ["id", "visit", "follow_up_date", "updated_at"]
+    raw_id_fields = ["visit"]
+    search_fields = ["visit__id"]
+    history_list_display = ["follow_up_date", "updated_at"]
 
 
 # Doctor model is only managed in admin

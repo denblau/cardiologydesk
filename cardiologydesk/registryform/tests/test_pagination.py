@@ -73,8 +73,8 @@ class ListPaginationTest(TestCase):
                 self.assertEqual(len(response.context["page_obj"].object_list), 1)
                 self.assertContains(response, expected_link)
 
-    def test_visit_list_selects_related_patient_doctor_and_room(self):
+    def test_visit_list_selects_related_patient_doctor_room_and_note(self):
         response = self.client.get("/visits/")
         select_related = response.context["paginator"].object_list.query.select_related
 
-        self.assertEqual(set(select_related), {"patient", "doctor", "room"})
+        self.assertEqual(set(select_related), {"patient", "doctor", "room", "note"})

@@ -20,6 +20,7 @@ from .models import (
     Patient,
     Room,
     Visit,
+    VisitNote,
     compute_admission_dates,
 )
 from .validators import cnp_birth_date, validate_cnp
@@ -117,14 +118,14 @@ class VisitForm(FormControlMixin, forms.ModelForm):
 
     class Meta:
         model = Visit
-        fields = ['patient', 'start_time', 'duration', 'details', 'doctor', 'room']
+        fields = ['patient', 'start_time', 'duration', 'reason', 'doctor', 'room']
         # The unit add-on already says what the duration is measured in.
         help_texts = {'duration': ''}
         labels = {
             'patient': _('Patient Nr.'),
             'start_time': _('Visit Date & Time'),
             'duration': _('Duration'),
-            'details': _('Details'),
+            'reason': _('Reason for visit'),
             'doctor': _('Doctor'),
             'room': _('Room'),
         }
@@ -134,7 +135,7 @@ class VisitForm(FormControlMixin, forms.ModelForm):
                 attrs={'type': 'datetime-local'},
             ),
             'duration': forms.NumberInput(attrs={'min': 1, 'step': 1, 'placeholder': _('e.g. 30')}),
-            'details': forms.Textarea(attrs={'rows': 4}),
+            'reason': forms.Textarea(attrs={'rows': 3}),
             'doctor': forms.Select(attrs={}),
             'room': forms.Select(attrs={}),
         }
@@ -424,6 +425,80 @@ class DiagnosisForm(FormControlMixin, forms.ModelForm):
         self.fields['code'].queryset = codes.order_by('code')
         self.fields['visit'].queryset = patient.visit_set.order_by('-start_time')
         self.fields['admission'].queryset = patient.admission_set.order_by('-admission_date')
+
+
+class VisitNoteForm(FormControlMixin, forms.ModelForm):
+    """Consultation notes for one visit (#62).
+
+    ``reason`` lives on the visit (it is written when booking), so it is a
+    plain form field here and :meth:`save` writes it back to the visit.
+    """
+
+    reason = forms.CharField(
+        label=_('Reason for visit'),
+        required=False,
+        max_length=1000,
+        widget=forms.Textarea(attrs={'rows': 2}),
+    )
+
+    class Meta:
+        model = VisitNote
+        fields = [
+            'history_of_present_illness', 'physical_examination', 'ecg_interpretation',
+            'assessment', 'plan', 'follow_up_date',
+        ]
+        widgets = {
+            'history_of_present_illness': forms.Textarea(attrs={'rows': 4}),
+            'physical_examination': forms.Textarea(attrs={'rows': 4}),
+            'ecg_interpretation': forms.Textarea(attrs={'rows': 3}),
+            'assessment': forms.Textarea(attrs={'rows': 3}),
+            'plan': forms.Textarea(attrs={'rows': 4}),
+            'follow_up_date': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if 'reason' not in self.initial:
+            self.initial['reason'] = self.instance.visit.reason or ''
+
+    def save(self, commit=True):
+        note = super().save(commit=commit)
+        visit = note.visit
+        reason = self.cleaned_data['reason'] or None
+        if commit and reason != (visit.reason or None):
+            visit.reason = reason
+            visit.save()
+        return note
+
+
+class VisitVitalsForm(FormControlMixin, forms.ModelForm):
+    """The usual vitals for a visit, saved as a ClinicalMeasurement (#62)."""
+
+    prefix = 'vitals'
+    field_suffixes = {
+        'systolic_bp': 'mmHg',
+        'diastolic_bp': 'mmHg',
+        'heart_rate': _('bpm'),
+        'spo2': '%',
+        'weight_kg': 'kg',
+    }
+
+    class Meta:
+        model = ClinicalMeasurement
+        fields = ['systolic_bp', 'diastolic_bp', 'heart_rate', 'spo2', 'weight_kg']
+        labels = {
+            'systolic_bp': _('Systolic BP'),
+            'diastolic_bp': _('Diastolic BP'),
+            'heart_rate': _('Heart Rate'),
+            'spo2': _('SpO₂'),
+            'weight_kg': _('Weight'),
+        }
+
+    @property
+    def has_values(self):
+        return any(
+            self.cleaned_data.get(name) is not None for name in self._meta.fields
+        )
 
 
 class AllergyForm(FormControlMixin, forms.ModelForm):

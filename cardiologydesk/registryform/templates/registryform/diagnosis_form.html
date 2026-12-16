@@ -14,6 +14,7 @@
 
 <form method="post">
     {% csrf_token %}
+    {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
     {% include "includes/form_errors.html" %}
 
     {% include "includes/code_search_field.html" with field=form.code %}
@@ -27,7 +28,7 @@
 
     <div class="d-flex gap-2 align-items-center mt-3">
         <button type="submit" class="btn btn-primary">{% trans "Save" %}</button>
-        <a class="btn btn-outline-secondary" href="{% url 'diagnosis_list' patient.pk %}">{% trans "Cancel" %}</a>
+        <a class="btn btn-outline-secondary" href="{{ cancel_url }}">{% trans "Cancel" %}</a>
         {% if form.instance.pk %}
         <a class="btn btn-outline-danger ms-auto" href="{% url 'diagnosis_delete' form.instance.pk %}">{% trans "Delete" %}</a>
         {% endif %}
