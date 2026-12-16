@@ -71,6 +71,22 @@ erDiagram
         int user_id FK "nullable, one-to-one CustomUser"
     }
 
+    WorkingHours {
+        int id PK
+        int doctor_id FK
+        int weekday "0 = Monday … 6 = Sunday"
+        time start
+        time end "after start"
+    }
+
+    Leave {
+        int id PK
+        int doctor_id FK
+        date start_date
+        date end_date "not before start_date"
+        string reason "blank allowed"
+    }
+
     Room {
         int id PK
         string name
@@ -287,6 +303,8 @@ erDiagram
     Visit |o--o{ Diagnosis : "diagnoses"
     Admission |o--o{ Diagnosis : "diagnoses"
     Visit ||--o| VisitNote : "note"
+    Doctor ||--o{ WorkingHours : "working_hours"
+    Doctor ||--o{ Leave : "leaves"
     Visit |o--o{ ClinicalMeasurement : "measurements"
 ```
 
@@ -308,6 +326,7 @@ erDiagram
 - `DiagnosisCode` (#61) is ICD-10 reference data, seeded by migration `0020` with about 150 common cardiology codes and comorbidities. `name` shows `name_ro` in Romanian when set, else `name_en`. Untick `is_active` in the admin to stop offering a code; codes in use can't be deleted (`PROTECT`).
 - `Diagnosis` (#61) is an entry on the patient's problem list. It can be linked to the visit or admission it came from (one at most, and only the patient's own); deleting that visit or admission keeps the diagnosis. Active problems show on the patient Overview.
 - `VisitNote` (#62) holds the structured consultation notes for one visit, one at most. The reason for the visit stays on `Visit.reason` (written when booking, and editable from the notes page). The note is created the first time the notes page is saved, not when it is opened. Vitals typed on the notes page are saved as a `ClinicalMeasurement` linked to the visit (`ClinicalMeasurement.visit`); later saves update that same measurement. Deleting a visit deletes its note and keeps its measurements.
+- `WorkingHours` and `Leave` (#67) hold a doctor's weekly hours (several blocks a day allowed, no overlaps) and days away. A new visit, or one moved to another doctor or time, must fit inside one block of its doctor's hours on that day (clinic time zone) and not fall on their leave. A doctor with no hours has no restriction. Admissions don't check them, as admissions never block the doctor. Both are managed in the admin on the doctor's page; `manage.py seed_working_hours` gives doctors without hours Monday–Friday 08:00–16:00.
 - `Doctor.user` optionally links a doctor to a login. Accounts without a `Doctor` record (e.g. receptionists) are normal. `created_by` (on `Visit`, `Admission`, `Bill`, `ClinicalMeasurement`, `Allergy`, `Diagnosis`) records the account that created the record — who booked it, not who treats the patient — and is `SET_NULL` if the account is deleted. Attribution only, not permissions.
 - All core domain models carry `HistoricalRecords()` from `django-simple-history` for full change history; `HistoryRequestMiddleware` stores the acting user in each row's `history_user`.
 - `AuditLog` is immutable — no update or delete operations are permitted through any interface.

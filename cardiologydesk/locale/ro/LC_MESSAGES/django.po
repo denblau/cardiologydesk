@@ -2405,3 +2405,69 @@ msgstr "Programează controlul"
 
 msgid "Consultation notes saved."
 msgstr "Fișa consultației a fost salvată."
+
+msgid "This overlaps another block of hours on the same day."
+msgstr "Se suprapune cu alt interval din aceeași zi."
+
+msgid "Monday"
+msgstr "luni"
+
+msgid "Tuesday"
+msgstr "marți"
+
+msgid "Wednesday"
+msgstr "miercuri"
+
+msgid "Thursday"
+msgstr "joi"
+
+msgid "Friday"
+msgstr "vineri"
+
+msgid "Saturday"
+msgstr "sâmbătă"
+
+msgid "Sunday"
+msgstr "duminică"
+
+msgid "Working hours"
+msgstr "Program de lucru"
+
+msgid "The end must be after the start."
+msgstr "Sfârșitul trebuie să fie după început."
+
+msgid "First day"
+msgstr "Prima zi"
+
+msgid "Last day"
+msgstr "Ultima zi"
+
+msgid "Shown to staff, e.g. Holiday or Conference."
+msgstr "Vizibil pentru personal, de ex. Concediu sau Conferință."
+
+msgid "Leave"
+msgstr "Concediu"
+
+msgid "The last day can't be before the first day."
+msgstr "Ultima zi nu poate fi înaintea primei zile."
+
+#, python-format
+msgid "%(doctor)s is on leave from %(first)s to %(last)s."
+msgstr "%(doctor)s este în concediu între %(first)s și %(last)s."
+
+#, python-format
+msgid "%(doctor)s doesn't work on %(day)s."
+msgstr "%(doctor)s nu lucrează %(day)s."
+
+#, python-format
+msgid "%(doctor)s works %(hours)s on %(day)s; this visit runs %(start)s–%(end)s."
+msgstr "%(doctor)s lucrează %(day)s în intervalul %(hours)s; această vizită este programată %(start)s–%(end)s."
+
+msgid "Not working"
+msgstr "În afara programului"
+
+msgid "On leave"
+msgstr "În concediu"
+
+msgid "pick a doctor to see their hours"
+msgstr "alegeți un medic pentru a-i vedea programul"

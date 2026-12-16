@@ -20,7 +20,7 @@ from .common import (
     created_by_field,
 )
 from .patients import Patient
-from .resources import Bed, Doctor, Room
+from .resources import Bed, Doctor, Room, doctor_unavailable_reason
 
 ARCHIVED_PATIENT_MESSAGE = _(
     "This patient is archived. Restore the patient before booking a visit or admission."
@@ -232,6 +232,7 @@ class Visit(models.Model):
                     exclude_id = self.encounter.pk
                 except Encounter.DoesNotExist:
                     pass
+            self._check_doctor_available(end_time)
             Encounter.raise_if_conflicts(
                 exclude_encounter_id=exclude_id,
                 field_aliases={"room": "room", "doctor": "doctor", "patient": "patient"},
@@ -241,6 +242,27 @@ class Visit(models.Model):
                 doctor=self.doctor,
                 patient=self.patient,
             )
+
+    def _check_doctor_available(self, end_time):
+        """Reject a visit outside the doctor's hours or during their leave (#67).
+
+        Only new visits and visits moved to another doctor or time are
+        checked, so an existing visit can still be edited after the
+        doctor's hours change.
+        """
+        if not self.doctor_id:
+            return
+        if self.pk:
+            before = (
+                Visit.objects.filter(pk=self.pk)
+                .values_list("doctor_id", "start_time", "duration")
+                .first()
+            )
+            if before == (self.doctor_id, self.start_time, self.duration):
+                return
+        reason = doctor_unavailable_reason(self.doctor, self.start_time, end_time)
+        if reason:
+            raise ValidationError(reason)
 
     def save(self, *args, **kwargs):
         if not self.duration:

@@ -1,4 +1,7 @@
 from django.contrib import admin
+from django.core.exceptions import ValidationError
+from django.forms.models import BaseInlineFormSet
+from django.utils.translation import gettext_lazy as _
 from simple_history.admin import SimpleHistoryAdmin
 
 from .models import (
@@ -14,12 +17,14 @@ from .models import (
     Doctor,
     Encounter,
     InvoiceCounter,
+    Leave,
     MedicationEntry,
     MedicationPlan,
     Patient,
     Room,
     Visit,
     VisitNote,
+    WorkingHours,
 )
 
 
@@ -73,12 +78,56 @@ class VisitNoteAdmin(SimpleHistoryAdmin):
     history_list_display = ["follow_up_date", "updated_at"]
 
 
-# Doctor model is only managed in admin
+class WorkingHoursFormSet(BaseInlineFormSet):
+    """Blocks on the same day must not overlap, including rows added together."""
+
+    def clean(self):
+        super().clean()
+        blocks = []
+        for form in self.forms:
+            data = getattr(form, "cleaned_data", None) or {}
+            if data.get("DELETE") or not all(data.get(k) is not None for k in ("weekday", "start", "end")):
+                continue
+            blocks.append((data["weekday"], data["start"], data["end"]))
+        for i, (day, start, end) in enumerate(blocks):
+            for other_day, other_start, other_end in blocks[i + 1:]:
+                if day == other_day and start < other_end and other_start < end:
+                    raise ValidationError(_("This overlaps another block of hours on the same day."))
+
+
+class WorkingHoursInline(admin.TabularInline):
+    model = WorkingHours
+    formset = WorkingHoursFormSet
+    extra = 0
+
+
+class LeaveInline(admin.TabularInline):
+    model = Leave
+    extra = 0
+
+
+# Doctor model is only managed in admin, with their hours and leave (#67).
 @admin.register(Doctor)
 class DoctorAdmin(SimpleHistoryAdmin):
     list_display = ["id", "first_name", "last_name", "specialization", "user"]
     search_fields = ["id", "first_name", "last_name", "user__username"]
     history_list_display = ["id"]
+    inlines = [WorkingHoursInline, LeaveInline]
+
+
+@admin.register(WorkingHours)
+class WorkingHoursAdmin(SimpleHistoryAdmin):
+    list_display = ["doctor", "weekday", "start", "end"]
+    list_filter = ["doctor", "weekday"]
+    history_list_display = ["weekday", "start", "end"]
+
+
+@admin.register(Leave)
+class LeaveAdmin(SimpleHistoryAdmin):
+    list_display = ["doctor", "start_date", "end_date", "reason"]
+    list_filter = ["doctor"]
+    date_hierarchy = "start_date"
+    history_list_display = ["start_date", "end_date"]
 
 
 @admin.register(Room)
