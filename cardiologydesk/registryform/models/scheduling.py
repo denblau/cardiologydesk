@@ -4,6 +4,7 @@ from typing import NamedTuple
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from encrypted_model_fields.fields import (
     EncryptedTextField,
@@ -79,7 +80,7 @@ class Visit(models.Model):
     }
 
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE)
-    details = EncryptedTextField(max_length=1000, null=True)
+    details = EncryptedTextField(max_length=1000, null=True, blank=True)
     created_at = models.DateField(auto_now_add=True)
     start_time = models.DateTimeField()
     duration = models.PositiveIntegerField(
@@ -259,7 +260,7 @@ class Admission(models.Model):
         default=ADMISSION_DEFAULT_DURATION, help_text=_("Duration in hours")
     )
     discharge_date = models.DateTimeField(blank=True)
-    reason = EncryptedTextField(max_length=1000, null=True)
+    reason = EncryptedTextField(max_length=1000, null=True, blank=True)
     notes = EncryptedTextField(max_length=2000, null=True, blank=True)
 
     created_by = created_by_field()
@@ -268,6 +269,23 @@ class Admission(models.Model):
 
     def __str__(self):
         return f"Admission {self.pk} - {self.patient.full_name}"
+
+    @property
+    def is_current(self):
+        """The patient is in the ward right now."""
+        now = timezone.now()
+        return bool(self.admission_date and self.discharge_date) and (
+            self.admission_date <= now < self.discharge_date
+        )
+
+    def discharge(self, when=None):
+        """Discharge a patient who is in the ward now, ending the stay at `when`."""
+        when = (when or timezone.now()).replace(second=0, microsecond=0)
+        if not (self.admission_date < when < self.discharge_date):
+            raise ValidationError(_("Only a patient who is in the ward now can be discharged."))
+        self.discharge_date = when
+        self.duration = None  # recomputed from the new discharge date
+        self.save()
 
     def clean(self):
         super().clean()

@@ -1,0 +1,9 @@
+{% comment %}POST form that discharges a current admission now. Expects `admission`; `btn_class` and `form_class` are optional.{% endcomment %}
+{% load i18n %}
+<form method="post" action="{% url 'admission_discharge' admission.pk %}" class="{{ form_class|default:'d-inline' }}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button type="submit" class="{{ btn_class|default:'btn btn-outline-success' }}">
+        <i class="bi bi-box-arrow-right cd-ic" aria-hidden="true"></i>{% trans "Discharge now" %}
+    </button>
+</form>

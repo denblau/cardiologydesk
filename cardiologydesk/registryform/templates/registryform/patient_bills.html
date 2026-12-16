@@ -23,8 +23,8 @@
         <thead>
             <tr>
                 <th>{% trans "Invoice" %}</th>
-                <th>{% trans "Consultation code" %}</th>
-                <th>{% trans "Encounter" %}</th>
+                <th class="d-none d-md-table-cell">{% trans "Consultation code" %}</th>
+                <th class="d-none d-md-table-cell">{% trans "Encounter" %}</th>
                 <th>{% trans "Total" %}</th>
                 <th>{% trans "Status" %}</th>
                 <th class="cd-row-actions"><span class="visually-hidden">{% trans "Actions" %}</span></th>
@@ -34,8 +34,8 @@
             {% for bill in bills %}
             <tr{% if bill.status == "unpaid" %} class="table-warning"{% endif %}>
                 <td>{{ bill.invoice_label }}</td>
-                <td>{{ bill.consultation_code.code }}</td>
-                <td>
+                <td class="d-none d-md-table-cell">{{ bill.consultation_code.code }}</td>
+                <td class="d-none d-md-table-cell">
                     {% if bill.visit %}
                         {% trans "Visit" %} #{{ bill.visit.pk }}
                     {% elif bill.admission %}

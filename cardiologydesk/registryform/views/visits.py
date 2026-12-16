@@ -7,7 +7,6 @@ from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
-from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext_lazy as _
 from django.views import View
 from django.views.generic import (
@@ -28,12 +27,19 @@ from ..models import (
 )
 from .mixins import (
     CreatedByMixin,
+    DateRangeFilterMixin,
     InitialFromQueryMixin,
     PatientDatalistMixin,
     ProtectedDeleteMixin,
     SearchableListMixin,
 )
-from .params import _parse_positive_int, _parse_query_date, _parse_query_datetime, _query_id
+from .params import (
+    _next_url,
+    _parse_positive_int,
+    _parse_query_date,
+    _parse_query_datetime,
+    _query_id,
+)
 
 
 class VisitCreateView(
@@ -53,12 +59,13 @@ class VisitCreateView(
     }
 
 
-class VisitListView(LoginRequiredMixin, SearchableListMixin, ListView):
+class VisitListView(LoginRequiredMixin, DateRangeFilterMixin, SearchableListMixin, ListView):
     model = Visit
     template_name = "registryform/list_visits.html"
     context_object_name = "visits"
     paginate_by = 25
-    ordering = ("start_time", "pk")
+    ordering = ("-start_time", "-pk")
+    date_range_field = "start_time"
     search_fields = ["patient__first_name", "patient__last_name"]
 
     def get_queryset(self):
@@ -158,12 +165,7 @@ class VisitStatusView(LoginRequiredMixin, View):
                     "status": visit.get_status_display(),
                 },
             )
-        next_url = request.POST.get("next", "")
-        if not url_has_allowed_host_and_scheme(
-            next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
-        ):
-            next_url = reverse("visit_today")
-        return redirect(next_url)
+        return redirect(_next_url(request, reverse("visit_today")))
 
 
 class VisitEditView(

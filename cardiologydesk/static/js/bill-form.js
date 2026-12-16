@@ -9,11 +9,9 @@
     var url = new URL(window.location.href);
     url.searchParams.delete('visit');
     url.searchParams.delete('admission');
-    if (patient.value) {
-      url.searchParams.set('patient', patient.value);
-    } else {
-      url.searchParams.delete('patient');
-    }
+    // Typing a name clears the choice until a suggestion is picked: wait for it.
+    if (!patient.value) { return; }
+    url.searchParams.set('patient', patient.value);
     window.location.assign(url.toString());
   });
 })();

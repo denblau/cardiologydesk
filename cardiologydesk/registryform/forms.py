@@ -23,6 +23,16 @@ DATETIME_LOCAL_FORMAT = '%Y-%m-%dT%H:%M'
 
 
 class PatientChoiceField(forms.ModelChoiceField):
+    """The patient picker's hidden field (includes/patient_search_field.html).
+
+    It stays empty until a suggestion is picked, so typed text alone reads as
+    "required": the message says to pick from the list.
+    """
+
+    default_error_messages = {
+        'required': _('Choose a patient from the suggestions.'),
+        'invalid_choice': _('Choose a patient from the suggestions.'),
+    }
 
     def label_from_instance(self, obj):
         return f'{obj.pk} - {obj.full_name}'
@@ -89,7 +99,7 @@ class VisitForm(FormControlMixin, forms.ModelForm):
 
     patient = PatientChoiceField(
         queryset=Patient.objects.none(),
-        label=_('Patient Nr.'),
+        label=_('Patient'),
         widget=forms.HiddenInput(),
     )
 
@@ -198,6 +208,12 @@ class AdmissionForm(FormControlMixin, forms.ModelForm):
 
 class BillForm(FormControlMixin, forms.ModelForm):
 
+    patient = PatientChoiceField(
+        queryset=Patient.objects.none(),
+        label=_('Patient'),
+        widget=forms.HiddenInput(),
+    )
+
     class Meta:
         model = Bill
         fields = ['patient', 'visit', 'admission', 'consultation_code', 'additional_cost', 'currency']
@@ -210,7 +226,6 @@ class BillForm(FormControlMixin, forms.ModelForm):
             'currency': _('Currency'),
         }
         widgets = {
-            'patient': forms.Select(attrs={}),
             'visit': forms.Select(attrs={}),
             'admission': forms.Select(attrs={}),
             'consultation_code': forms.Select(attrs={}),

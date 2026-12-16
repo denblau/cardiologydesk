@@ -46,6 +46,14 @@
     slotMinTime: '08:00:00',
     slotMaxTime: '20:00:00',
     slotDuration: '00:30:00',
+    // Admissions come as all-day bars; visits keep the time grid.
+    allDaySlot: true,
+    // The clinic uses 24-hour times and Monday-first weeks in every language.
+    firstDay: 1,
+    slotLabelFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
+    eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
+    // A month name instead of "12/14", which reads differently across countries.
+    dayHeaderFormat: { weekday: 'short', day: 'numeric', month: 'short' },
     selectable: true,
     selectMirror: true,
     nowIndicator: true,

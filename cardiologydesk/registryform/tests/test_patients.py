@@ -557,3 +557,35 @@ class PatientPageTest(TestCase):
         response = self.client.get(f"/patient/edit/{self.patient.pk}/")
         self.assertNotContains(response, "View / edit plan")
         self.assertContains(response, f'href="/patient/{self.patient.pk}/"')  # Cancel
+
+
+class PatientListOrderSearchTest(TestCase):
+    """Patients list by last name, searchable by ID (review item 11), and
+    page links on the patient tabs."""
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+
+        user = get_user_model().objects.create_user(username="finder", password="pass1234")
+        self.client.force_login(user)
+        self.zed = Patient.objects.create(first_name="Ana", last_name="Zed")
+        self.able = Patient.objects.create(first_name="Ion", last_name="Able")
+
+    def test_ordered_by_last_name(self):
+        response = self.client.get("/patients/")
+        self.assertEqual(list(response.context["patients"]), [self.able, self.zed])
+
+    def test_search_by_patient_id(self):
+        response = self.client.get("/patients/", {"q": str(self.zed.pk)})
+        self.assertIn(self.zed, response.context["patients"])
+        self.assertNotIn(self.able, response.context["patients"])
+
+    def test_patient_tab_pagination_shows_page_links(self):
+        room = Room.objects.create(name="Cabinet P", room_type="examination")
+        start = timezone.now() - timedelta(days=60)
+        for i in range(26):
+            Visit.objects.create(
+                patient=self.zed, room=room, start_time=start + timedelta(days=i), duration=30
+            )
+        response = self.client.get(f"/patient/{self.zed.pk}/visits/")
+        self.assertContains(response, "?page=2")

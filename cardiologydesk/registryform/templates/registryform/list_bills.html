@@ -51,6 +51,7 @@
             <option value="{{ value }}"{% if value == selected_status %} selected{% endif %}>{{ label }}</option>
             {% endfor %}
         </select>
+        {% include "includes/date_range_filter.html" %}
         {% if selected_patient %}
         <input type="hidden" name="patient" value="{{ selected_patient.pk }}">
         {% endif %}
@@ -63,7 +64,7 @@
         <button type="submit" class="btn btn-outline-secondary">
             {% trans "Search" %}
         </button>
-        {% if search_query or selected_status or selected_patient or selected_visit or selected_admission %}
+        {% if search_query or selected_status or selected_patient or selected_visit or selected_admission or date_from or date_to %}
         <a class="btn btn-outline-secondary" href="{% url 'bill_list' %}">{% trans "Clear" %}</a>
         {% endif %}
     </form>
@@ -73,26 +74,28 @@
     <table class="table table-striped table-sm">
         <thead>
             <tr>
-                <th>{% trans "Invoice" %}</th>
+                <th class="d-none d-md-table-cell">{% trans "Invoice" %}</th>
                 <th>{% trans "Patient" %}</th>
-                <th>{% trans "Consultation code" %}</th>
-                <th>{% trans "Encounter" %}</th>
-                <th>{% trans "Fixed cost" %}</th>
-                <th>{% trans "Additional cost" %}</th>
+                <th class="d-none d-md-table-cell">{% trans "Consultation code" %}</th>
+                <th class="d-none d-md-table-cell">{% trans "Encounter" %}</th>
+                <th class="d-none d-md-table-cell">{% trans "Fixed cost" %}</th>
+                <th class="d-none d-md-table-cell">{% trans "Additional cost" %}</th>
                 <th>{% trans "Total" %}</th>
-                <th>{% trans "Status" %}</th>
+                <th class="d-none d-md-table-cell">{% trans "Status" %}</th>
                 <th class="cd-row-actions"><span class="visually-hidden">{% trans "Actions" %}</span></th>
             </tr>
         </thead>
         <tbody>
             {% for bill in bills %}
             <tr{% if bill.status == "unpaid" %} class="table-warning"{% endif %}>
-                <td>{{ bill.invoice_label }}</td>
+                <td class="d-none d-md-table-cell">{{ bill.invoice_label }}</td>
                 <td>
                     <a href="{% url 'patient_detail' bill.patient_id %}">{{ bill.patient.full_name }}</a>
+                    {# On phones the status sits under the name, leaving room for the actions. #}
+                    <div class="d-md-none mt-1">{% include "includes/bill_status_badge.html" %}</div>
                 </td>
-                <td>{{ bill.consultation_code.code }}</td>
-                <td>
+                <td class="d-none d-md-table-cell">{{ bill.consultation_code.code }}</td>
+                <td class="d-none d-md-table-cell">
                     {% if bill.visit %}
                     <a href="{% url 'visit_edit' bill.visit.pk %}">
                         {% trans "Visit" %} #{{ bill.visit.pk }}
@@ -103,10 +106,14 @@
                     </a>
                     {% endif %}
                 </td>
-                <td>{{ bill.consultation_code.fixed_cost }}</td>
-                <td>{{ bill.additional_cost }}</td>
-                <td>{{ bill.total_cost }} {{ bill.currency }}</td>
-                <td>{% include "includes/bill_status_badge.html" %}</td>
+                <td class="d-none d-md-table-cell">{{ bill.consultation_code.fixed_cost }}</td>
+                <td class="d-none d-md-table-cell">{{ bill.additional_cost }}</td>
+                <td>
+                    <span class="text-nowrap">{{ bill.total_cost }} {{ bill.currency }}</span>
+                    {# On phones the invoice number sits under the total. #}
+                    <div class="d-md-none small text-body-secondary">{{ bill.invoice_label }}</div>
+                </td>
+                <td class="d-none d-md-table-cell">{% include "includes/bill_status_badge.html" %}</td>
                 <td class="cd-row-actions">{% include "includes/bill_actions.html" %}</td>
             </tr>
             {% empty %}

@@ -38,6 +38,9 @@
             {% trans "Cancel" %}
         </a>
         {% if form.instance.pk %}
+        {% if form.instance.is_current %}
+        {% include "includes/discharge_form.html" with admission=form.instance %}
+        {% endif %}
         <a class="btn btn-outline-primary" href="{% url 'bill_list' %}?admission={{ form.instance.pk }}">
             {% trans "Bills" %}
         </a>

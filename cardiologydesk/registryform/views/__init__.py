@@ -8,6 +8,7 @@ needs no registration.
 from .admissions import (
     AdmissionCreateView,
     AdmissionDeleteView,
+    AdmissionDischargeView,
     AdmissionEditView,
     AdmissionListView,
 )
@@ -101,6 +102,7 @@ __all__ = [
     "AdmissionListView",
     "AdmissionEditView",
     "AdmissionDeleteView",
+    "AdmissionDischargeView",
     "BillListView",
     "BillCreateView",
     "UnpaidBillRequiredMixin",

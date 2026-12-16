@@ -1,3 +1,4 @@
+from datetime import time, timedelta
 
 from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -23,6 +24,14 @@ def _calendar_wall_time(value):
     return timezone.localtime(value).replace(tzinfo=None).isoformat()
 
 
+def _admission_day_span(encounter):
+    """All-day (start, end) dates for an admission bar: end is exclusive, as FullCalendar expects."""
+    start = timezone.localtime(encounter.start_time)
+    end = timezone.localtime(encounter.end_time)
+    last_day = end.date() if end.time() != time.min else end.date() - timedelta(days=1)
+    return start.date().isoformat(), (max(last_day, start.date()) + timedelta(days=1)).isoformat()
+
+
 def _filter_resource_queryset(qs, resource):
     if not resource:
         return qs
@@ -45,6 +54,16 @@ def _encounter_event(encounter):
     else:
         edit_url = ""
     title = f"{patient_name} ({type_label})"
+    start = _calendar_wall_time(encounter.start_time)
+    end = _calendar_wall_time(encounter.end_time)
+    all_day = False
+    if encounter.admission_id:
+        # Admissions are drawn as bars in the all-day row, so a stay of
+        # several days doesn't squeeze that week's visits.
+        all_day = True
+        start, end = _admission_day_span(encounter)
+        if encounter.bed:
+            title = f"{title} · {encounter.bed.label}"
     color = "#20c997"  # admissions
     text_color = "#000000"
     class_names = []
@@ -61,8 +80,9 @@ def _encounter_event(encounter):
     return {
         "id": f"encounter-{encounter.pk}",
         "title": title,
-        "start": _calendar_wall_time(encounter.start_time),
-        "end": _calendar_wall_time(encounter.end_time),
+        "start": start,
+        "end": end,
+        "allDay": all_day,
         "color": color,
         "textColor": text_color,
         "classNames": class_names,

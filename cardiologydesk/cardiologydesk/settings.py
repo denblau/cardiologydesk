@@ -205,6 +205,9 @@ LOCALE_PATHS = [
     BASE_DIR / 'locale',
 ]
 
+# Our own English display formats (24-hour, ISO short dates, Monday first).
+FORMAT_MODULE_PATH = ['cardiologydesk.formats']
+
 TIME_ZONE = 'Europe/Bucharest'
 
 USE_I18N = True

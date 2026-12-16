@@ -20,9 +20,9 @@
             <tr>
                 <th>{% trans "Admission Date" %}</th>
                 <th>{% trans "Discharge Date" %}</th>
-                <th>{% trans "Doctor" %}</th>
+                <th class="d-none d-md-table-cell">{% trans "Doctor" %}</th>
                 <th>{% trans "Bed" %}</th>
-                <th>{% trans "Reason" %}</th>
+                <th class="d-none d-md-table-cell">{% trans "Reason" %}</th>
                 <th class="cd-row-actions"><span class="visually-hidden">{% trans "Actions" %}</span></th>
             </tr>
         </thead>
@@ -31,9 +31,9 @@
             <tr>
                 <td>{{ admission.admission_date|date:"Y-m-d H:i" }}</td>
                 <td>{% if admission.discharge_date %}{{ admission.discharge_date|date:"Y-m-d H:i" }}{% else %}&ndash;{% endif %}</td>
-                <td>{% if admission.doctor %}{% trans "Dr." %} {{ admission.doctor.full_name }}{% else %}&ndash;{% endif %}</td>
+                <td class="d-none d-md-table-cell">{% if admission.doctor %}{% trans "Dr." %} {{ admission.doctor.full_name }}{% else %}&ndash;{% endif %}</td>
                 <td>{% if admission.bed %}{{ admission.bed.label }} ({{ admission.bed.room.name }}){% else %}&ndash;{% endif %}</td>
-                <td>{% if admission.reason %}<span class="cd-truncate" title="{{ admission.reason }}">{{ admission.reason }}</span>{% else %}&ndash;{% endif %}</td>
+                <td class="d-none d-md-table-cell">{% if admission.reason %}<span class="cd-truncate" title="{{ admission.reason }}">{{ admission.reason }}</span>{% else %}&ndash;{% endif %}</td>
                 <td class="cd-row-actions">{% include "includes/row_actions/admission.html" %}</td>
             </tr>
             {% empty %}

@@ -33,16 +33,23 @@ from ..models import (
     Visit,
     local_day_range,
 )
-from .mixins import CreatedByMixin, DeleteSuccessMessageMixin, SearchableListMixin
+from .mixins import (
+    CreatedByMixin,
+    DateRangeFilterMixin,
+    DeleteSuccessMessageMixin,
+    PatientDatalistMixin,
+    SearchableListMixin,
+)
 from .params import _query_id
 
 
-class BillListView(LoginRequiredMixin, SearchableListMixin, ListView):
+class BillListView(LoginRequiredMixin, DateRangeFilterMixin, SearchableListMixin, ListView):
     model = Bill
     template_name = "registryform/list_bills.html"
     context_object_name = "bills"
     paginate_by = 25
-    ordering = ("pk",)
+    ordering = ("-created_at", "-pk")
+    date_range_field = "created_at"
     search_fields = ["patient__first_name", "patient__last_name", "consultation_code__code"]
 
     def get_queryset(self):
@@ -89,7 +96,9 @@ class BillListView(LoginRequiredMixin, SearchableListMixin, ListView):
         return context
 
 
-class BillCreateView(LoginRequiredMixin, CreatedByMixin, SuccessMessageMixin, CreateView):
+class BillCreateView(
+    LoginRequiredMixin, CreatedByMixin, PatientDatalistMixin, SuccessMessageMixin, CreateView
+):
     model = Bill
     form_class = BillForm
     template_name = "registryform/bill_form.html"
@@ -141,7 +150,7 @@ class UnpaidBillRequiredMixin:
 
 
 class BillEditView(
-    LoginRequiredMixin, UnpaidBillRequiredMixin, SuccessMessageMixin, UpdateView
+    LoginRequiredMixin, UnpaidBillRequiredMixin, PatientDatalistMixin, SuccessMessageMixin, UpdateView
 ):
     model = Bill
     form_class = BillForm

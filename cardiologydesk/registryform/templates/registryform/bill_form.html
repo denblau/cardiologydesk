@@ -17,7 +17,7 @@
     {% include "includes/form_errors.html" %}
 
     <div class="row">
-        {% include "includes/form_field.html" with field=form.patient wrapper_class="col-md-6" %}
+        {% include "includes/patient_search_field.html" with field=form.patient label=_("Patient:") wrapper_class="col-md-6" %}
         {% include "includes/form_field.html" with field=form.consultation_code wrapper_class="col-md-6" %}
     </div>
     <div class="row">
