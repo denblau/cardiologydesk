@@ -1,0 +1,16 @@
+{% comment %}
+Red allergy warning (#60). Pass `allergies` (Allergy.for_patient). Renders
+nothing when none are recorded.
+{% endcomment %}
+{% load i18n %}
+{% if allergies %}
+<div class="alert alert-danger d-flex gap-2 py-2" role="alert">
+    <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+    <div>
+        <strong>{% trans "Allergies:" %}</strong>
+        {% for allergy in allergies %}
+        <span class="text-nowrap">{{ allergy.substance }}</span> ({{ allergy.get_severity_display }}){% if allergy.reaction %} – {{ allergy.reaction }}{% endif %}{% if not forloop.last %};{% endif %}
+        {% endfor %}
+    </div>
+</div>
+{% endif %}

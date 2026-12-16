@@ -4,6 +4,10 @@ Every name is re-exported here, so `from registryform.models import X` keeps
 working (migration 0005 refers to registryform.models.PROTECT_FINALIZED_BILLS).
 """
 
+from .allergies import (
+    MIN_ALLERGY_MATCH_LENGTH,
+    Allergy,
+)
 from .audit import (
     AuditLog,
 )
@@ -44,6 +48,8 @@ from .scheduling import (
 )
 
 __all__ = [
+    "Allergy",
+    "MIN_ALLERGY_MATCH_LENGTH",
     "created_by_field",
     "_format_end",
     "_format_local",

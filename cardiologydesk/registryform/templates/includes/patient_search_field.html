@@ -25,8 +25,16 @@ Optional: wrapper_class (extra classes on the wrapper, e.g. a grid column).
         <option
             value="{{ p.pk }} - {{ p.full_name }}"
             data-pk="{{ p.pk }}"
+            {% if p.allergy_summary %}data-allergies="{{ p.allergy_summary }}"{% endif %}
         ></option>
         {% endfor %}
     </datalist>
     {% include "includes/form_field_errors.html" %}
+    {# Filled by patient-search.js with the chosen patient's allergies (#60). #}
+    <div id="patient-allergy-alert" hidden>
+        <div class="alert alert-danger d-flex gap-2 py-2 mt-2 mb-0" role="alert">
+            <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+            <div><strong>{% trans "Allergies:" %}</strong> <span data-allergy-list></span></div>
+        </div>
+    </div>
 </div>

@@ -2188,3 +2188,72 @@ msgstr "Externați"
 #, python-format
 msgid "%(patient)s was discharged."
 msgstr "%(patient)s a fost externat(ă)."
+
+msgid "I have checked this medication against the allergy and want to save it."
+msgstr "Am verificat acest medicament față de alergie și vreau să îl salvez."
+
+#, python-format
+msgid "This medication matches the patient's allergy to %(allergies)s. Check it, then tick the box below to save it anyway."
+msgstr "Acest medicament se potrivește cu alergia pacientului la %(allergies)s. Verificați-l, apoi bifați căsuța de mai jos pentru a-l salva totuși."
+
+msgid "e.g. Penicillin"
+msgstr "ex. Penicilină"
+
+msgid "e.g. rash, anaphylaxis (optional)"
+msgstr "ex. erupție, anafilaxie (opțional)"
+
+msgid "Severe"
+msgstr "Severă"
+
+msgid "Moderate"
+msgstr "Moderată"
+
+msgid "Mild"
+msgstr "Ușoară"
+
+msgid "Substance"
+msgstr "Substanță"
+
+msgid "Reaction"
+msgstr "Reacție"
+
+msgid "Severity"
+msgstr "Severitate"
+
+msgid "Recorded on"
+msgstr "Înregistrată la"
+
+msgid "Allergy"
+msgstr "Alergie"
+
+msgid "Allergies"
+msgstr "Alergii"
+
+msgid "Allergies:"
+msgstr "Alergii:"
+
+#, python-format
+msgid "Actions for %(substance)s"
+msgstr "Acțiuni pentru %(substance)s"
+
+msgid "Edit allergy"
+msgstr "Editare alergie"
+
+msgid "Add allergy"
+msgstr "Adăugare alergie"
+
+msgid "No allergies recorded."
+msgstr "Nicio alergie înregistrată."
+
+#, python-format
+msgid "Matches the allergy to %(substance)s"
+msgstr "Se potrivește cu alergia la %(substance)s"
+
+msgid "Allergy recorded."
+msgstr "Alergia a fost înregistrată."
+
+msgid "Allergy updated."
+msgstr "Alergia a fost actualizată."
+
+msgid "Allergy removed."
+msgstr "Alergia a fost ștearsă."

@@ -1,6 +1,7 @@
 {% comment %}
-Header of every patient page (#55): name, key facts, actions, archived
-banner and tabs. Needs `patient` and `patient_tabs` (PatientTabMixin).
+Header of every patient page (#55): name, key facts, actions, allergy and
+archived banners, and tabs. Needs `patient`, `patient_allergies` and
+`patient_tabs` (PatientTabMixin).
 {% endcomment %}
 {% load i18n %}
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
@@ -30,6 +31,8 @@ banner and tabs. Needs `patient` and `patient_tabs` (PatientTabMixin).
         </a>
     </div>
 </div>
+
+{% include "includes/allergy_banner.html" with allergies=patient_allergies %}
 
 {% if patient.is_archived %}
 <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2 py-2" role="status">

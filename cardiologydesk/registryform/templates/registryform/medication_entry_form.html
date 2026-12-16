@@ -10,6 +10,8 @@
     {% if form.instance.pk %}{% trans "Edit Medication" %}{% else %}{% trans "Add Medication" %}{% endif %}
 </h1>
 
+{% include "includes/allergy_banner.html" with allergies=patient_allergies %}
+
 <form method="post">
     {% csrf_token %}
 
@@ -22,6 +24,11 @@
         {% include "includes/form_field.html" with field=form.frequency wrapper_class="col-md-6" %}
     </div>
     {% include "includes/form_field.html" with field=form.extra_indications %}
+    {% if form.allergy_matches %}
+    <div class="border border-danger rounded p-2 mb-3">
+        {% include "includes/form_field.html" with field=form.confirm_allergy %}
+    </div>
+    {% endif %}
 
     <div class="d-flex gap-2 align-items-center mt-3">
         <button type="submit" class="btn btn-primary">

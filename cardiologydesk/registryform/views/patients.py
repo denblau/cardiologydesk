@@ -20,6 +20,7 @@ from ..forms import (
     PatientForm,
 )
 from ..models import (
+    Allergy,
     Bill,
     MedicationEntry,
     Patient,
@@ -98,7 +99,10 @@ class PatientDetailView(LoginRequiredMixin, PatientTabMixin, TemplateView):
             latest_measurement=patient.measurements.order_by(
                 "-measured_at", "-sequence"
             ).first(),
-            medication_entries=MedicationEntry.objects.filter(plan__patient=patient),
+            medication_entries=Allergy.flag_medication(
+                MedicationEntry.objects.filter(plan__patient=patient),
+                context["patient_allergies"],
+            ),
             unpaid_bills=unpaid.select_related("consultation_code").order_by("created_at", "pk")[
                 : self.unpaid_bills_shown
             ],

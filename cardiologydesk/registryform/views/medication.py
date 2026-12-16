@@ -14,6 +14,7 @@ from ..forms import (
     MedicationEntryForm,
 )
 from ..models import (
+    Allergy,
     MedicationEntry,
     MedicationPlan,
 )
@@ -29,7 +30,10 @@ class MedicationPlanView(LoginRequiredMixin, PatientTabMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         plan, _created = MedicationPlan.objects.get_or_create(patient=self.patient)
         context["plan"] = plan
-        context["entries"] = plan.entries.all()
+        # Flag medication that matches one of the patient's allergies (#60).
+        context["entries"] = Allergy.flag_medication(
+            plan.entries.all(), context["patient_allergies"]
+        )
         return context
 
 
@@ -52,7 +56,9 @@ class MedicationEntryCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateV
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["plan"] = self._get_plan()
+        plan = self._get_plan()
+        context["plan"] = plan
+        context["patient_allergies"] = Allergy.for_patient(plan.patient_id) if plan else []
         return context
 
     def get_success_url(self):
@@ -71,6 +77,7 @@ class MedicationEntryEditView(LoginRequiredMixin, SuccessMessageMixin, UpdateVie
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["plan"] = self.object.plan
+        context["patient_allergies"] = Allergy.for_patient(self.object.plan.patient_id)
         return context
 
     def get_success_url(self):

@@ -12,6 +12,12 @@ from .admissions import (
     AdmissionEditView,
     AdmissionListView,
 )
+from .allergies import (
+    AllergyCreateView,
+    AllergyDeleteView,
+    AllergyEditView,
+    AllergyListView,
+)
 from .billing import (
     BillCancelView,
     BillCreateView,
@@ -116,6 +122,10 @@ __all__ = [
     "MedicationEntryEditView",
     "MedicationEntryDeleteView",
     "ClinicalMeasurementListView",
+    "AllergyCreateView",
+    "AllergyDeleteView",
+    "AllergyEditView",
+    "AllergyListView",
     "ClinicalMeasurementCreateView",
     "ClinicalMeasurementEditView",
     "ClinicalMeasurementDeleteView",

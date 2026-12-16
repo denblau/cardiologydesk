@@ -176,6 +176,16 @@ erDiagram
         encrypted extra_indications
     }
 
+    Allergy {
+        int id PK
+        int patient_id FK
+        encrypted substance
+        encrypted reaction "nullable"
+        string severity "severe | moderate | mild"
+        date recorded_on
+        int created_by_id FK "nullable, CustomUser"
+    }
+
     ClinicalMeasurement {
         int id PK
         int patient_id FK
@@ -213,6 +223,7 @@ erDiagram
     CustomUser |o--o{ Admission       : "created_by"
     CustomUser |o--o{ Bill            : "created_by"
     CustomUser |o--o{ ClinicalMeasurement : "created_by"
+    CustomUser |o--o{ Allergy : "created_by"
 
     Room      ||--o{ Bed              : "beds"
     Room      ||--o{ Encounter        : "encounters"
@@ -235,6 +246,7 @@ erDiagram
     Patient   ||--o| MedicationPlan   : "medication_plan"
     MedicationPlan ||--o{ MedicationEntry : "entries"
     Patient ||--o{ ClinicalMeasurement : "measurements"
+    Patient ||--o{ Allergy : "allergies"
 ```
 
 ## Notes
@@ -251,6 +263,7 @@ erDiagram
 - `Bill.status` workflow: `unpaid` → `paid` (sets `paid_at` and `payment_method`) or `cancelled`; `paid` → `cancelled`. Paid bills cannot be edited, only cancelled; cancelled bills are final and keep their invoice number. Enforced in `Bill.save()`/`Bill.clean()` and a `CheckConstraint` (`bill_paid_requires_payment_details`). Only unpaid bills can be deleted. `Bill.patient`, `Bill.visit` and `Bill.admission` use `on_delete=PROTECT_FINALIZED_BILLS`: deleting a patient, visit or admission cascades to its unpaid bills but raises `ProtectedError` (and deletes nothing) if any of its bills are paid or cancelled.
 - `MedicationPlan` is a one-to-one extension of `Patient` — created on demand, at most one per patient.
 - `ClinicalMeasurement` stores key cardiology-relevant clinical and biometric parameters per patient. All measurement value fields are optional (nullable) except `patient` and `measured_at`. `sequence` is auto-assigned per patient on first save as the highest existing sequence + 1 (numbers freed by deletions are never reused).
-- `Doctor.user` optionally links a doctor to a login. Accounts without a `Doctor` record (e.g. receptionists) are normal. `created_by` (on `Visit`, `Admission`, `Bill`, `ClinicalMeasurement`) records the account that created the record — who booked it, not who treats the patient — and is `SET_NULL` if the account is deleted. Attribution only, not permissions.
+- `Allergy` (#60) records a patient's allergies and intolerances. They show as a red banner on every patient page and on the forms that pick a patient, and a medication whose name matches a substance (case-insensitive text match, either way round) needs an explicit confirmation before it is saved. The substance is encrypted, so matching and sorting (most severe first) happen in Python.
+- `Doctor.user` optionally links a doctor to a login. Accounts without a `Doctor` record (e.g. receptionists) are normal. `created_by` (on `Visit`, `Admission`, `Bill`, `ClinicalMeasurement`, `Allergy`) records the account that created the record — who booked it, not who treats the patient — and is `SET_NULL` if the account is deleted. Attribution only, not permissions.
 - All core domain models carry `HistoricalRecords()` from `django-simple-history` for full change history; `HistoryRequestMiddleware` stores the acting user in each row's `history_user`.
 - `AuditLog` is immutable — no update or delete operations are permitted through any interface.

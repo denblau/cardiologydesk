@@ -3,6 +3,7 @@ from simple_history.admin import SimpleHistoryAdmin
 
 from .models import (
     Admission,
+    Allergy,
     AuditLog,
     Bed,
     Bill,
@@ -225,6 +226,14 @@ class AuditLogAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+@admin.register(Allergy)
+class AllergyAdmin(CreatedByAdminMixin, SimpleHistoryAdmin):
+    list_display = ["id", "patient", "severity", "recorded_on"]
+    list_filter = ["severity"]
+    search_fields = ["patient__first_name", "patient__last_name"]
+    history_list_display = ["severity"]
 
 
 @admin.register(ClinicalMeasurement)

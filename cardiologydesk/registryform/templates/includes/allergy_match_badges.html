@@ -1,0 +1,4 @@
+{% comment %}Red badges on a medication entry that matches an allergy (Allergy.flag_medication, #60).{% endcomment %}
+{% load i18n %}{% for allergy in entry.allergy_matches %}
+<span class="badge text-bg-danger" title="{% blocktrans with substance=allergy.substance %}Matches the allergy to {{ substance }}{% endblocktrans %}"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> {% trans "Allergy" %}: {{ allergy.substance }}</span>
+{% endfor %}

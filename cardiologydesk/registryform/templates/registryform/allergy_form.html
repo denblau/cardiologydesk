@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}
+    {% if form.instance.pk %}{% trans "Edit allergy" %}{% else %}{% trans "Add allergy" %}{% endif %} — {{ patient.full_name }} — CardiologyDesk
+{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">
+    {% if form.instance.pk %}{% trans "Edit allergy" %}{% else %}{% trans "Add allergy" %}{% endif %}
+    <small class="text-body-secondary">— <a href="{% url 'patient_detail' patient.pk %}">{{ patient.full_name }}</a></small>
+</h1>
+{% include "includes/created_by.html" with object=form.instance %}
+
+<form method="post">
+    {% csrf_token %}
+    {% include "includes/form_errors.html" %}
+
+    <div class="row">
+        {% include "includes/form_field.html" with field=form.substance wrapper_class="col-md-6" %}
+        {% include "includes/form_field.html" with field=form.severity wrapper_class="col-md-3" %}
+        {% include "includes/form_field.html" with field=form.recorded_on wrapper_class="col-md-3" %}
+    </div>
+    {% include "includes/form_field.html" with field=form.reaction %}
+
+    <div class="d-flex gap-2 align-items-center mt-3">
+        <button type="submit" class="btn btn-primary">{% trans "Save" %}</button>
+        <a class="btn btn-outline-secondary" href="{% url 'allergy_list' patient.pk %}">{% trans "Cancel" %}</a>
+        {% if form.instance.pk %}
+        <a class="btn btn-outline-danger ms-auto" href="{% url 'allergy_delete' form.instance.pk %}">{% trans "Delete" %}</a>
+        {% endif %}
+    </div>
+</form>
+{% endblock %}

@@ -10,6 +10,7 @@ from django.utils.functional import cached_property
 from django.utils.translation import gettext_lazy as _
 
 from ..models import (
+    Allergy,
     Bill,
     Patient,
     local_day_range,
@@ -20,6 +21,7 @@ from .params import _parse_positive_int, _parse_query_date
 # Tabs of the patient page (#55): (URL name, label), in display order.
 PATIENT_TABS = [
     ("patient_detail", _("Overview")),
+    ("allergy_list", _("Allergies")),
     ("patient_visits", _("Visits")),
     ("patient_admissions", _("Admissions")),
     ("measurement_list", _("Measurements")),
@@ -61,6 +63,8 @@ class PatientTabMixin(PaginationContextMixin):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["patient"] = self.patient
+        # Shown as a red banner in includes/patient_header.html (#60).
+        context["patient_allergies"] = Allergy.for_patient(self.patient)
         context["patient_tabs"] = [
             {
                 "url": reverse(url_name, args=[self.patient.pk]),
@@ -105,9 +109,14 @@ class PatientDatalistMixin:
         context = super().get_context_data(**kwargs)
         form = context.get("form")
         if form is not None and "patient" in form.fields:
-            context["patients"] = form.fields["patient"].queryset
+            patients = list(form.fields["patient"].queryset)
         else:
-            context["patients"] = Patient.objects.active().by_name()
+            patients = list(Patient.objects.active().by_name())
+        # The picker shows the chosen patient's allergies (#60).
+        summaries = Allergy.summaries_by_patient([p.pk for p in patients])
+        for patient in patients:
+            patient.allergy_summary = summaries.get(patient.pk, "")
+        context["patients"] = patients
         return context
 
 
