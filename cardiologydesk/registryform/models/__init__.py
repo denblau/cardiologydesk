@@ -26,6 +26,10 @@ from .common import (
     created_by_field,
     local_day_range,
 )
+from .diagnoses import (
+    Diagnosis,
+    DiagnosisCode,
+)
 from .measurements import (
     ClinicalMeasurement,
 )
@@ -48,6 +52,8 @@ from .scheduling import (
 )
 
 __all__ = [
+    "Diagnosis",
+    "DiagnosisCode",
     "Allergy",
     "MIN_ALLERGY_MATCH_LENGTH",
     "created_by_field",

@@ -307,7 +307,7 @@ class FormTemplatesRenderTest(TestCase):
 
     def test_every_form_field_is_rendered(self):
         """Templates that lay fields out explicitly must not drop any field."""
-        from ..forms import BillForm, MedicationEntryForm
+        from ..forms import BillForm, DiagnosisForm, MedicationEntryForm
 
         plan = MedicationPlan.objects.create(patient=self.patient)
         pages = [
@@ -317,6 +317,7 @@ class FormTemplatesRenderTest(TestCase):
             ("/bill/new/", BillForm),
             (f"/measurement/new/?patient={self.patient.pk}", ClinicalMeasurementForm),
             (f"/medication-entry/new/?plan={plan.pk}", MedicationEntryForm),
+            (f"/patient/{self.patient.pk}/diagnoses/new/", DiagnosisForm),
         ]
         for url, form_class in pages:
             with self.subTest(url=url):

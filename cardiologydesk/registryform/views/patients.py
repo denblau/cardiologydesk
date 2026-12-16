@@ -22,6 +22,7 @@ from ..forms import (
 from ..models import (
     Allergy,
     Bill,
+    Diagnosis,
     MedicationEntry,
     Patient,
     Visit,
@@ -108,6 +109,9 @@ class PatientDetailView(LoginRequiredMixin, PatientTabMixin, TemplateView):
             ],
             unpaid_count=unpaid.count(),
             unpaid_totals=patient.unpaid_bill_totals(),
+            active_diagnoses=patient.diagnoses.filter(
+                status=Diagnosis.Status.ACTIVE
+            ).select_related("code"),
         )
         return context
 

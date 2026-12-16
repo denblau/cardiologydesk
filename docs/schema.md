@@ -186,6 +186,27 @@ erDiagram
         int created_by_id FK "nullable, CustomUser"
     }
 
+    DiagnosisCode {
+        int id PK
+        string code UK "ICD-10, e.g. I48.0"
+        string name_en
+        string name_ro "blank falls back to name_en"
+        bool is_active "offered in the picker"
+    }
+
+    Diagnosis {
+        int id PK
+        int patient_id FK
+        int code_id FK "PROTECT"
+        string status "active | resolved"
+        date onset_date "nullable"
+        int visit_id FK "nullable, SET_NULL"
+        int admission_id FK "nullable, SET_NULL"
+        encrypted notes "nullable"
+        datetime recorded_at
+        int created_by_id FK "nullable, CustomUser"
+    }
+
     ClinicalMeasurement {
         int id PK
         int patient_id FK
@@ -224,6 +245,7 @@ erDiagram
     CustomUser |o--o{ Bill            : "created_by"
     CustomUser |o--o{ ClinicalMeasurement : "created_by"
     CustomUser |o--o{ Allergy : "created_by"
+    CustomUser |o--o{ Diagnosis : "created_by"
 
     Room      ||--o{ Bed              : "beds"
     Room      ||--o{ Encounter        : "encounters"
@@ -247,6 +269,10 @@ erDiagram
     MedicationPlan ||--o{ MedicationEntry : "entries"
     Patient ||--o{ ClinicalMeasurement : "measurements"
     Patient ||--o{ Allergy : "allergies"
+    Patient ||--o{ Diagnosis : "diagnoses"
+    DiagnosisCode ||--o{ Diagnosis : "diagnoses"
+    Visit |o--o{ Diagnosis : "diagnoses"
+    Admission |o--o{ Diagnosis : "diagnoses"
 ```
 
 ## Notes
@@ -264,6 +290,8 @@ erDiagram
 - `MedicationPlan` is a one-to-one extension of `Patient` — created on demand, at most one per patient.
 - `ClinicalMeasurement` stores key cardiology-relevant clinical and biometric parameters per patient. All measurement value fields are optional (nullable) except `patient` and `measured_at`. `sequence` is auto-assigned per patient on first save as the highest existing sequence + 1 (numbers freed by deletions are never reused).
 - `Allergy` (#60) records a patient's allergies and intolerances. They show as a red banner on every patient page and on the forms that pick a patient, and a medication whose name matches a substance (case-insensitive text match, either way round) needs an explicit confirmation before it is saved. The substance is encrypted, so matching and sorting (most severe first) happen in Python.
-- `Doctor.user` optionally links a doctor to a login. Accounts without a `Doctor` record (e.g. receptionists) are normal. `created_by` (on `Visit`, `Admission`, `Bill`, `ClinicalMeasurement`, `Allergy`) records the account that created the record — who booked it, not who treats the patient — and is `SET_NULL` if the account is deleted. Attribution only, not permissions.
+- `DiagnosisCode` (#61) is ICD-10 reference data, seeded by migration `0020` with about 150 common cardiology codes and comorbidities. `name` shows `name_ro` in Romanian when set, else `name_en`. Untick `is_active` in the admin to stop offering a code; codes in use can't be deleted (`PROTECT`).
+- `Diagnosis` (#61) is an entry on the patient's problem list. It can be linked to the visit or admission it came from (one at most, and only the patient's own); deleting that visit or admission keeps the diagnosis. Active problems show on the patient Overview.
+- `Doctor.user` optionally links a doctor to a login. Accounts without a `Doctor` record (e.g. receptionists) are normal. `created_by` (on `Visit`, `Admission`, `Bill`, `ClinicalMeasurement`, `Allergy`, `Diagnosis`) records the account that created the record — who booked it, not who treats the patient — and is `SET_NULL` if the account is deleted. Attribution only, not permissions.
 - All core domain models carry `HistoricalRecords()` from `django-simple-history` for full change history; `HistoryRequestMiddleware` stores the acting user in each row's `history_user`.
 - `AuditLog` is immutable — no update or delete operations are permitted through any interface.

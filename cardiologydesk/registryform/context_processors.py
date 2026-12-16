@@ -11,6 +11,7 @@ NAV_SECTIONS = {
         "medication_plan", "medication_entry_edit", "medication_entry_delete",
         "measurement_list", "measurement_edit", "measurement_delete",
         "allergy_list", "allergy_new", "allergy_edit", "allergy_delete",
+        "diagnosis_list", "diagnosis_new", "diagnosis_edit", "diagnosis_delete",
     },
     "new": {
         "patient_new", "visit_new", "admission_new", "bill_new",

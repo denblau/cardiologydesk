@@ -46,6 +46,9 @@
         <a class="btn btn-outline-primary" href="{% url 'bill_list' %}?visit={{ form.instance.pk }}">
             {% trans "Bills" %}
         </a>
+        <a class="btn btn-outline-primary" href="{% url 'diagnosis_new' form.instance.patient_id %}?visit={{ form.instance.pk }}">
+            {% trans "Add diagnosis" %}
+        </a>
         <a class="btn btn-outline-primary" href="{% url 'bill_new' %}?visit={{ form.instance.pk }}">
             {% trans "New bill" %}
         </a>

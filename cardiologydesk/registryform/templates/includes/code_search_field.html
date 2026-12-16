@@ -1,0 +1,27 @@
+{% comment %}
+ICD-10 code picker (#61): type a code or words of its name, pick a
+suggestion; static/js/code-search.js fills the hidden code field. Needs
+`field` (the hidden code field) and `diagnosis_codes`.
+{% endcomment %}
+{% load i18n %}
+<div class="mb-3{% if wrapper_class %} {{ wrapper_class }}{% endif %}">
+    <label class="form-label" for="code-search">
+        {{ field.label }}{% if field.field.required %} <span class="text-danger" aria-hidden="true">*</span>{% endif %}
+    </label>
+    <input
+        type="text"
+        id="code-search"
+        list="code-list"
+        class="form-control{% if field.errors %} is-invalid{% endif %}"
+        data-hidden-id="{{ field.auto_id }}"
+        placeholder="{% trans 'Type a code or a word, e.g. I48 or fibrillation…' %}"
+        autocomplete="off"
+    >
+    {{ field }}
+    <datalist id="code-list">
+        {% for code in diagnosis_codes %}
+        <option value="{{ code }}" data-pk="{{ code.pk }}"></option>
+        {% endfor %}
+    </datalist>
+    {% include "includes/form_field_errors.html" %}
+</div>

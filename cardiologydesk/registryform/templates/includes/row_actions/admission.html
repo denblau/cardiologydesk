@@ -7,6 +7,7 @@
         {% if admission.is_current %}
         <li>{% include "includes/discharge_form.html" with form_class="m-0" btn_class="dropdown-item" %}</li>
         {% endif %}
+        <li><a class="dropdown-item" href="{% url 'diagnosis_new' admission.patient_id %}?admission={{ admission.pk }}"><i class="bi bi-clipboard2-plus cd-ic cd-ic-red" aria-hidden="true"></i>{% trans "Add diagnosis" %}</a></li>
         <li><hr class="dropdown-divider"></li>
         <li><a class="dropdown-item" href="{% url 'bill_new' %}?admission={{ admission.pk }}"><i class="bi bi-receipt cd-ic cd-ic-orange" aria-hidden="true"></i>{% trans "New bill" %}</a></li>
         <li><a class="dropdown-item" href="{% url 'bill_list' %}?admission={{ admission.pk }}"><i class="bi bi-receipt-cutoff cd-ic cd-ic-orange" aria-hidden="true"></i>{% trans "Bills" %}</a></li>
