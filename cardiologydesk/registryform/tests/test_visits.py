@@ -235,15 +235,16 @@ class VisitStatusTests(TestCase):
             reason="x",
         ).full_clean()
 
-    def test_admissions_still_block(self):
+    def test_admissions_still_block_the_admitted_patient(self):
         Admission.objects.create(
-            patient=self.other_patient,
+            patient=self.patient,
             doctor=self.doctor,
             bed=self.bed,
             admission_date=self.slot,
         )
-        with self.assertRaises(ValidationError):
+        with self.assertRaises(ValidationError) as error:
             self._visit_unsaved_for_doctor().full_clean()
+        self.assertEqual(set(error.exception.message_dict), {"patient"})
 
     def _visit_unsaved_for_doctor(self):
         return Visit(

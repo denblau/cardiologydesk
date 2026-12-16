@@ -16,6 +16,7 @@ from .billing import (
 from .common import (
     ADMISSION_DEFAULT_DURATION,
     VISIT_DEFAULT_DURATION,
+    _format_end,
     _format_local,
     compute_admission_dates,
     created_by_field,
@@ -44,6 +45,7 @@ from .scheduling import (
 
 __all__ = [
     "created_by_field",
+    "_format_end",
     "_format_local",
     "compute_admission_dates",
     "ADMISSION_DEFAULT_DURATION",

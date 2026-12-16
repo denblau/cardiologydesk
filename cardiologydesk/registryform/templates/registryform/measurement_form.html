@@ -12,14 +12,18 @@
     {% else %}
         {% trans "New Measurement" %}
     {% endif %}
+    {% if patient %}<small class="text-body-secondary">— <a href="{% url 'patient_detail' patient.pk %}">{{ patient.full_name }}</a></small>{% endif %}
 </h1>
 {% include "includes/created_by.html" with object=form.instance %}
 
 <form method="post">
     {% csrf_token %}
-    {{ form.patient }}
-
     {% include "includes/form_errors.html" %}
+    {% if patient %}
+    {{ form.patient }}
+    {% else %}
+    {% include "includes/patient_search_field.html" with field=form.patient label=_("Patient:") %}
+    {% endif %}
 
     <div class="card mb-3">
         <div class="card-header"><strong>{% trans "Record" %}</strong></div>

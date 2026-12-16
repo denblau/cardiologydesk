@@ -42,7 +42,7 @@ class Patient(models.Model):
 
     first_name = models.CharField(max_length=100)
     last_name = models.CharField(max_length=100)
-    medical_history = EncryptedTextField(max_length=1000, null=True)
+    medical_history = EncryptedTextField(max_length=1000, null=True, blank=True)
     date_of_birth = EncryptedDateField(null=True)
     cnp = EncryptedTextField(_("CNP"), max_length=13, null=True, blank=True, validators=[validate_cnp])
     sex = models.CharField(_("Sex"), max_length=6, choices=Sex.choices, blank=True)

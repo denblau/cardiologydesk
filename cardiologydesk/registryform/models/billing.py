@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
 from django.db import models, transaction
 from django.db.models import DecimalField, ExpressionWrapper, F
 from django.utils import timezone
@@ -118,7 +119,9 @@ class Bill(models.Model):
     consultation_code = models.ForeignKey(
         ConsultationCode, on_delete=models.PROTECT, related_name="bills"
     )
-    additional_cost = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    additional_cost = models.DecimalField(
+        max_digits=10, decimal_places=2, default=0, validators=[MinValueValidator(0)]
+    )
     currency = models.CharField(max_length=3, choices=CURRENCY_CHOICES, default="RON")
     created_at = models.DateTimeField(default=timezone.now)
     invoice_number = models.PositiveIntegerField(unique=True, editable=False)
@@ -245,6 +248,13 @@ class Bill(models.Model):
             F("consultation_code__fixed_cost") + F("additional_cost"),
             output_field=DecimalField(max_digits=12, decimal_places=2),
         )
+
+    def validate_constraints(self, exclude=None):
+        # clean() already explains a missing or double encounter in plain
+        # words, so skip Django's generic "Constraint … is violated" message
+        # for bill_requires_single_encounter. The database still enforces it.
+        exclude = set(exclude or ()) | {"visit", "admission"}
+        super().validate_constraints(exclude=exclude)
 
     def clean(self):
         super().clean()

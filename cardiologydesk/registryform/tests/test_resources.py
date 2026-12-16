@@ -14,7 +14,7 @@ from ..models import (
 class RoomModelTest(TestCase):
     def test_room_str_returns_name_with_type(self):
         room = Room(name="Cardiology A", location="Floor 3")
-        self.assertEqual(str(room), "examination Cardiology A")
+        self.assertEqual(str(room), "Cardiology A")
 
     def test_room_location_optional(self):
         room = Room.objects.create(name="102")

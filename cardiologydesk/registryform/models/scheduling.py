@@ -2,6 +2,7 @@ from datetime import timedelta
 from typing import NamedTuple
 
 from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 from encrypted_model_fields.fields import (
@@ -12,6 +13,7 @@ from simple_history.models import HistoricalRecords
 from .common import (
     ADMISSION_DEFAULT_DURATION,
     VISIT_DEFAULT_DURATION,
+    _format_end,
     _format_local,
     compute_admission_dates,
     created_by_field,
@@ -81,7 +83,9 @@ class Visit(models.Model):
     created_at = models.DateField(auto_now_add=True)
     start_time = models.DateTimeField()
     duration = models.PositiveIntegerField(
-        default=VISIT_DEFAULT_DURATION, help_text=_("Duration in minutes")
+        default=VISIT_DEFAULT_DURATION,
+        validators=[MinValueValidator(1)],
+        help_text=_("Duration in minutes"),
     )
     doctor = models.ForeignKey(Doctor, on_delete=models.SET_NULL, null=True)
     room = models.ForeignKey(
@@ -287,12 +291,11 @@ class Admission(models.Model):
                     pass
             Encounter.raise_if_conflicts(
                 exclude_encounter_id=exclude_id,
-                field_aliases={"bed": "bed", "doctor": "doctor", "patient": "patient"},
+                field_aliases={"bed": "bed", "patient": "patient"},
                 room=self.bed.room,
                 bed=self.bed,
                 start_time=adm_date,
                 end_time=dis_date,
-                doctor=self.doctor,
                 patient=self.patient,
             )
 
@@ -419,12 +422,17 @@ class Encounter(models.Model):
         )
         for key, resource, name, message in resources:
             if resource:
-                conflict = base_qs.filter(**{key: resource}).first()
+                qs = base_qs
+                if key == "doctor":
+                    # A doctor caring for an inpatient still sees outpatients:
+                    # only other visits make the doctor busy, never admissions.
+                    qs = qs.filter(encounter_type=cls.Type.VISIT)
+                conflict = qs.filter(**{key: resource}).first()
                 if conflict:
                     conflicts[key] = message % {
                         key: name,
                         "start": _format_local(conflict.start_time),
-                        "end": _format_local(conflict.end_time, "%H:%M"),
+                        "end": _format_end(conflict.start_time, conflict.end_time),
                     }
 
         return conflicts
