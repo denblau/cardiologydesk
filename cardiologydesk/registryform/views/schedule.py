@@ -5,6 +5,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import JsonResponse
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views import View
 from django.views.generic import (
     TemplateView,
@@ -16,6 +17,11 @@ from ..models import (
     Room,
     Visit,
 )
+
+# Shading for a single doctor's calendar (#67).
+OFF_HOURS_COLOR = "#adb5bd"
+LEAVE_COLOR = "#f1aeb5"
+
 from .params import _parse_positive_int, _parse_query_datetime
 
 
@@ -101,6 +107,49 @@ def _encounter_event(encounter):
     }
 
 
+def _doctor_from_resource(resource):
+    kind, sep, pk = resource.partition(":")
+    pk = _parse_positive_int(pk) if sep and kind == "doctor" else None
+    return Doctor.objects.filter(pk=pk).first() if pk else None
+
+
+def _availability_events(doctor, start, end):
+    """Background events for one doctor (#67): off-hours shaded, leave marked.
+
+    Working hours are sent as one "inverse-background" group, so FullCalendar
+    shades everything outside them. A doctor with no hours gets no shading.
+    """
+    if not (start and end):
+        return []
+    first_day = timezone.localtime(start).date()
+    # The range end is exclusive: a week ending at Monday 00:00 stops on Sunday.
+    last_day = (timezone.localtime(end) - timedelta(microseconds=1)).date()
+    days = [first_day + timedelta(days=n) for n in range((last_day - first_day).days + 1)]
+    events = []
+    hours = list(doctor.working_hours.all())
+    for day in days:
+        for block in hours:
+            if block.weekday == day.weekday():
+                events.append({
+                    "groupId": "working-hours",
+                    "start": f"{day.isoformat()}T{block.start:%H:%M:%S}",
+                    "end": f"{day.isoformat()}T{block.end:%H:%M:%S}",
+                    "display": "inverse-background",
+                    "color": OFF_HOURS_COLOR,
+                })
+    for leave in doctor.leaves.filter(start_date__lte=last_day, end_date__gte=first_day):
+        title = _("On leave")
+        events.append({
+            "title": f"{title}: {leave.reason}" if leave.reason else title,
+            "start": leave.start_date.isoformat(),
+            "end": (leave.end_date + timedelta(days=1)).isoformat(),
+            "allDay": True,
+            "display": "background",
+            "color": LEAVE_COLOR,
+        })
+    return events
+
+
 class ScheduleView(LoginRequiredMixin, TemplateView):
     template_name = "registryform/schedule.html"
 
@@ -110,6 +159,8 @@ class ScheduleView(LoginRequiredMixin, TemplateView):
         context["doctors"] = Doctor.objects.order_by("last_name", "first_name", "pk")
         context["initial_date"] = self.request.GET.get("date", "")
         context["time_zone"] = settings.TIME_ZONE
+        context["off_hours_color"] = OFF_HOURS_COLOR
+        context["leave_color"] = LEAVE_COLOR
         context["visit_statuses"] = [
             (label, Visit.STATUS_STYLES[value].color)
             for value, label in Visit.STATUS_CHOICES
@@ -131,4 +182,7 @@ class ScheduleEventsView(LoginRequiredMixin, View):
         qs = _filter_resource_queryset(qs, resource)
 
         events = [_encounter_event(encounter) for encounter in qs]
+        doctor = _doctor_from_resource(resource)
+        if doctor:
+            events += _availability_events(doctor, start, end)
         return JsonResponse(events, safe=False)

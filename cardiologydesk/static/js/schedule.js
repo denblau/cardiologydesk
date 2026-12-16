@@ -86,9 +86,14 @@
       var visitMinutes = diffMin > 0 ? diffMin : 30;
       var admissionHours = Math.max(1, Math.round(diffMin / 60));
 
+      // Pre-fill the doctor or room the calendar is filtered by.
+      var filter = filterSelect ? filterSelect.value.split(':') : [];
+      var resourceQuery = (filter[0] === 'doctor' || filter[0] === 'room') && filter[1]
+        ? '&' + filter[0] + '=' + encodeURIComponent(filter[1])
+        : '';
       visitLink.href = visitNewUrl +
         '?start_time=' + encodeURIComponent(startStr) +
-        '&duration=' + visitMinutes;
+        '&duration=' + visitMinutes + resourceQuery;
       admissionLink.href = admissionNewUrl +
         '?admission_date=' + encodeURIComponent(startStr) +
         '&duration=' + admissionHours;

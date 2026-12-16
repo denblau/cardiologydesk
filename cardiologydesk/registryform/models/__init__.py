@@ -43,7 +43,11 @@ from .patients import (
 from .resources import (
     Bed,
     Doctor,
+    Leave,
     Room,
+    Weekday,
+    WorkingHours,
+    doctor_unavailable_reason,
 )
 from .scheduling import (
     Admission,
@@ -59,6 +63,10 @@ __all__ = [
     "Diagnosis",
     "DiagnosisCode",
     "NOTE_SECTION_MAX_LENGTH",
+    "Leave",
+    "Weekday",
+    "WorkingHours",
+    "doctor_unavailable_reason",
     "VisitNote",
     "Allergy",
     "MIN_ALLERGY_MATCH_LENGTH",

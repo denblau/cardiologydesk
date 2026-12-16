@@ -48,6 +48,10 @@
     {% endfor %}
     <span class="text-body-secondary" aria-hidden="true">|</span>
     <span class="d-inline-flex align-items-center gap-1"><span class="legend-swatch" style="background: #20c997"></span>{% trans "Admission" %}</span>
+    <span class="text-body-secondary" aria-hidden="true">|</span>
+    <span class="d-inline-flex align-items-center gap-1"><span class="legend-swatch" style="background: {{ off_hours_color }}; opacity: .5"></span>{% trans "Not working" %}</span>
+    <span class="d-inline-flex align-items-center gap-1"><span class="legend-swatch" style="background: {{ leave_color }}; opacity: .5"></span>{% trans "On leave" %}</span>
+    <span class="text-body-secondary">({% trans "pick a doctor to see their hours" %})</span>
 </div>
 
 <div
