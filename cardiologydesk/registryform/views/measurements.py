@@ -24,6 +24,7 @@ from .mixins import (
     PatientTabMixin,
 )
 from .params import _query_id
+from .trends import measurement_trends
 
 
 class ClinicalMeasurementListView(LoginRequiredMixin, PatientTabMixin, ListView):
@@ -34,6 +35,11 @@ class ClinicalMeasurementListView(LoginRequiredMixin, PatientTabMixin, ListView)
 
     def get_queryset(self):
         return self.patient.measurements.order_by("-measured_at", "-sequence")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["trends"] = measurement_trends(self.object_list)
+        return context
 
 
 class ClinicalMeasurementCreateView(

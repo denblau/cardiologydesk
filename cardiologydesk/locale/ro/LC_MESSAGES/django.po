@@ -2471,3 +2471,15 @@ msgstr "În concediu"
 
 msgid "pick a doctor to see their hours"
 msgstr "alegeți un medic pentru a-i vedea programul"
+
+msgid "Measurement trends"
+msgstr "Evoluția măsurătorilor"
+
+msgid "Lipids"
+msgstr "Lipide"
+
+msgid "LDL target"
+msgstr "Țintă LDL"
+
+msgid "No readings for this chart."
+msgstr "Nu există măsurători pentru acest grafic."

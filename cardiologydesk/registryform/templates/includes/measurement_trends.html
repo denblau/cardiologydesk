@@ -1,0 +1,23 @@
+{% load i18n static %}
+<section class="card my-3" aria-labelledby="trends-title">
+    <div class="card-body">
+        <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+            <h2 class="h5 mb-0 me-auto" id="trends-title">{% trans "Measurement trends" %}</h2>
+            <select id="trend-choice" class="form-select form-select-sm w-auto" aria-labelledby="trends-title">
+                {% for name, unit, fields in trends.charts %}
+                <option value="{{ forloop.counter0 }}">{{ name }} ({{ unit }})</option>
+                {% endfor %}
+            </select>
+            <label id="target-label" hidden>{% trans "LDL target" %} (mmol/L)
+                <input class="form-control form-control-sm" id="ldl-target" type="number" min="0.01" step="0.01" autocomplete="off">
+            </label>
+        </div>
+        <p id="trend-empty" class="text-body-secondary mb-0" role="status">{% trans "No readings for this chart." %}</p>
+        <div id="trend-plot" class="position-relative" hidden>
+            <canvas id="trend-chart" role="img"></canvas>
+        </div>
+    </div>
+</section>
+{{ trends|json_script:"trend-data" }}
+<script defer src="{% static 'vendor/chart.js/chart.umd.min.js' %}"></script>
+<script defer src="{% static 'js/measurement-trends.js' %}"></script>
