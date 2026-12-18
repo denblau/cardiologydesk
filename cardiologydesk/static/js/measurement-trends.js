@@ -18,16 +18,22 @@
         chart?.destroy();
         const selected = charts[choice.selectedIndex];
         const [name, unit, fields] = selected;
-        const empty = !hasData(selected);
+        const isLipidChart = Boolean(fields.ldl_cholesterol);
+        const keys = Object.keys(fields);
+        // Keep partial lipid panels, but skip visits with no lipid results.
+        const chartRows = isLipidChart
+            ? rows.filter(row => keys.some(key => row[key] != null))
+            : rows;
+        const empty = isLipidChart ? chartRows.length === 0 : !hasData(selected);
         document.getElementById('trend-empty').hidden = !empty;
         document.getElementById('trend-plot').hidden = empty;
-        targetLabel.hidden = empty || !fields.ldl_cholesterol;
+        targetLabel.hidden = empty || !isLipidChart;
         if (empty) return;
 
         canvas.setAttribute('aria-label', name + ' (' + unit + ')');
         const datasets = Object.entries(fields).map(([key, label], index) => ({
             label,
-            data: rows.map(row => row[key]),
+            data: chartRows.map(row => row[key]),
             borderColor: colors[index],
             backgroundColor: colors[index],
             spanGaps: false,
@@ -35,15 +41,15 @@
         if (!targetLabel.hidden && target.validity.valid && target.value !== '') {
             datasets.push({
                 label: targetLabel.textContent.trim(),
-                data: rows.map(() => target.valueAsNumber),
+                data: chartRows.map(() => target.valueAsNumber),
                 borderColor: styles.getPropertyValue('--bs-secondary').trim(),
                 borderDash: [6, 4],
-                pointRadius: rows.length === 1 ? 4 : 0,
+                pointRadius: chartRows.length === 1 ? 4 : 0,
             });
         }
         chart = new Chart(canvas, {
             type: 'line',
-            data: {labels: rows.map(row => row.date + ' · #' + row.sequence), datasets},
+            data: {labels: chartRows.map(row => row.date + ' · #' + row.sequence), datasets},
             options: {
                 animation: false,
                 maintainAspectRatio: false,
