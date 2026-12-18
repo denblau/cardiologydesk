@@ -48,6 +48,9 @@
                 animation: false,
                 maintainAspectRatio: false,
                 borderWidth: 2,
+                plugins: {
+                    legend: {labels: {usePointStyle: true, pointStyle: 'circle', boxHeight: 8}},
+                },
                 interaction: {mode: 'index', intersect: false},
                 scales: {
                     x: {ticks: {maxRotation: 0}},
