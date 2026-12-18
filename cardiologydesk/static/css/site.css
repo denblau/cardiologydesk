@@ -509,3 +509,7 @@ body .fc .fc-scrollgrid {
     font-size: 1.25rem;
   }
 }
+
+#trend-plot {
+    height: 17rem;
+}

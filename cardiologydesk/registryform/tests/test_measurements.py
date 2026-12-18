@@ -110,6 +110,40 @@ class ClinicalMeasurementViewTest(TestCase):
     def _login(self):
         self.client.login(username="clinician2", password="pass1234")
 
+    def test_trends_on_both_pages(self):
+        self._login()
+        other = Patient.objects.create(first_name="Other", last_name="Patient")
+        ClinicalMeasurement.objects.create(patient=other, measured_at="2026-01-15", heart_rate=99)
+        for suffix in ("", "measurements/"):
+            response = self.client.get(f"/patient/{self.patient.pk}/{suffix}")
+            self.assertContains(response, 'id="trend-data"', count=1)
+            rows = response.context["trends"]["rows"]
+            self.assertEqual([row["heart_rate"] for row in rows], [72])
+            self.assertNotIn("notes", rows[0])
+            self.assertNotIn("patient", rows[0])
+
+    def test_empty_trends(self):
+        self._login()
+        self.measurement.delete()
+        response = self.client.get(f"/patient/{self.patient.pk}/measurements/")
+        self.assertEqual(response.context["trends"]["rows"], [])
+        self.assertContains(response, 'id="trend-empty"')
+
+    def test_trends_preserve_gaps_and_same_day_order(self):
+        self._login()
+        ClinicalMeasurement.objects.create(
+            patient=self.patient, measured_at="2026-01-14", heart_rate=60, ldl_cholesterol="2.55"
+        )
+        ClinicalMeasurement.objects.create(
+            patient=self.patient, measured_at="2026-01-14", weight_kg=80, height_cm=200
+        )
+        response = self.client.get(f"/patient/{self.patient.pk}/")
+        rows = response.context["trends"]["rows"]
+        self.assertEqual([row["heart_rate"] for row in rows], [60, None, 72])
+        self.assertEqual([row["computed_bmi"] for row in rows], [None, 20, None])
+        self.assertEqual(rows[0]["ldl_cholesterol"], 2.55)
+        self.assertEqual(response.context["latest_measurement"], self.measurement)
+
     def test_new_measurement_from_the_menu_offers_a_patient_picker(self):
         self._login()
         response = self.client.get("/measurement/new/")

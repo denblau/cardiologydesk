@@ -29,6 +29,7 @@ from ..models import (
 )
 from .mixins import PatientTabMixin, SearchableListMixin
 from .params import _query_flag
+from .trends import measurement_trends
 
 
 class PatientCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
@@ -88,6 +89,7 @@ class PatientDetailView(LoginRequiredMixin, PatientTabMixin, TemplateView):
         )
         admissions = patient.admission_set.select_related("doctor", "bed__room")
         unpaid = patient.bills.filter(status=Bill.STATUS_UNPAID)
+        measurements = list(patient.measurements.defer("notes"))
         context.update(
             last_visit=visits.filter(start_time__lt=now).order_by("-start_time").first(),
             next_visit=visits.filter(start_time__gte=now).order_by("start_time").first(),
@@ -97,9 +99,8 @@ class PatientDetailView(LoginRequiredMixin, PatientTabMixin, TemplateView):
             next_admission=admissions.filter(admission_date__gt=now)
             .order_by("admission_date")
             .first(),
-            latest_measurement=patient.measurements.order_by(
-                "-measured_at", "-sequence"
-            ).first(),
+            latest_measurement=measurements[0] if measurements else None,
+            trends=measurement_trends(measurements),
             medication_entries=Allergy.flag_medication(
                 MedicationEntry.objects.filter(plan__patient=patient),
                 context["patient_allergies"],
