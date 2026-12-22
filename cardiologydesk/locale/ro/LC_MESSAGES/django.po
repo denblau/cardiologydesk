@@ -2483,3 +2483,15 @@ msgstr "Țintă LDL"
 
 msgid "No readings for this chart."
 msgstr "Nu există măsurători pentru acest grafic."
+
+msgid "Professional title or grade"
+msgstr "Titlu sau grad profesional"
+
+msgid "Stamp code"
+msgstr "Cod de parafă"
+
+msgid "Select the issuing doctor."
+msgstr "Selectați medicul emitent."
+
+msgid "Missing professional title or stamp code."
+msgstr "Lipsesc titlul profesional sau codul de parafă."

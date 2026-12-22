@@ -16,6 +16,8 @@ class Doctor(models.Model):
     specialization = models.CharField(
         max_length=100, choices=CATEGORY_CHOICES, default="General"
     )
+    professional_title = models.CharField(_("Professional title or grade"), max_length=150, blank=True)
+    stamp_code = models.CharField(_("Stamp code"), max_length=100, blank=True)
     # Optional: doctors without a login, and accounts that aren't doctors
     # (e.g. receptionists), are both valid (#69).
     user = models.OneToOneField(

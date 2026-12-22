@@ -68,6 +68,8 @@ erDiagram
         string first_name
         string last_name
         string specialization "General | Cardiologist"
+        string professional_title "optional title or grade"
+        string stamp_code "optional cod de parafă, preserves leading zeros"
         int user_id FK "nullable, one-to-one CustomUser"
     }
 
