@@ -69,23 +69,20 @@ class PatientComputedAgeTest(TestCase):
         self.assertIsNone(patient.computed_age)
 
     def test_age_is_correct(self):
-        # Someone born exactly 30 years ago today should be 30.
-        today = timezone.localdate()
-        dob = today.replace(year=today.year - 30)
+        self.enterContext(patch.object(timezone, "localdate", return_value=date(2028, 2, 29)))
+        dob = date(2000, 2, 29)
         patient = Patient(first_name="John", last_name="Smith", date_of_birth=dob)
-        self.assertEqual(patient.computed_age, 30)
+        self.assertEqual(patient.computed_age, 28)
 
     def test_birthday_not_yet_this_year(self):
-        # Birthday is tomorrow → still one year younger.
-        tomorrow = timezone.localdate() + timedelta(days=1)
-        dob = tomorrow.replace(year=tomorrow.year - 25)
+        self.enterContext(patch.object(timezone, "localdate", return_value=date(2028, 2, 28)))
+        dob = date(2003, 3, 1)
         patient = Patient(first_name="Alice", last_name="Brown", date_of_birth=dob)
         self.assertEqual(patient.computed_age, 24)
 
-    def test_birthday_was_yesterday(self):
-        # Birthday was yesterday → already had the birthday this year.
-        yesterday = timezone.localdate() - timedelta(days=1)
-        dob = yesterday.replace(year=yesterday.year - 25)
+    def test_birthday_already_passed(self):
+        self.enterContext(patch.object(timezone, "localdate", return_value=date(2028, 3, 1)))
+        dob = date(2003, 2, 28)
         patient = Patient(first_name="Bob", last_name="Green", date_of_birth=dob)
         self.assertEqual(patient.computed_age, 25)
 
@@ -101,7 +98,8 @@ class PatientListViewTest(TestCase):
         self.client.login(username="nurse", password="pass1234")
 
     def test_age_displayed_for_patient_with_dob(self):
-        dob = date.today().replace(year=date.today().year - 40)
+        self.enterContext(patch.object(timezone, "localdate", return_value=date(2028, 1, 1)))
+        dob = date(1987, 12, 31)
         Patient.objects.create(first_name="Carol", last_name="White", date_of_birth=dob)
         self._login()
         response = self.client.get("/patients/")
