@@ -17,6 +17,7 @@ from .billing import (
     ConsultationCode,
     InvoiceCounter,
 )
+from .clinic import ClinicProfile
 from .common import (
     ADMISSION_DEFAULT_DURATION,
     VISIT_DEFAULT_DURATION,
@@ -90,6 +91,7 @@ __all__ = [
     "Bill",
     "MedicationPlan",
     "MedicationEntry",
+    "ClinicProfile",
     "ClinicalMeasurement",
     "AuditLog",
 ]
