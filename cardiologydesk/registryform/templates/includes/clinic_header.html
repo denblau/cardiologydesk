@@ -1,0 +1,14 @@
+{% load i18n %}
+{% if clinic %}
+<header style="overflow-wrap: anywhere">
+  <strong>{{ clinic.display_name }}</strong>
+  {% if clinic.legal_name %}<div>{{ clinic.legal_name }}</div>{% endif %}
+  {% if clinic.tax_id %}<div>CUI/CIF: {{ clinic.tax_id }}</div>{% endif %}
+  {% if clinic.registered_address %}<div>{% translate 'Registered address' %}: {{ clinic.registered_address|linebreaksbr }}</div>{% endif %}
+  {% if clinic.practice_address %}<div>{% translate 'Practice address' %}: {{ clinic.practice_address|linebreaksbr }}</div>{% endif %}
+  {% if clinic.phone %}<div>{% translate 'Phone' %}: {{ clinic.phone }}</div>{% endif %}
+  {% if clinic.email %}<div>{% translate 'Email' %}: {{ clinic.email }}</div>{% endif %}
+</header>
+{% else %}
+<div role="alert">{% translate 'Configure the clinic profile in admin.' %}</div>
+{% endif %}

@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.core.exceptions import ValidationError
 from django.forms.models import BaseInlineFormSet
+from django.template.loader import render_to_string
 from django.utils.translation import gettext_lazy as _
 from simple_history.admin import SimpleHistoryAdmin
 
@@ -11,6 +12,7 @@ from .models import (
     Bed,
     Bill,
     ClinicalMeasurement,
+    ClinicProfile,
     ConsultationCode,
     Diagnosis,
     DiagnosisCode,
@@ -312,6 +314,18 @@ class DiagnosisAdmin(CreatedByAdminMixin, SimpleHistoryAdmin):
     autocomplete_fields = ["code"]
     raw_id_fields = ["patient", "visit", "admission"]
     history_list_display = ["code", "status"]
+
+
+@admin.register(ClinicProfile)
+class ClinicProfileAdmin(SimpleHistoryAdmin):
+    readonly_fields = ("preview",)
+
+    def has_add_permission(self, request):
+        return super().has_add_permission(request) and not ClinicProfile.objects.exists()
+
+    @admin.display(description=_("Saved header preview"))
+    def preview(self, obj):
+        return render_to_string("includes/clinic_header.html", ClinicProfile.header_context())
 
 
 @admin.register(ClinicalMeasurement)

@@ -63,6 +63,17 @@ erDiagram
         int archived_by_id FK "nullable, CustomUser"
     }
 
+    ClinicProfile {
+        int id PK "at most one row"
+        string display_name
+        string legal_name
+        string tax_id
+        text registered_address
+        text practice_address
+        string phone
+        string email
+    }
+
     Doctor {
         int id PK
         string first_name
@@ -331,4 +342,5 @@ erDiagram
 - `WorkingHours` and `Leave` (#67) hold a doctor's weekly hours (several blocks a day allowed, no overlaps) and days away. A new visit, or one moved to another doctor or time, must fit inside one block of its doctor's hours on that day (clinic time zone) and not fall on their leave. A doctor with no hours has no restriction. Admissions don't check them, as admissions never block the doctor. Both are managed in the admin on the doctor's page; `manage.py seed_working_hours` gives doctors without hours Monday–Friday 08:00–16:00.
 - `Doctor.user` optionally links a doctor to a login. Accounts without a `Doctor` record (e.g. receptionists) are normal. `created_by` (on `Visit`, `Admission`, `Bill`, `ClinicalMeasurement`, `Allergy`, `Diagnosis`) records the account that created the record — who booked it, not who treats the patient — and is `SET_NULL` if the account is deleted. Attribution only, not permissions.
 - All core domain models carry `HistoricalRecords()` from `django-simple-history` for full change history; `HistoryRequestMiddleware` stores the acting user in each row's `history_user`.
+- `ClinicProfile` (#134) requires a display name for setup. Other fields are optional pending clinic confirmation of issuance rules. Use `ClinicProfile.header_context()` for new documents only; retain the issued output rather than regenerating archives from current settings.
 - `AuditLog` is immutable — no update or delete operations are permitted through any interface.

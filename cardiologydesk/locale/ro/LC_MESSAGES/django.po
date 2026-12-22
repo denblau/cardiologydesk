@@ -2495,3 +2495,24 @@ msgstr "Selectați medicul emitent."
 
 msgid "Missing professional title or stamp code."
 msgstr "Lipsesc titlul profesional sau codul de parafă."
+
+msgid "Clinic profile"
+msgstr "Profilul clinicii"
+
+msgid "Display name"
+msgstr "Denumire afișată"
+
+msgid "Legal name"
+msgstr "Denumire juridică"
+
+msgid "Registered address"
+msgstr "Sediu social"
+
+msgid "Practice address"
+msgstr "Punct de lucru"
+
+msgid "Saved header preview"
+msgstr "Previzualizarea antetului salvat"
+
+msgid "Configure the clinic profile in admin."
+msgstr "Configurați profilul clinicii în administrare."
