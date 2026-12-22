@@ -1,0 +1,14 @@
+{% load i18n %}
+{# Pass the explicitly selected Doctor as issuer, not the current user. #}
+<div class="text-break">
+  {% if issuer %}
+    <strong>{{ issuer.full_name }}</strong> — {{ issuer.get_specialization_display }}
+    {% if issuer.professional_title %}<div>{{ issuer.professional_title }}</div>{% endif %}
+    {% if issuer.stamp_code %}<div>{% translate "Stamp code" %}: {{ issuer.stamp_code }}</div>{% endif %}
+    {% if not issuer.professional_title or not issuer.stamp_code %}
+      <div class="alert alert-warning" role="alert">{% translate "Missing professional title or stamp code." %}</div>
+    {% endif %}
+  {% else %}
+    <div class="alert alert-warning" role="alert">{% translate "Select the issuing doctor." %}</div>
+  {% endif %}
+</div>

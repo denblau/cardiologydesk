@@ -111,7 +111,7 @@ class LeaveInline(admin.TabularInline):
 class DoctorAdmin(SimpleHistoryAdmin):
     list_display = ["id", "first_name", "last_name", "specialization", "user"]
     search_fields = ["id", "first_name", "last_name", "user__username"]
-    history_list_display = ["id"]
+    history_list_display = ["id", "professional_title", "stamp_code"]
     inlines = [WorkingHoursInline, LeaveInline]
 
 

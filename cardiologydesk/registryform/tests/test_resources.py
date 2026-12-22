@@ -1,6 +1,9 @@
 from datetime import datetime
 
+from django.contrib.auth import get_user_model
+from django.template.loader import render_to_string
 from django.test import TestCase
+from django.utils.translation import override
 
 from ..models import (
     Bed,
@@ -9,6 +12,39 @@ from ..models import (
     Room,
     Visit,
 )
+
+
+class DoctorIssuerTests(TestCase):
+    template = "includes/doctor_issuer.html"
+
+    @override("en")
+    def test_selected_issuer_not_booked_doctor_or_reception(self):
+        reception = get_user_model().objects.create_user(username="reception")
+        booked = Doctor.objects.create(first_name="Ana", last_name="Pop", stamp_code="0099")
+        issuer = Doctor.objects.create(
+            first_name="Anca", last_name="Pop", specialization="Cardiologist",
+            professional_title="Medic primar", stamp_code="0012",
+        )
+        issuer.refresh_from_db()
+        context = {"user": reception, "doctor": booked, "issuer": issuer}
+        html = render_to_string(self.template, context)
+        for value in ("Anca Pop", "Cardiologist", "Medic primar", "0012"):
+            self.assertIn(value, html)
+        for value in ("Ana Pop", "0099", "reception", "alert-warning"):
+            self.assertNotIn(value, html)
+        issuer.stamp_code = "0013"
+        issuer.save()
+        self.assertEqual(issuer.history.earliest("history_id").stamp_code, "0012")
+
+    @override("ro")
+    def test_legacy_and_unselected_doctor_warn(self):
+        doctor = Doctor.objects.create(first_name="Ana", last_name="Pop")
+        self.assertIn("Lipsesc", render_to_string(self.template, {"issuer": doctor}))
+        doctor.professional_title = "Medic specialist"
+        self.assertIn("Lipsesc", render_to_string(self.template, {"issuer": doctor}))
+        html = render_to_string(self.template, {"doctor": doctor})
+        self.assertIn("Selectați", html)
+        self.assertNotIn("Ana Pop", html)
 
 
 class RoomModelTest(TestCase):
