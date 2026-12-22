@@ -21,6 +21,9 @@ from ..models import (
 
 
 class VisitFormTest(TestCase):
+    def test_incomplete_visit_has_no_end_time(self):
+        self.assertIsNone(Visit(start_time=None).end_time)
+
     def test_patient_choice_label_includes_pk_and_full_name(self):
         patient = Patient.objects.create(
             first_name="Jane", last_name="Doe", date_of_birth=None

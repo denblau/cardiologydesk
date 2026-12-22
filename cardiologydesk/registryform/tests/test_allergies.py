@@ -154,6 +154,12 @@ class MedicationAllergyCheckTest(TestCase):
         response = self.post(reverse("medication_entry_edit", args=[entry.pk]), "Penicillin V")
         self.assertEqual(response.status_code, 302)
 
+    def test_edit_shows_patient_allergy(self):
+        entry = MedicationEntry.objects.create(plan=self.plan, name="Bisoprolol", quantity="5 mg", frequency="daily")
+        response = self.client.get(reverse("medication_entry_edit", args=[entry.pk]))
+        self.assertEqual(response.context["plan"], self.plan)
+        self.assertContains(response, "Penicillin")
+
     def test_plan_flags_matching_medication(self):
         MedicationEntry.objects.create(plan=self.plan, name="Penicillin V", quantity="1", frequency="1")
         MedicationEntry.objects.create(plan=self.plan, name="Bisoprolol", quantity="1", frequency="1")

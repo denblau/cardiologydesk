@@ -290,6 +290,17 @@ class BillPaymentTests(TestCase):
         self.assertEqual(bill.status, Bill.STATUS_CANCELLED)
         self.assertEqual(bill.invoice_number, number)
 
+    def test_cancelled_bill_rejects_payment_and_repeat_cancellation(self):
+        bill = self._bill()
+        bill.cancel()
+        with self.assertRaises(ValidationError):
+            bill.mark_paid(Bill.PAYMENT_CARD)
+        with self.assertRaises(ValidationError):
+            bill.cancel()
+        bill.refresh_from_db()
+        self.assertEqual(bill.status, Bill.STATUS_CANCELLED)
+        self.assertIsNone(bill.paid_at)
+
     def test_mark_paid_sets_payment_details(self):
         bill = self._bill()
         bill.mark_paid(Bill.PAYMENT_CARD)
