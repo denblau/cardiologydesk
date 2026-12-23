@@ -1,0 +1,45 @@
+.medical-letter {
+    max-width: 210mm;
+    margin: 1.5rem auto;
+    padding: 0 1rem;
+    overflow-wrap: anywhere;
+}
+
+.medical-letter h1 { font-size: 1.6rem; }
+.medical-letter h2 { font-size: 1.125rem; }
+
+.medical-letter .alert .text-nowrap { white-space: normal !important; }
+
+.signature-line {
+    border-top: 1px solid currentColor;
+    margin-top: 2rem;
+    max-width: 14rem;
+}
+
+@page {
+    size: A4;
+    margin: 15mm;
+}
+
+@media print {
+    .medical-letter {
+        margin: 0;
+        padding: 0;
+        font-size: 10pt;
+    }
+
+    .medical-letter h1,
+    .medical-letter h2 {
+        break-after: avoid;
+    }
+
+    .medical-letter header,
+    .letter-signature {
+        break-inside: avoid;
+    }
+
+    .medical-letter p {
+        orphans: 2;
+        widows: 2;
+    }
+}

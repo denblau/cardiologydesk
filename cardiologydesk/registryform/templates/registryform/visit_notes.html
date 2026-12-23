@@ -19,6 +19,7 @@
     <a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'visit_edit' visit.pk %}">
         <i class="bi bi-pencil" aria-hidden="true"></i> {% trans "Edit visit" %}
     </a>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'medical_letter' visit.pk %}">{% trans "Medical letter" %}</a>
 </div>
 
 <div class="row g-4">

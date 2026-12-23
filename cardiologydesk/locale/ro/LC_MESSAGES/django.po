@@ -2516,3 +2516,36 @@ msgstr "Previzualizarea antetului salvat"
 
 msgid "Configure the clinic profile in admin."
 msgstr "Configurați profilul clinicii în administrare."
+
+msgid "Medical letter"
+msgstr "Scrisoare medicală"
+
+msgid "Issuing doctor"
+msgstr "Medic emitent"
+
+msgid "Save the consultation notes before generating a letter."
+msgstr "Salvați notele consultației înainte de a genera scrisoarea."
+
+msgid "The preview uses saved visit data. Ask the issuing doctor to review it before signing."
+msgstr "Previzualizarea folosește datele salvate ale consultației. Cereți medicului emitent să verifice scrisoarea înainte de semnare."
+
+msgid "Generate print preview"
+msgstr "Generează previzualizarea pentru tipărire"
+
+msgid "Back to consultation notes"
+msgstr "Înapoi la notele consultației"
+
+msgid "Print"
+msgstr "Tipărește"
+
+msgid "Change issuing doctor"
+msgstr "Schimbă medicul emitent"
+
+msgid "Review before signing. This printout is not signed, filed or sent by the app."
+msgstr "Verificați scrisoarea înainte de semnare. Aplicația nu semnează, nu arhivează și nu transmite acest document."
+
+msgid "Visit date"
+msgstr "Data consultației"
+
+msgid "Signature"
+msgstr "Semnătură"
