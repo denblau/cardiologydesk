@@ -30,6 +30,7 @@ A HIPAA-aware Django patient registry. Server-rendered templates only — no RES
 - **Diagnoses use ICD-10 codes (#61)**: `DiagnosisCode` is reference data (seeded in migration `0020`, extended in the admin; retire a code with `is_active`, never delete one in use). `Diagnosis` is a problem-list entry for a patient, optionally linked to one of that patient's visits or admissions. Pick codes with `includes/code_search_field.html` (and `static/js/code-search.js`), not a plain `<select>`. Add a diagnosis from a visit or admission with `diagnosis_new` and `?visit=`/`?admission=`.
 - **Consultation notes (#62)**: `visit/<pk>/notes/` (`visit_notes`) holds the structured notes for a visit in `VisitNote` (one per visit, every section encrypted). The reason for the visit stays on `Visit.reason`, because reception writes it when booking. The page creates nothing until it is saved, so don't add `get_or_create` to its GET. Vitals typed there are saved as one `ClinicalMeasurement` linked to the visit (`ClinicalMeasurement.visit`); later saves update it, and a visit without vitals gets none. Links that should come back to the notes page pass `?next=`; read it with `_query_next_url`/`_next_url`, never trust it raw.
 - **Working hours and leave (#67)**: `WorkingHours` (doctor, weekday, start, end; several blocks a day) and `Leave` (doctor, first and last day, reason) live in `models/resources.py` and are edited in the admin on the doctor's page. `Visit.clean()` calls `doctor_unavailable_reason()` for new visits and visits moved to another doctor or time; unchanged visits stay editable. A doctor with no hours has no restriction, so never seed hours in a migration; use `manage.py seed_working_hours`. Admissions don't check hours. With one doctor picked, the schedule shades their off-hours and leave as background events (`_availability_events`).
+- **Follow-up recalls (#137)**: `VisitNote.save()` turns a changed `follow_up_date` into a `Recall` (never update the date with `QuerySet.update()`). A booking clears a recall only through `Visit.recall`, set by `visit_new?recall=`. Cancelled, no-show and past still-`scheduled` bookings bring it back to the queue at `desk/follow-ups/`. Closed recalls (completed, declined, superseded) keep their actor and date; don't rewrite them when the date changes. The queue never shows clinical text.
 - **MedicationPlan is auto-created**: `MedicationPlanView` uses `get_or_create` — there is intentionally no separate "create plan" flow. This pattern applies to any one-to-one patient extension.
 
 ## Authentication Principles
@@ -85,6 +86,7 @@ Implications of this decision:
 | Allergies | `allergies.py` | `allergies.py` | `test_allergies.py` |
 | Diagnoses | `diagnoses.py` | `diagnoses.py` | `test_diagnoses.py` |
 | Consultation notes | `visit_notes.py` | `visit_notes.py` | `test_visit_notes.py` |
+| Follow-up recalls | `recalls.py` | `recalls.py` | `test_recalls.py` |
 | Clinical measurements | `measurements.py` | `measurements.py` | `test_measurements.py` |
 | Audit log | `audit.py` | | `test_audit.py` |
 | Public pages, dashboard | | `pages.py`, `desk.py` | `test_desk.py` |

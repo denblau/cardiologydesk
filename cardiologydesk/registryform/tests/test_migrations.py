@@ -233,3 +233,37 @@ class VisitReasonMigrationTests(TransactionTestCase):
         self.assertEqual(visit.reason, "Chest pain on exertion")
         history = apps.get_model("registryform", "HistoricalVisit").objects.get(id=self.visit_id)
         self.assertEqual(history.reason, "Chest pain on exertion")
+
+
+class RecallBackfillTests(TransactionTestCase):
+    migrate_from = ("registryform", "0024_clinic_profile")
+    migrate_to = ("registryform", "0025_follow_up_recalls")
+
+    def setUp(self):
+        executor = MigrationExecutor(connection)
+        self.addCleanup(self.restore_schema)
+        executor.migrate([self.migrate_from])
+        apps = executor.loader.project_state([self.migrate_from]).apps
+        patient = apps.get_model("registryform", "Patient").objects.create(first_name="Ana", last_name="Example")
+        room = apps.get_model("registryform", "Room").objects.create(name="Example")
+        for day, due_on in ((1, date(2026, 7, 1)), (2, None)):
+            visit = apps.get_model("registryform", "Visit").objects.create(
+                patient=patient, room=room, start_time=timezone.make_aware(datetime(2026, 6, day, 10)),
+            )
+            note = apps.get_model("registryform", "VisitNote").objects.create(visit=visit, follow_up_date=due_on)
+            if due_on:
+                self.dated_note_id = note.pk
+
+    def restore_schema(self):
+        executor = MigrationExecutor(connection)
+        executor.migrate(executor.loader.graph.leaf_nodes())
+
+    def test_backfills_dated_notes_with_history_and_no_inferred_bookings(self):
+        executor = MigrationExecutor(connection)
+        executor.migrate([self.migrate_to])
+        apps = executor.loader.project_state([self.migrate_to]).apps
+        recall = apps.get_model("registryform", "Recall").objects.get()
+        self.assertEqual((recall.note_id, recall.due_on, recall.state), (self.dated_note_id, date(2026, 7, 1), "open"))
+        self.assertIsNone(recall.created_by_id)
+        self.assertEqual(apps.get_model("registryform", "HistoricalRecall").objects.get().id, recall.pk)
+        self.assertFalse(apps.get_model("registryform", "Visit").objects.filter(recall__isnull=False).exists())

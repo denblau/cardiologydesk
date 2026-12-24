@@ -15,9 +15,12 @@ static/js/site-menu.js, styles under "Site menu" in static/css/site.css.
         <ul class="cd-menu-list">
             {% if user.is_authenticated %}
             <li>
-                <a class="cd-menu-item{% if nav.url_name == 'desk' %} active{% endif %}" href="{% url 'desk' %}"{% if nav.url_name == 'desk' %} aria-current="page"{% endif %}>
+                <a class="cd-menu-item{% if nav.section == 'desk' %} active{% endif %}" href="{% url 'desk' %}"{% if nav.url_name == 'desk' %} aria-current="page"{% endif %}>
                     <i class="bi bi-house-door cd-ic cd-ic-purple" aria-hidden="true"></i>{% trans "Desk" %}
                 </a>
+            </li>
+            <li>
+                <a class="cd-menu-item{% if nav.url_name == 'recall_queue' %} active{% endif %}" href="{% url 'recall_queue' %}"{% if nav.url_name == 'recall_queue' %} aria-current="page"{% endif %}>{% trans "Follow-up recalls" %}</a>
             </li>
             <li><hr class="cd-menu-divider"></li>
             <li>

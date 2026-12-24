@@ -18,6 +18,13 @@
 </div>
 {% endif %}
 
+{% if recall_unavailable %}
+<div class="alert alert-warning" role="alert">{% trans "This follow-up is no longer available for booking." %}</div>
+<a href="{% url 'recall_queue' %}">{% trans "Follow-up recalls" %}</a>
+{% else %}
+{% if 'recall' in request.GET %}
+<div class="alert alert-info">{% trans "This visit will be linked to the follow-up recall." %}</div>
+{% endif %}
 <form method="post">
     {% csrf_token %}
 
@@ -61,4 +68,5 @@
         {% endif %}
     </div>
 </form>
+{% endif %}
 {% endblock %}

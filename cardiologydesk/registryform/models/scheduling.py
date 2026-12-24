@@ -3,7 +3,7 @@ from typing import NamedTuple
 
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
-from django.db import models
+from django.db import models, transaction
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from encrypted_model_fields.fields import (
@@ -107,7 +107,17 @@ class Visit(models.Model):
 
     created_by = created_by_field()
 
+    recall = models.ForeignKey("Recall", null=True, on_delete=models.SET_NULL, editable=False, related_name="bookings")
+
     history = HistoricalRecords()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["recall"], condition=~models.Q(status__in=("cancelled", "no_show")),
+                name="one_active_booking_per_recall",
+            ),
+        ]
 
     def __str__(self):
         vdt = self.start_time
@@ -200,12 +210,28 @@ class Visit(models.Model):
         rest = [a for a in self.status_actions if a != primary]
         return sorted(rest, key=lambda action: action[2] == "danger")
 
-    def set_status(self, new_status):
+    def set_status(self, new_status, *, actor=None):
         """Move to ``new_status`` if the transition is allowed, then save.
 
         Reinstating a cancelled/no-show visit re-runs conflict detection,
         because its slot may have been booked in the meantime.
         """
+        if self.recall_id:
+            from .recalls import Recall
+
+            with transaction.atomic():
+                recall = Recall.objects.select_for_update().get(pk=self.recall_id)
+                locked = type(self).objects.select_for_update().get(pk=self.pk)
+                if actor is not None:
+                    locked._history_user = actor
+                old_status = locked.status
+                locked._set_status(new_status)
+                recall.sync_booking_status(old_status, new_status, actor)
+                self.status = locked.status
+        else:
+            self._set_status(new_status)
+
+    def _set_status(self, new_status):
         if new_status not in self.next_statuses:
             raise ValidationError(
                 _("A visit cannot go from %(old)s to %(new)s.")
@@ -218,11 +244,21 @@ class Visit(models.Model):
         self.status = new_status
         if reinstating and self.is_active:
             self.clean()
-        self.save()
+        self.save(update_fields=["status"])
 
     def clean(self):
         super().clean()
         validate_patient_bookable(self)
+        if self.recall_id:
+            if self.patient_id != self.recall.note.visit.patient_id:
+                raise ValidationError(_("A follow-up booking must stay with the original patient."))
+            others = self.recall.bookings.exclude(pk=self.pk).exclude(status__in=self.INACTIVE_STATUSES)
+            if self.is_active and others.exists():
+                raise ValidationError(_("This follow-up already has a booking."))
+        if self.pk and type(self).objects.filter(pk=self.pk, note__recalls__isnull=False).exclude(
+            patient_id=self.patient_id,
+        ).exists():
+            raise ValidationError(_("A follow-up booking must stay with the original patient."))
         vdt = self.start_time
         if vdt and self.duration and self.room_id and self.is_active:
             end_time = vdt + timedelta(minutes=self.duration)
@@ -272,7 +308,12 @@ class Visit(models.Model):
             if self.room_id and self.start_time else None
         )
         super().save(*args, **kwargs)
-        if end_time:
+        # A partial save may hold stale times: leave the encounter alone unless it changes them.
+        update_fields = kwargs.get("update_fields")
+        reschedules = update_fields is None or not set(update_fields).isdisjoint(
+            ("patient", "doctor", "room", "start_time", "duration")
+        )
+        if end_time and reschedules:
             sync_encounter(self, room=self.room, bed=None, start_time=self.start_time,
                            end_time=end_time, encounter_type=Encounter.Type.VISIT)
 

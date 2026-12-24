@@ -23,6 +23,7 @@ from .models import (
     MedicationEntry,
     MedicationPlan,
     Patient,
+    Recall,
     Room,
     Visit,
     VisitNote,
@@ -71,6 +72,10 @@ class VisitAdmin(CreatedByAdminMixin, SimpleHistoryAdmin):
     list_filter = ["status"]
     history_list_display = ["status", "start_time", "duration", "created_at"]
 
+    def get_readonly_fields(self, request, obj=None):
+        fields = super().get_readonly_fields(request, obj)
+        return [*fields, "recall", "status"] if obj and obj.recall_id else fields
+
 
 @admin.register(VisitNote)
 class VisitNoteAdmin(SimpleHistoryAdmin):
@@ -78,6 +83,25 @@ class VisitNoteAdmin(SimpleHistoryAdmin):
     raw_id_fields = ["visit"]
     search_fields = ["visit__id"]
     history_list_display = ["follow_up_date", "updated_at"]
+
+    def get_readonly_fields(self, request, obj=None):
+        return ("visit",) if obj else ()
+
+
+@admin.register(Recall)
+class RecallAdmin(SimpleHistoryAdmin):
+    list_display = ["id", "due_on", "state", "resolved_at", "resolved_by"]
+    history_list_display = ["state", "resolved_at", "resolved_by"]
+    list_filter = ["state"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 class WorkingHoursFormSet(BaseInlineFormSet):

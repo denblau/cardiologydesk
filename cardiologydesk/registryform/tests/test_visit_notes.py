@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
 from django.contrib import admin
@@ -109,11 +110,13 @@ class VisitNoteViewTest(TestCase):
 
     def test_book_follow_up_link(self):
         self.post()
-        response = self.client.get(self.url)
-        link = response.context["follow_up_url"]
+        # Before the follow-up date, so the link keeps it rather than using today.
+        with patch("django.utils.timezone.localdate", return_value=date(2026, 6, 1)):
+            link = self.client.get(self.url).context["follow_up_url"]
         parts = urlsplit(link)
         self.assertEqual(parts.path, reverse("visit_new"))
         self.assertEqual(parse_qs(parts.query), {
+            "recall": [str(VisitNote.objects.get(visit=self.visit).recalls.get().pk)],
             "patient": [str(self.patient.pk)], "doctor": [str(self.doctor.pk)],
             "room": [str(self.room.pk)], "start_time": ["2026-06-15T09:30"],
         })

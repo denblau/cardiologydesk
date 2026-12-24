@@ -1,8 +1,9 @@
-from django.db import models
+from django.db import models, transaction
 from django.utils.translation import gettext_lazy as _
 from encrypted_model_fields.fields import EncryptedTextField
 from simple_history.models import HistoricalRecords
 
+from .recalls import Recall
 from .scheduling import Visit
 
 NOTE_SECTION_MAX_LENGTH = 4000
@@ -47,6 +48,17 @@ class VisitNote(models.Model):
 
     def __str__(self):
         return f"Notes for {self.visit}"
+
+    def save(self, *args, **kwargs):
+        with transaction.atomic():
+            Visit.objects.select_for_update().only("pk").get(pk=self.visit_id)
+            saved_date = type(self).objects.filter(pk=self.pk).values_list("follow_up_date", flat=True)
+            before = saved_date.first()
+            super().save(*args, **kwargs)
+            after = type(self).objects.values_list("follow_up_date", flat=True).get(pk=self.pk)
+            if after != before:
+                history = self.history.first()
+                Recall.sync_for_note(self, after, history.history_user if history else None)
 
     @property
     def is_empty(self):

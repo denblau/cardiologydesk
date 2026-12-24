@@ -122,6 +122,7 @@ erDiagram
         int duration "minutes, default 30"
         int doctor_id FK
         int room_id FK "examination rooms only"
+        int recall_id FK "nullable, SET_NULL"
         string status "scheduled | checked_in | in_progress | completed | cancelled | no_show"
         int created_by_id FK "nullable, CustomUser"
     }
@@ -248,6 +249,17 @@ erDiagram
         datetime updated_at
     }
 
+    Recall {
+        int id PK
+        int note_id FK
+        date due_on
+        string state "open | completed | declined | superseded"
+        int created_by_id FK "nullable, CustomUser"
+        datetime resolved_at "nullable"
+        int resolved_by_id FK "nullable, CustomUser"
+        bool completed_by_visit "set by the booking's status, which may then undo it"
+    }
+
     ClinicalMeasurement {
         int id PK
         int patient_id FK
@@ -316,6 +328,9 @@ erDiagram
     Visit |o--o{ Diagnosis : "diagnoses"
     Admission |o--o{ Diagnosis : "diagnoses"
     Visit ||--o| VisitNote : "note"
+    VisitNote ||--o{ Recall : "date revisions"
+    Recall |o--o{ Visit : "explicit bookings (at most one active)"
+    CustomUser |o--o{ Recall : "created_by / resolved_by"
     Doctor ||--o{ WorkingHours : "working_hours"
     Doctor ||--o{ Leave : "leaves"
     Visit |o--o{ ClinicalMeasurement : "measurements"
@@ -338,6 +353,7 @@ erDiagram
 - `Allergy` (#60) records a patient's allergies and intolerances. They show as a red banner on every patient page and on the forms that pick a patient, and a medication whose name matches a substance (case-insensitive text match, either way round) needs an explicit confirmation before it is saved. The substance is encrypted, so matching and sorting (most severe first) happen in Python.
 - `DiagnosisCode` (#61) is ICD-10 reference data, seeded by migration `0020` with about 150 common cardiology codes and comorbidities. `name` shows `name_ro` in Romanian when set, else `name_en`. Untick `is_active` in the admin to stop offering a code; codes in use can't be deleted (`PROTECT`).
 - `Diagnosis` (#61) is an entry on the patient's problem list. It can be linked to the visit or admission it came from (one at most, and only the patient's own); deleting that visit or admission keeps the diagnosis. Active problems show on the patient Overview.
+- `Recall` (#137) is one revision of a note's follow-up date. At most one per note is open. `Visit.recall` links a booking explicitly, with at most one booking per recall that is not cancelled or no-show. Migration `0025` creates open recalls for existing follow-up dates without inferring bookings.
 - `VisitNote` (#62) holds the structured consultation notes for one visit, one at most. The reason for the visit stays on `Visit.reason` (written when booking, and editable from the notes page). The note is created the first time the notes page is saved, not when it is opened. Vitals typed on the notes page are saved as a `ClinicalMeasurement` linked to the visit (`ClinicalMeasurement.visit`); later saves update that same measurement. Deleting a visit deletes its note and keeps its measurements.
 - `WorkingHours` and `Leave` (#67) hold a doctor's weekly hours (several blocks a day allowed, no overlaps) and days away. A new visit, or one moved to another doctor or time, must fit inside one block of its doctor's hours on that day (clinic time zone) and not fall on their leave. A doctor with no hours has no restriction. Admissions don't check them, as admissions never block the doctor. Both are managed in the admin on the doctor's page; `manage.py seed_working_hours` gives doctors without hours Monday–Friday 08:00–16:00.
 - `Doctor.user` optionally links a doctor to a login. Accounts without a `Doctor` record (e.g. receptionists) are normal. `created_by` (on `Visit`, `Admission`, `Bill`, `ClinicalMeasurement`, `Allergy`, `Diagnosis`) records the account that created the record — who booked it, not who treats the patient — and is `SET_NULL` if the account is deleted. Attribution only, not permissions.

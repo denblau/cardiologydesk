@@ -90,13 +90,22 @@
             <div class="card-footer small text-body-secondary">{% trans "Save your notes before adding a diagnosis." %}</div>
         </div>
 
-        {% if follow_up_url %}
+        {% if recall_history %}
         <div class="card">
             <div class="card-body">
-                <div class="mb-2">{% trans "Next follow-up" %}: <strong>{{ note_form.instance.follow_up_date|date:"SHORT_DATE_FORMAT" }}</strong></div>
+                <h2 class="h6">{% trans "Follow-up history" %}</h2>
+                <ul class="list-unstyled mb-2">
+                    {% for recall in recall_history %}
+                    <li>{{ recall.due_on|date:"SHORT_DATE_FORMAT" }} — {{ recall.get_state_display }}
+                        {% if recall.resolved_at %}<span class="small text-body-secondary"> · {{ recall.resolved_at|date:"SHORT_DATETIME_FORMAT" }}{% if recall.resolved_by %} · {{ recall.resolved_by.get_username }}{% endif %}</span>{% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% if follow_up_url %}
                 <a class="btn btn-sm btn-outline-primary" href="{{ follow_up_url }}">
                     <i class="bi bi-calendar-plus" aria-hidden="true"></i> {% trans "Book follow-up" %}
                 </a>
+                {% endif %}
             </div>
         </div>
         {% endif %}

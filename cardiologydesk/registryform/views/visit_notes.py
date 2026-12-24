@@ -6,12 +6,11 @@ from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.functional import cached_property
-from django.utils.http import urlencode
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import TemplateView
 
-from ..forms import DATETIME_LOCAL_FORMAT, VisitNoteForm, VisitVitalsForm
-from ..models import ClinicalMeasurement, Visit, VisitNote
+from ..forms import VisitNoteForm, VisitVitalsForm
+from ..models import ClinicalMeasurement, Recall, Visit, VisitNote
 from .mixins import PatientTabMixin
 
 
@@ -78,23 +77,11 @@ class VisitNoteView(LoginRequiredMixin, PatientTabMixin, TemplateView):
         ))
 
     def follow_up_url(self, note):
-        """A new visit with the same patient, doctor and room on the follow-up date."""
-        if not note.pk or not note.follow_up_date or self.patient.is_archived:
-            return None
-        start = timezone.localtime(self.visit.start_time)
-        params = {
-            "patient": self.patient.pk,
-            "start_time": start.replace(
-                year=note.follow_up_date.year,
-                month=note.follow_up_date.month,
-                day=note.follow_up_date.day,
-            ).strftime(DATETIME_LOCAL_FORMAT),
-        }
-        if self.visit.doctor_id:
-            params["doctor"] = self.visit.doctor_id
-        if self.visit.room_id:
-            params["room"] = self.visit.room_id
-        return f"{reverse('visit_new')}?{urlencode(params)}"
+        if note.pk:
+            recall = Recall.objects.needing_booking().filter(note_id=note.pk).select_related("note__visit").first()
+            if recall:
+                return recall.booking_url
+        return None
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -104,6 +91,7 @@ class VisitNoteView(LoginRequiredMixin, PatientTabMixin, TemplateView):
             diagnoses=self.visit.diagnoses.select_related("code"),
             measurement=context["vitals_form"].instance,
             follow_up_url=self.follow_up_url(note),
+            recall_history=note.recalls.select_related("resolved_by").order_by("-pk") if note.pk else (),
             notes_url=reverse("visit_notes", args=[self.visit.pk]),
         )
         return context
