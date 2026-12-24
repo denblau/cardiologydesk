@@ -41,6 +41,7 @@ from .medication import (
 from .patients import (
     Patient,
 )
+from .recalls import Recall
 from .resources import (
     Bed,
     Doctor,
@@ -61,6 +62,7 @@ from .visit_notes import (
 )
 
 __all__ = [
+    "Recall",
     "Diagnosis",
     "DiagnosisCode",
     "NOTE_SECTION_MAX_LENGTH",

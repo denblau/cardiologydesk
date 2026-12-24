@@ -1,0 +1,5 @@
+{% load i18n %}
+<div>{{ recall.due_on|date:"SHORT_DATE_FORMAT" }}</div>
+{% if recall.due_on < today %}<span class="badge text-bg-danger">{% trans "Overdue" %}</span>
+{% elif recall.due_on == today %}<span class="badge text-bg-warning">{% trans "Due today" %}</span>
+{% else %}<span class="badge text-bg-secondary">{% trans "Upcoming" context "recall" %}</span>{% endif %}

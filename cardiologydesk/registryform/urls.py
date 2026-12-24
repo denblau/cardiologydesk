@@ -42,6 +42,8 @@ from .views import (
                     PatientListView,
                     PatientRestoreView,
                     PatientVisitsView,
+                    RecallQueueView,
+                    RecallResolveView,
                     ScheduleEventsView,
                     ScheduleView,
                     VisitCreateView,
@@ -56,6 +58,8 @@ from .views import (
 urlpatterns = [
     path('', HomePageView.as_view(), name='home'),
     path('desk/', DeskView.as_view(), name='desk'),
+    path('desk/follow-ups/', RecallQueueView.as_view(), name='recall_queue'),
+    path('desk/follow-ups/<int:pk>/resolve/', RecallResolveView.as_view(), name='recall_resolve'),
     path('about/', AboutPageView.as_view(), name='about'),
     path('schedule/', ScheduleView.as_view(), name='schedule'),
     path('schedule/events/', ScheduleEventsView.as_view(), name='schedule_events'),

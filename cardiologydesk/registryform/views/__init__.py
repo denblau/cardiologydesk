@@ -72,6 +72,7 @@ from .patients import (
     PatientRestoreView,
     PatientVisitsView,
 )
+from .recalls import RecallQueueView, RecallResolveView
 from .schedule import (
     ScheduleEventsView,
     ScheduleView,
@@ -92,6 +93,8 @@ __all__ = [
     "SearchableListMixin",
     "HomePageView",
     "DeskView",
+    "RecallQueueView",
+    "RecallResolveView",
     "AboutPageView",
     "ScheduleView",
     "ScheduleEventsView",

@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Follow-up recalls" %} — CardiologyDesk{% endblock %}
+
+{% block content %}
+<h1 class="h3">{% trans "Follow-up recalls" %}</h1>
+<p><a href="{% url 'desk' %}">{% trans "Desk" %}</a></p>
+<form method="get" class="row g-2 mb-3 align-items-end">
+    <div class="col-sm-4">
+        <label class="form-label" for="recall-doctor">{% trans "Doctor" %}</label>
+        <select id="recall-doctor" name="doctor" class="form-select">
+            <option value="">{% trans "All doctors" %}</option>
+            {% for doctor in doctors %}<option value="{{ doctor.pk }}"{% if doctor.pk == selected_doctor %} selected{% endif %}>{{ doctor.full_name }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="col-6 col-sm-3">
+        <label class="form-label" for="recall-from">{% trans "From" %}</label>
+        <input id="recall-from" name="from" type="date" class="form-control" value="{{ from_date|date:'Y-m-d' }}">
+    </div>
+    <div class="col-6 col-sm-3">
+        <label class="form-label" for="recall-to">{% trans "To" %}</label>
+        <input id="recall-to" name="to" type="date" class="form-control" value="{{ to_date|date:'Y-m-d' }}">
+    </div>
+    <div class="col-sm-auto"><button class="btn btn-outline-primary" type="submit">{% trans "Filter" %}</button></div>
+</form>
+<div class="table-responsive">
+    <table class="table align-middle">
+        <thead><tr>
+            <th scope="col">{% trans "Patient" %}</th>
+            <th scope="col" class="d-none d-md-table-cell">{% trans "Doctor" %}</th>
+            <th scope="col" class="d-none d-md-table-cell">{% trans "Next follow-up" %}</th>
+            <th scope="col">{% trans "Actions" %}</th>
+        </tr></thead>
+        <tbody>
+        {% for recall in recalls %}
+        <tr>
+            <td><a href="{% url 'patient_detail' recall.note.visit.patient_id %}">{{ recall.note.visit.patient.full_name }}</a>
+                <div class="d-md-none mt-1">{% include "includes/recall_due.html" %}</div>
+            </td>
+            <td class="d-none d-md-table-cell">{{ recall.note.visit.doctor.full_name }}</td>
+            <td class="d-none d-md-table-cell">
+                {% include "includes/recall_due.html" %}
+            </td>
+            <td class="text-wrap">
+                {% if recall.stale_booking_id %}
+                <div class="small text-danger mb-1">{% trans "Booking not updated" %}: <a href="{% url 'visit_edit' recall.stale_booking_id %}">{% trans "Visit" %}</a></div>
+                {% endif %}
+                <div class="d-flex flex-column flex-lg-row align-items-start gap-1">
+                    {% if recall.stale_booking_id %}
+                    <form method="post" action="{% url 'visit_status' recall.stale_booking_id %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button type="submit" name="status" value="no_show" class="btn btn-sm btn-outline-danger text-wrap">{% trans "No-show" %}</button>
+                    </form>
+                    {% else %}
+                    <a class="btn btn-sm btn-outline-primary text-wrap" href="{{ recall.booking_url }}">{% trans "Book follow-up" %}</a>
+                    {% endif %}
+                    <form method="post" action="{% url 'recall_resolve' recall.pk %}" class="dropdown">
+                        {% csrf_token %}
+                        <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle text-wrap" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">{% trans "Close follow-up" %}</button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><button type="submit" name="state" value="completed" class="dropdown-item">{% trans "Completed" %}</button></li>
+                            <li><button type="submit" name="state" value="declined" class="dropdown-item">{% trans "Patient declined" %}</button></li>
+                            <li><button type="submit" name="state" value="superseded" class="dropdown-item">{% trans "Superseded" %}</button></li>
+                        </ul>
+                    </form>
+                </div>
+            </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4">{% trans "No follow-ups need scheduling." %}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% include "includes/pagination.html" %}
+{% endblock %}

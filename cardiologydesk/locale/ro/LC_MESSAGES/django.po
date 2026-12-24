@@ -2549,3 +2549,52 @@ msgstr "Data consultației"
 
 msgid "Signature"
 msgstr "Semnătură"
+
+msgid "Follow-up recalls"
+msgstr "Controale de programat"
+
+msgid "Overdue"
+msgstr "Întârziat"
+
+msgid "Due today"
+msgstr "Scadent astăzi"
+
+msgid "Follow-up history"
+msgstr "Istoricul controalelor"
+
+msgid "Patient declined"
+msgstr "Pacientul a refuzat"
+
+msgid "Superseded"
+msgstr "Înlocuit"
+
+msgid "Open"
+msgstr "Deschis"
+
+msgid "No follow-ups need scheduling."
+msgstr "Nu sunt controale de programat."
+
+msgid "A follow-up booking must stay with the original patient."
+msgstr "Programarea de control trebuie să rămână la pacientul inițial."
+
+msgid "This follow-up already has a booking."
+msgstr "Acest control are deja o programare."
+
+msgid "This follow-up is no longer available for booking."
+msgstr "Acest control nu mai este disponibil pentru programare."
+
+msgid "This visit will be linked to the follow-up recall."
+msgstr "Această vizită va fi asociată controlului recomandat."
+
+msgctxt "recall"
+msgid "Upcoming"
+msgstr "Urmează"
+
+msgid "Booking not updated"
+msgstr "Programare neactualizată"
+
+msgid "Close follow-up"
+msgstr "Închide controlul"
+
+msgid "Follow-up updated."
+msgstr "Controlul a fost actualizat."

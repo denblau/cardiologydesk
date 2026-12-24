@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
@@ -21,6 +22,7 @@ from ..forms import (
 )
 from ..models import (
     Doctor,
+    Recall,
     Room,
     Visit,
     local_day_range,
@@ -57,6 +59,47 @@ class VisitCreateView(
         "doctor": _parse_positive_int, "duration": _parse_positive_int,
         "start_time": _parse_query_datetime,
     }
+
+    def get(self, request, *args, **kwargs):
+        if "recall" in request.GET and not self.find_recall():
+            self.object = None
+            return self.unavailable_recall()
+        return super().get(request, *args, **kwargs)
+
+    def find_recall(self, *, lock=False):
+        pk = _query_id(self.request, "recall")
+        if lock:
+            Recall.objects.filter(pk=pk).select_for_update().only("pk").first()
+        return Recall.objects.needing_booking().select_related("note__visit").filter(pk=pk).first()
+
+    def unavailable_recall(self):
+        return self.render_to_response(self.get_context_data(recall_unavailable=True), status=409)
+
+    def form_valid(self, form):
+        if "recall" not in self.request.GET:
+            return super().form_valid(form)
+        try:
+            with transaction.atomic():
+                recall = self.find_recall(lock=True)
+                if recall is None:
+                    return self.unavailable_recall()
+                if form.instance.patient_id != recall.note.visit.patient_id:
+                    form.add_error(None, _("A follow-up booking must stay with the original patient."))
+                    return self.form_invalid(form)
+                form.instance.recall = recall
+                return super().form_valid(form)
+        except IntegrityError:
+            if self.find_recall() is not None:
+                raise
+            return self.unavailable_recall()
+
+    def get_initial(self):
+        initial = super().get_initial()
+        if "recall" in self.request.GET:
+            recall = self.find_recall()
+            if recall:
+                initial["patient"] = recall.note.visit.patient_id
+        return initial
 
 
 class VisitListView(LoginRequiredMixin, DateRangeFilterMixin, SearchableListMixin, ListView):
@@ -153,7 +196,7 @@ class VisitStatusView(LoginRequiredMixin, View):
         visit = get_object_or_404(Visit.objects.select_related("patient"), pk=pk)
         new_status = request.POST.get("status", "")
         try:
-            visit.set_status(new_status)
+            visit.set_status(new_status, actor=request.user)
         except ValidationError as exc:
             messages.error(request, " ".join(exc.messages))
         else:
@@ -176,6 +219,18 @@ class VisitEditView(
     template_name = "registryform/visit_form.html"
     success_url = reverse_lazy("visit_list")
     success_message = _("Visit saved successfully.")
+
+    def form_valid(self, form):
+        # The status may have changed since this request loaded the visit.
+        with transaction.atomic():
+            current = Visit.objects.select_for_update().only("status").get(pk=self.object.pk)
+            form.instance.status = current.status
+            try:
+                form.instance.clean()
+            except ValidationError as exc:
+                form.add_error(None, ValidationError(exc.messages))
+                return self.form_invalid(form)
+            return super().form_valid(form)
 
 
 class VisitDeleteView(LoginRequiredMixin, ProtectedDeleteMixin, DeleteView):

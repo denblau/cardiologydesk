@@ -475,7 +475,7 @@ class VisitNoteForm(FormControlMixin, forms.ModelForm):
         reason = self.cleaned_data['reason'] or None
         if commit and reason != (visit.reason or None):
             visit.reason = reason
-            visit.save()
+            visit.save(update_fields=["reason"])
         return note
 
 
