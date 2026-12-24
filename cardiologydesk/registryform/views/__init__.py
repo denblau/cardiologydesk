@@ -43,6 +43,7 @@ from .measurements import (
     ClinicalMeasurementEditView,
     ClinicalMeasurementListView,
 )
+from .medical_letters import MedicalLetterView
 from .medication import (
     MedicationEntryCreateView,
     MedicationEntryDeleteView,
@@ -105,6 +106,7 @@ __all__ = [
     "VisitTodayView",
     "VisitStatusView",
     "VisitNoteView",
+    "MedicalLetterView",
     "PatientEditView",
     "VisitEditView",
     "PROTECTED_DELETE_MESSAGE",

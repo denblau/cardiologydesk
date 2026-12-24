@@ -15,6 +15,7 @@ from .models import (
     ConsultationCode,
     Diagnosis,
     DiagnosisCode,
+    Doctor,
     MedicationEntry,
     MedicationPlan,
     Patient,
@@ -26,6 +27,13 @@ from .models import (
 from .validators import cnp_birth_date, validate_cnp
 
 DATETIME_LOCAL_FORMAT = '%Y-%m-%dT%H:%M'
+
+
+class MedicalLetterForm(FormControlMixin, forms.Form):
+    issuer = forms.ModelChoiceField(
+        label=_("Issuing doctor"),
+        queryset=Doctor.objects.order_by("last_name", "first_name", "pk"),
+    )
 
 
 class PatientChoiceField(forms.ModelChoiceField):

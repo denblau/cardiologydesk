@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Medical letter" %} — CardiologyDesk{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 col-lg-6">
+        <h1 class="h3">{% trans "Medical letter" %}</h1>
+        <p><a href="{% url 'patient_detail' visit.patient_id %}">{{ visit.patient.full_name }}</a> · {{ visit.start_time|date:"SHORT_DATETIME_FORMAT" }}</p>
+        {% include "includes/allergy_banner.html" with allergies=patient_allergies only %}
+        {% if not clinic %}
+            <div class="alert alert-warning" role="alert">{% trans "Configure the clinic profile in admin." %}</div>
+        {% endif %}
+        {% if not note %}
+            <div class="alert alert-warning" role="alert">{% trans "Save the consultation notes before generating a letter." %}</div>
+        {% endif %}
+        {% if clinic and note %}
+        <p>{% trans "The preview uses saved visit data. Ask the issuing doctor to review it before signing." %}</p>
+        <form method="post" action="{% url 'medical_letter' visit.pk %}">
+            {% csrf_token %}
+            {% include "includes/form_field.html" with field=form.issuer %}
+            <button class="btn btn-primary" type="submit">{% trans "Generate print preview" %}</button>
+        </form>
+        {% endif %}
+        <a class="btn btn-link px-0 mt-2" href="{% url 'visit_notes' visit.pk %}">{% trans "Back to consultation notes" %}</a>
+    </div>
+</div>
+{% endblock %}

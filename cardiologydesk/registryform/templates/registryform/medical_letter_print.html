@@ -1,0 +1,80 @@
+{% load i18n static %}
+{% get_current_language as language %}
+<!DOCTYPE html>
+<html lang="{{ language }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>{% trans "Medical letter" %}</title>
+    <link href="{% static 'vendor/bootstrap/css/bootstrap.min.css' %}" rel="stylesheet">
+    <link href="{% static 'css/medical-letter.css' %}" rel="stylesheet">
+    <script src="{% static 'js/medical-letter.js' %}" defer></script>
+</head>
+<body>
+    <main class="medical-letter">
+        <div class="d-print-none mb-4">
+            <div class="d-flex flex-wrap gap-2 mb-2">
+                <button type="button" class="btn btn-primary" data-print-letter>{% trans "Print" %}</button>
+                <a class="btn btn-outline-secondary" href="{% url 'medical_letter' visit.pk %}">{% trans "Change issuing doctor" %}</a>
+                <a class="btn btn-outline-secondary" href="{% url 'visit_notes' visit.pk %}">{% trans "Back to consultation notes" %}</a>
+            </div>
+            <p class="small text-body-secondary mb-0">{% trans "Review before signing. This printout is not signed, filed or sent by the app." %}</p>
+        </div>
+        <article>
+            {% include "includes/clinic_header.html" with clinic=clinic only %}
+            <h1 class="mt-3">{% trans "Medical letter" %}</h1>
+            <div class="mb-3">
+                <div><strong>{% trans "Patient" %}:</strong> {{ patient.full_name }}</div>
+                {% if patient.date_of_birth %}
+                <div><strong>{% trans "Date of Birth" %}:</strong> {{ patient.date_of_birth|date:"SHORT_DATE_FORMAT" }}</div>
+                {% endif %}
+                <div><strong>{% trans "Visit date" %}:</strong> {{ visit.start_time|date:"SHORT_DATE_FORMAT" }}</div>
+            </div>
+            {% include "includes/allergy_banner.html" with allergies=patient_allergies only %}
+            {% if visit.reason %}
+            <h2>{% trans "Reason for visit" %}</h2>
+            <p>{{ visit.reason|linebreaksbr }}</p>
+            {% endif %}
+            {% if note.history_of_present_illness %}
+            <h2>{% trans "History of present illness" %}</h2>
+            <p>{{ note.history_of_present_illness|linebreaksbr }}</p>
+            {% endif %}
+            <h2>{% trans "Diagnoses from this visit" %}</h2>
+            {% if diagnoses %}
+            <ul>
+                {% for diagnosis in diagnoses %}
+                <li><strong>{{ diagnosis.code.code }}</strong> — {{ diagnosis.code.name }}</li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p>{% trans "No diagnoses linked to this visit." %}</p>
+            {% endif %}
+            {% if note.physical_examination %}
+            <h2>{% trans "Physical examination" %}</h2>
+            <p>{{ note.physical_examination|linebreaksbr }}</p>
+            {% endif %}
+            {% if note.ecg_interpretation %}
+            <h2>{% trans "ECG interpretation" %}</h2>
+            <p>{{ note.ecg_interpretation|linebreaksbr }}</p>
+            {% endif %}
+            {% if note.assessment %}
+            <h2>{% trans "Assessment" %}</h2>
+            <p>{{ note.assessment|linebreaksbr }}</p>
+            {% endif %}
+            {% if note.plan %}
+            <h2>{% trans "Plan and recommendations" %}</h2>
+            <p>{{ note.plan|linebreaksbr }}</p>
+            {% endif %}
+            {% if note.follow_up_date %}
+            <p><strong>{% trans "Next follow-up" %}:</strong> {{ note.follow_up_date|date:"SHORT_DATE_FORMAT" }}</p>
+            {% endif %}
+            <footer class="letter-signature mt-4">
+                <h2>{% trans "Issuing doctor" %}</h2>
+                {% include "includes/doctor_issuer.html" with issuer=issuer only %}
+                <p class="signature-line mb-0">{% trans "Signature" %}</p>
+            </footer>
+        </article>
+    </main>
+</body>
+</html>
