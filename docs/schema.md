@@ -1,7 +1,10 @@
 # Cardiology Desk – Model Schema
 
-This diagram is generated from the Django models in `cardiologydesk/registryform/models/` and `cardiologydesk/accounts/models.py`.
-Update this file whenever the model definitions change.
+This diagram is a reference for the application models in [`registryform/models/`](../cardiologydesk/registryform/models/) and [`accounts/models.py`](../cardiologydesk/accounts/models.py). It omits generated history models, Django's built-in tables, and inherited user group and permission joins. Consult the Django models and migrations for exact field definitions and database constraints. Update this document when the models or workflows change.
+
+- [Ownership and enforcement](#ownership-and-enforcement)
+- [Booking, consultation and follow-up](#booking-consultation-and-follow-up)
+- [Field and model notes](#notes)
 
 ```mermaid
 erDiagram
@@ -28,7 +31,7 @@ erDiagram
         uuid token
         bool is_used
         datetime created_at "expires 7 days later (computed, not stored)"
-        int created_by_id FK
+        int created_by_id FK "nullable, SET_NULL"
     }
 
     FailedLoginAttempt {
@@ -149,8 +152,8 @@ erDiagram
         datetime start_time
         datetime end_time
         string encounter_type "visit | admission"
-        int visit_id FK "one-to-one, XOR admission_id"
-        int admission_id FK "one-to-one, XOR visit_id"
+        int visit_id FK "nullable, one-to-one, XOR admission_id"
+        int admission_id FK "nullable, one-to-one, XOR visit_id"
     }
 
     ConsultationCode {
@@ -290,7 +293,7 @@ erDiagram
 
     %% ── relationships ─────────────────────────────────────────────
 
-    CustomUser ||--o{ RegistrationToken : "created_by"
+    CustomUser |o--o{ RegistrationToken : "created_by"
     CustomUser |o--o{ FailedLoginAttempt : "failed_login_attempts"
     CustomUser |o--o| Doctor          : "doctor_profile"
     CustomUser |o--o{ Patient         : "archived_by"
@@ -306,8 +309,8 @@ erDiagram
     Bed       |o--o{ Encounter        : "encounters"
     Patient   ||--o{ Encounter        : "encounters"
     Doctor    |o--o{ Encounter        : "encounters"
-    Visit     ||--o| Encounter        : "encounter"
-    Admission ||--o| Encounter        : "encounter"
+    Visit     |o--o| Encounter        : "visit (XOR admission)"
+    Admission |o--o| Encounter        : "admission (XOR visit)"
     Patient   ||--o{ Visit            : "patient"
     Doctor    |o--o{ Visit            : "doctor"
     Room      ||--o{ Visit            : "room"
@@ -330,17 +333,36 @@ erDiagram
     Visit ||--o| VisitNote : "note"
     VisitNote ||--o{ Recall : "date revisions"
     Recall |o--o{ Visit : "explicit bookings (at most one active)"
-    CustomUser |o--o{ Recall : "created_by / resolved_by"
+    CustomUser |o--o{ Recall : "created_by"
+    CustomUser |o--o{ Recall : "resolved_by"
     Doctor ||--o{ WorkingHours : "working_hours"
     Doctor ||--o{ Leave : "leaves"
     Visit |o--o{ ClinicalMeasurement : "measurements"
 ```
 
+## Ownership and enforcement
+
+| Record | Source of truth | Database constraints | Application rules and deletion |
+| --- | --- | --- | --- |
+| Scheduling | `Visit` and `Admission` own their bookings. `Encounter` copies patient, doctor, resource and time data for calendar and conflict queries. Change the source booking, not the derived row. | Each `Encounter` has exactly one source (visit or admission), each source has at most one `Encounter`, and start precedes end. | Overlap checks and room or bed types are application rules, not database guarantees. Deleting the source booking cascades to its `Encounter`. |
+| Notes and follow-up | `VisitNote` owns the recommendation. Each `Recall` records a revision of its due date. A separate `Visit` owns the follow-up booking status. | At most one note per visit, one open recall per note, and one linked booking per recall that is neither cancelled nor a no-show. | Explicit bookings must belong to the same patient. Deleting the source visit deletes its note and recall rows but retains recall history; linked appointments remain with their recall reference cleared. |
+| Measurements and diagnoses | These are patient records. An optional link to a visit or admission, where supported, gives context rather than ownership. | Measurement sequence is unique per patient. | Deleting the linked booking clears the context link rather than deleting the clinical record. |
+| Billing | A `Bill` links to a visit or admission and stores a separate patient reference. | Exactly one booking link is required; paid bills require payment details. | `Bill.clean()` checks that patient and booking agree. Paid or cancelled bills block deletion of the linked patient or booking. The total uses the current consultation-code price, so editing the catalog can change the total shown for an old bill, even if it is paid. |
+
+## Booking, consultation and follow-up
+
+1. **Book.** Staff create a `Visit` in an examination room or an `Admission` in a ward bed. The booking produces an `Encounter` for the calendar and conflict checks. The linked `Doctor`, if any, is the provider; the user account that booked it is recorded for attribution, not permissions.
+2. **See the patient.** Staff advance the visit through check-in, in progress and completion. Saving consultation notes creates or updates the `VisitNote`; opening the page creates nothing. Vitals are stored separately in `ClinicalMeasurement`. Completing the visit does not finalize the note.
+3. **Recommend and book a follow-up.** Saving a new follow-up date creates an open `Recall`. **Desk → Follow-ups** shows recalls needing action, with Europe/Bucharest due-date badges and no clinical text. **Book follow-up** opens the existing visit form and explicitly links the new appointment to the recall. The booking normally hides the recall from the queue without closing it. An unrelated appointment has no effect.
+4. **Handle exceptions.** Cancellation or no-show frees the slot and returns an open recall to the queue. An appointment from before today that is still marked *scheduled* appears for review, but staff must update its status before rebooking. Completing the linked visit closes an open recall. Staff can also record completion, decline or supersession from the queue. Changing the recommended date supersedes the old open recall without cancelling its appointment; clearing the date supersedes it without creating a new recall. Archived patients are excluded from the queue, not erased from history.
+
+**Planned investigations ([#142](https://github.com/denblau/cardiologydesk/issues/142), not in this schema):** The source visit determines the patient, but each study has its own identity and lifecycle. A repeat ECG is a separate study, and cancelling a visit must not silently erase a performed study.
+
 ## Notes
 
 - Fields marked **`encrypted`** use `django-encrypted-model-fields` and are stored ciphertext-only in the database, including patient CNP, contact and insurance details.
 - A valid CNP can fill a missing date of birth and sex on the patient form without overriding supplied values. For CNPs whose century is not encoded, the date of birth is not inferred; sex is not inferred from a CNP starting with 9.
-- `Encounter` represents a scheduled booking in a `Room` (examination room for visits, bed in ward room for admissions). Every `Room` tracks its scheduled bookings via `room.encounters`. `Encounter` enforces non-overlapping bookings via validation logic and constraints (`start_time < end_time` and XOR on `visit`/`admission`).
+- `Encounter.check_conflicts()` checks relevant room, bed, doctor and patient overlaps. An admission can block its bed and patient, but not its doctor. Room calendars read `room.encounters`.
 - `Visit.status` workflow: `scheduled` → `checked_in` → `in_progress` → `completed`, plus `cancelled` / `no_show` (allowed moves are in `Visit.TRANSITIONS`, applied with `Visit.set_status()`; backward moves undo mis-clicks). Cancelled and no-show visits keep their `Encounter` (still in history and on the calendar) but are excluded from conflict checks, so their slot can be rebooked. Reinstating one re-runs conflict detection.
 - `Visit.room` is limited to examination rooms (`room_type = 'examination'`) and is mandatory. `Visit.duration` is mandatory with a default of 30 minutes.
 - `Admission.bed` is mandatory and limited to ward rooms. `Admission.duration` is mandatory with a default of 12 hours. `discharge_date` is mandatory and auto-computed if omitted on the form.
@@ -349,7 +371,7 @@ erDiagram
 - `Bill.invoice_number` is assigned on first save from `InvoiceCounter` (row locked with `select_for_update`), so numbers stay unique and are never reused, even after deletions. Bills that existed before numbering was introduced were numbered in `created_at` order.
 - `Bill.status` workflow: `unpaid` → `paid` (sets `paid_at` and `payment_method`) or `cancelled`; `paid` → `cancelled`. Paid bills cannot be edited, only cancelled; cancelled bills are final and keep their invoice number. Enforced in `Bill.save()`/`Bill.clean()` and a `CheckConstraint` (`bill_paid_requires_payment_details`). Only unpaid bills can be deleted. `Bill.patient`, `Bill.visit` and `Bill.admission` use `on_delete=PROTECT_FINALIZED_BILLS`: deleting a patient, visit or admission cascades to its unpaid bills but raises `ProtectedError` (and deletes nothing) if any of its bills are paid or cancelled.
 - `MedicationPlan` is a one-to-one extension of `Patient` — created on demand, at most one per patient.
-- `ClinicalMeasurement` stores key cardiology-relevant clinical and biometric parameters per patient. All measurement value fields are optional (nullable) except `patient` and `measured_at`. `sequence` is auto-assigned per patient on first save as the highest existing sequence + 1 (numbers freed by deletions are never reused).
+- `ClinicalMeasurement` stores clinical and biometric parameters per patient. The measurement values are nullable. `sequence` is auto-assigned per patient on first save as the highest existing sequence + 1. Deleting the highest-numbered row can allow that number to be reused.
 - `Allergy` (#60) records a patient's allergies and intolerances. They show as a red banner on every patient page and on the forms that pick a patient, and a medication whose name matches a substance (case-insensitive text match, either way round) needs an explicit confirmation before it is saved. The substance is encrypted, so matching and sorting (most severe first) happen in Python.
 - `DiagnosisCode` (#61) is ICD-10 reference data, seeded by migration `0020` with about 150 common cardiology codes and comorbidities. `name` shows `name_ro` in Romanian when set, else `name_en`. Untick `is_active` in the admin to stop offering a code; codes in use can't be deleted (`PROTECT`).
 - `Diagnosis` (#61) is an entry on the patient's problem list. It can be linked to the visit or admission it came from (one at most, and only the patient's own); deleting that visit or admission keeps the diagnosis. Active problems show on the patient Overview.
@@ -359,4 +381,4 @@ erDiagram
 - `Doctor.user` optionally links a doctor to a login. Accounts without a `Doctor` record (e.g. receptionists) are normal. `created_by` (on `Visit`, `Admission`, `Bill`, `ClinicalMeasurement`, `Allergy`, `Diagnosis`) records the account that created the record — who booked it, not who treats the patient — and is `SET_NULL` if the account is deleted. Attribution only, not permissions.
 - All core domain models carry `HistoricalRecords()` from `django-simple-history` for full change history; `HistoryRequestMiddleware` stores the acting user in each row's `history_user`.
 - `ClinicProfile` (#134) requires a display name for setup. Other fields are optional pending clinic confirmation of issuance rules. Use `ClinicProfile.header_context()` for new documents only; retain the issued output rather than regenerating archives from current settings.
-- `AuditLog` is immutable — no update or delete operations are permitted through any interface.
+- `AuditLog` is read-only through the application and Django admin. The database does not enforce immutability.
