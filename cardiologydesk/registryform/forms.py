@@ -16,6 +16,7 @@ from .models import (
     Diagnosis,
     DiagnosisCode,
     Doctor,
+    Investigation,
     MedicationEntry,
     MedicationPlan,
     Patient,
@@ -27,6 +28,37 @@ from .models import (
 from .validators import cnp_birth_date, validate_cnp
 
 DATETIME_LOCAL_FORMAT = '%Y-%m-%dT%H:%M'
+
+
+class InvestigationRequestForm(FormControlMixin, forms.ModelForm):
+    submission_id = forms.UUIDField(widget=forms.HiddenInput)
+
+    class Meta:
+        model = Investigation
+        fields = ("kind", "ordering_doctor", "reviewer")
+
+
+class InvestigationPerformForm(forms.Form):
+    performed_at = forms.DateTimeField(error_messages={"required": _("Enter the exam time.")})
+    performer = forms.ModelChoiceField(Doctor.objects.all(), required=False)
+
+    def clean_performed_at(self):
+        performed_at = self.cleaned_data["performed_at"]
+        if performed_at > timezone.now():
+            raise forms.ValidationError(_("The exam time cannot be in the future."))
+        return performed_at
+
+
+class InvestigationReleaseForm(forms.Form):
+    report_reference = forms.CharField(max_length=255, error_messages={"required": _("Enter the report reference.")})
+
+
+class InvestigationCancelForm(forms.Form):
+    cancellation_reason = forms.CharField(max_length=500, error_messages={"required": _("Enter a reason for cancelling.")})
+
+
+class InvestigationHandoverForm(forms.Form):
+    reviewer = forms.ModelChoiceField(Doctor.objects.all())
 
 
 class MedicalLetterForm(FormControlMixin, forms.Form):

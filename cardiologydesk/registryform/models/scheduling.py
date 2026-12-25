@@ -259,6 +259,10 @@ class Visit(models.Model):
             patient_id=self.patient_id,
         ).exists():
             raise ValidationError(_("A follow-up booking must stay with the original patient."))
+        if self.pk and type(self).objects.filter(pk=self.pk, investigations__isnull=False).exclude(
+            patient_id=self.patient_id,
+        ).exists():
+            raise ValidationError(_("A visit with investigations must stay with the original patient."))
         vdt = self.start_time
         if vdt and self.duration and self.room_id and self.is_active:
             end_time = vdt + timedelta(minutes=self.duration)

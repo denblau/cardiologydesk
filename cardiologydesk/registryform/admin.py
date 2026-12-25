@@ -18,6 +18,7 @@ from .models import (
     DiagnosisCode,
     Doctor,
     Encounter,
+    Investigation,
     InvoiceCounter,
     Leave,
     MedicationEntry,
@@ -308,6 +309,24 @@ class AuditLogAdmin(admin.ModelAdmin):
     readonly_fields = ["user", "action", "path", "status_code", "timestamp"]
 
     def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(Investigation)
+class InvestigationAdmin(SimpleHistoryAdmin):
+    """Read-only: studies change only through the visit page, and are never deleted."""
+
+    list_display = ["id", "kind", "status", "visit", "requested_at"]
+    list_filter = ["kind", "status"]
+    history_list_display = ["status"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
         return False
 
     def has_delete_permission(self, request, obj=None):

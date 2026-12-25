@@ -37,6 +37,7 @@ from .diagnoses import (
     DiagnosisEditView,
     DiagnosisListView,
 )
+from .investigations import InvestigationListView, InvestigationUpdateView
 from .measurements import (
     ClinicalMeasurementCreateView,
     ClinicalMeasurementDeleteView,
@@ -93,6 +94,8 @@ __all__ = [
     "SearchableListMixin",
     "HomePageView",
     "DeskView",
+    "InvestigationListView",
+    "InvestigationUpdateView",
     "RecallQueueView",
     "RecallResolveView",
     "AboutPageView",
