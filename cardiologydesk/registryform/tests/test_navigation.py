@@ -71,6 +71,20 @@ class SiteMenuTests(TestCase):
             r'class="cd-menu-item active"[^>]*aria-controls="cd-sub-registry"',
         )
 
+    def test_follow_up_recalls_are_in_active_schedule_submenu(self):
+        self.client.force_login(self.user)
+        response = self.client.get("/desk/follow-ups/")
+        self.assertEqual(response.context["nav"]["section"], "schedule")
+        content = response.content.decode()
+        self.assertRegex(
+            content,
+            r'class="cd-menu-item active"[^>]*aria-controls="cd-sub-schedule"',
+        )
+        submenu = content.split('id="cd-sub-schedule"', 1)[1].split('</div>', 1)[0]
+        self.assertIn('href="/visits/today/"', submenu)
+        self.assertIn('href="/schedule/"', submenu)
+        self.assertIn('href="/desk/follow-ups/" aria-current="page"', submenu)
+
     def test_language_switch_returns_to_the_same_page(self):
         self.client.force_login(self.user)
         response = self.client.get("/bills/?status=unpaid")

@@ -2,7 +2,8 @@
 
 # URL names grouped by the menu section that should look active for them.
 NAV_SECTIONS = {
-    "desk": {"desk", "recall_queue"},
+    "desk": {"desk"},
+    "schedule": {"visit_today", "schedule", "recall_queue"},
     "registry": {
         "patient_list", "patient_edit", "patient_archive",
         "patient_detail", "patient_visits", "patient_admissions", "patient_bills",

@@ -19,15 +19,18 @@ static/js/site-menu.js, styles under "Site menu" in static/css/site.css.
                     <i class="bi bi-house-door cd-ic cd-ic-purple" aria-hidden="true"></i>{% trans "Desk" %}
                 </a>
             </li>
-            <li>
-                <a class="cd-menu-item{% if nav.url_name == 'recall_queue' %} active{% endif %}" href="{% url 'recall_queue' %}"{% if nav.url_name == 'recall_queue' %} aria-current="page"{% endif %}>{% trans "Follow-up recalls" %}</a>
-            </li>
             <li><hr class="cd-menu-divider"></li>
-            <li>
-                <a class="cd-menu-item{% if nav.url_name == 'visit_today' %} active{% endif %}" href="{% url 'visit_today' %}"{% if nav.url_name == 'visit_today' %} aria-current="page"{% endif %}>{% trans "Today" %}</a>
-            </li>
-            <li>
-                <a class="cd-menu-item{% if nav.url_name == 'schedule' %} active{% endif %}" href="{% url 'schedule' %}"{% if nav.url_name == 'schedule' %} aria-current="page"{% endif %}>{% trans "Schedule" %}</a>
+            <li class="cd-has-sub">
+                <button class="cd-menu-item{% if nav.section == 'schedule' %} active{% endif %}" type="button" aria-expanded="false" aria-controls="cd-sub-schedule" data-cd-sub-trigger>
+                    {% trans "Schedule" %}<i class="bi bi-chevron-right cd-sub-chevron" aria-hidden="true"></i>
+                </button>
+                <div class="cd-submenu" id="cd-sub-schedule" hidden>
+                    <ul class="cd-menu-list">
+                        <li><a class="cd-menu-item{% if nav.url_name == 'visit_today' %} active{% endif %}" href="{% url 'visit_today' %}"{% if nav.url_name == 'visit_today' %} aria-current="page"{% endif %}><i class="bi bi-calendar-day cd-ic cd-ic-teal" aria-hidden="true"></i>{% trans "Today" %}</a></li>
+                        <li><a class="cd-menu-item{% if nav.url_name == 'schedule' %} active{% endif %}" href="{% url 'schedule' %}"{% if nav.url_name == 'schedule' %} aria-current="page"{% endif %}><i class="bi bi-calendar-week cd-ic cd-ic-blue" aria-hidden="true"></i>{% trans "Calendar" %}</a></li>
+                        <li><a class="cd-menu-item{% if nav.url_name == 'recall_queue' %} active{% endif %}" href="{% url 'recall_queue' %}"{% if nav.url_name == 'recall_queue' %} aria-current="page"{% endif %}><i class="bi bi-calendar-check cd-ic cd-ic-purple" aria-hidden="true"></i>{% trans "Follow-up recalls" %}</a></li>
+                    </ul>
+                </div>
             </li>
 
             <li class="cd-has-sub">
