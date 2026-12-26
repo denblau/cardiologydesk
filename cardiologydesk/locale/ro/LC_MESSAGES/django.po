@@ -2598,3 +2598,6 @@ msgstr "Închide controlul"
 
 msgid "Follow-up updated."
 msgstr "Controlul a fost actualizat."
+
+msgid "Calendar"
+msgstr "Calendar"
