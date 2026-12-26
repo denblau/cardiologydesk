@@ -1,0 +1,52 @@
+{% load i18n %}
+{% url 'investigation_update' visit.pk study.pk as update_url %}
+{% if study.status != "cancelled" %}
+<details class="mt-2">
+    <summary>{% trans "Update study" %}</summary>
+    {% if study.status != "report_available" %}
+    <form method="post" action="{{ update_url }}" class="border-top pt-2 mt-2">
+        {% csrf_token %}
+        <label class="form-label" for="performed-at-{{ study.pk }}">{% trans "Exam time" %}</label>
+        <input class="form-control mb-2" type="datetime-local" id="performed-at-{{ study.pk }}" name="performed_at" value="{{ study.performed_at|date:'Y-m-d\TH:i' }}" required>
+        <label class="form-label" for="performer-{{ study.pk }}">{% trans "Performed by" %}</label>
+        <select class="form-select mb-2" id="performer-{{ study.pk }}" name="performer">
+            <option value="">{% trans "Not recorded" %}</option>
+            {% for doctor in doctors %}<option value="{{ doctor.pk }}"{% if doctor.pk == study.performer_id %} selected{% endif %}>{{ doctor }}</option>{% endfor %}
+        </select>
+        <button type="submit" name="action" value="perform" class="btn btn-sm btn-outline-primary">{% trans "Save exam" %}</button>
+    </form>
+    {% endif %}
+    {% if study.status != "requested" %}
+    <form method="post" action="{{ update_url }}" class="border-top pt-2 mt-2">
+        {% csrf_token %}
+        <label class="form-label" for="report-{{ study.pk }}">{% trans "Report reference" %}</label>
+        <input class="form-control mb-2" id="report-{{ study.pk }}" name="report_reference" maxlength="255" value="{{ study.report_reference }}" required>
+        <button type="submit" name="action" value="release" class="btn btn-sm btn-outline-primary">{% trans "Mark report available" %}</button>
+    </form>
+    {% endif %}
+    <form method="post" action="{{ update_url }}" class="border-top pt-2 mt-2">
+        {% csrf_token %}
+        <label class="form-label" for="reviewer-{{ study.pk }}">{% trans "Responsible reviewer" %}</label>
+        <select class="form-select mb-2" id="reviewer-{{ study.pk }}" name="reviewer" required>
+            {% for doctor in doctors %}<option value="{{ doctor.pk }}"{% if doctor.pk == study.reviewer_id %} selected{% endif %}>{{ doctor }}</option>{% endfor %}
+        </select>
+        <button type="submit" name="action" value="handover" class="btn btn-sm btn-outline-primary">{% trans "Hand over review" %}</button>
+    </form>
+    {% if study.status != "report_available" %}
+    <form method="post" action="{{ update_url }}" class="border-top pt-2 mt-2">
+        {% csrf_token %}
+        <label class="form-label" for="reason-{{ study.pk }}">{% trans "Cancellation reason" %}</label>
+        <input class="form-control mb-2" id="reason-{{ study.pk }}" name="cancellation_reason" maxlength="500" required>
+        <button type="submit" name="action" value="cancel" class="btn btn-sm btn-outline-danger">{% trans "Cancel study" %}</button>
+    </form>
+    {% endif %}
+</details>
+{% endif %}
+<details class="mt-2 small">
+    <summary>{% trans "History" %}</summary>
+    <ul class="mb-0">
+        {% for entry in study.entries %}
+        <li>{{ entry.history_date|date:"SHORT_DATETIME_FORMAT" }} · {{ entry.get_status_display }} · {% trans "Responsible reviewer" %}: {{ entry.reviewer }}{% if entry.performed_at %} · {% trans "Exam time" %}: {{ entry.performed_at|date:"SHORT_DATETIME_FORMAT" }}{% endif %}{% if entry.performer %} · {% trans "Performed by" %}: {{ entry.performer }}{% endif %}{% if entry.report_reference %} · {% trans "Report reference" %}: <span class="text-break">{{ entry.report_reference }}</span>{% endif %} · {{ entry.history_user|default:"—" }}</li>
+        {% endfor %}
+    </ul>
+</details>

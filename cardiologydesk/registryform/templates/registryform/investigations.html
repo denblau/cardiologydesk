@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Investigations" %} — {{ patient.full_name }} — CardiologyDesk{% endblock %}
+
+{% block content %}
+{% include "includes/patient_header.html" %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h2 class="h5 mb-0">{% trans "Investigations" %}</h2>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'visit_notes' visit.pk %}">{% trans "Consultation notes" %}</a>
+</div>
+<p class="text-body-secondary">
+    {{ visit.start_time|date:"SHORT_DATETIME_FORMAT" }}
+    {% if visit.doctor %} · {{ visit.doctor }}{% endif %}
+</p>
+
+{% if update_error %}<div class="alert alert-danger" role="alert">{{ update_error }}</div>{% endif %}
+
+<div class="row g-3">
+    <section class="col-lg-7">
+        <h3 class="h6">{% trans "Study requests" %}</h3>
+        <ul class="list-group">
+            {% for study in investigations %}
+                <li class="list-group-item">
+                    <div class="d-flex flex-wrap justify-content-between gap-2">
+                        <span class="fw-semibold">{{ study.get_kind_display }} · #{{ study.pk }}</span>
+                        <span class="badge text-bg-{% if study.status == 'report_available' %}success{% elif study.status == 'cancelled' %}secondary{% elif study.status == 'performed' %}info{% else %}warning{% endif %}">{{ study.get_status_display }}</span>
+                    </div>
+                    <div class="text-body-secondary small">{{ study.requested_at|date:"SHORT_DATETIME_FORMAT" }}</div>
+                    <div><strong>{% trans "Ordering doctor" %}:</strong> {{ study.ordering_doctor }}</div>
+                    <div><strong>{% trans "Responsible reviewer" %}:</strong> {{ study.reviewer }}</div>
+                    {% if study.performed_at %}<div><strong>{% trans "Exam time" %}:</strong> {{ study.performed_at|date:"SHORT_DATETIME_FORMAT" }}</div>{% endif %}
+                    {% if study.performer %}<div><strong>{% trans "Performed by" %}:</strong> {{ study.performer }}</div>{% endif %}
+                    {% if study.report_reference %}<div class="text-break"><strong>{% trans "Report reference" %}:</strong> {{ study.report_reference }}</div>{% endif %}
+                    {% if study.cancellation_reason %}<div class="text-break"><strong>{% trans "Cancellation reason" %}:</strong> {{ study.cancellation_reason }}</div>{% endif %}
+                    {% include "includes/investigation_actions.html" %}
+                </li>
+            {% empty %}
+                <li class="list-group-item text-body-secondary">{% trans "No investigations requested for this visit." %}</li>
+            {% endfor %}
+        </ul>
+    </section>
+    <section class="col-lg-5">
+        {% if can_request %}
+            <h3 class="h6">{% trans "Request an investigation" %}</h3>
+            <form method="post" action="{% url 'visit_investigations' visit.pk %}">
+                {% csrf_token %}
+                {% include "includes/form_errors.html" %}
+                {{ form.submission_id }}
+                {% if form.submission_id.errors %}<div class="alert alert-danger">{{ form.submission_id.errors }}</div>{% endif %}
+                {% include "includes/form_field.html" with field=form.kind %}
+                {% include "includes/form_field.html" with field=form.ordering_doctor %}
+                {% include "includes/form_field.html" with field=form.reviewer %}
+                <button type="submit" class="btn btn-primary">{% trans "Request an investigation" %}</button>
+            </form>
+        {% else %}
+            <p class="alert alert-warning">{% trans "New investigations cannot be requested for an archived patient or an inactive visit." %}</p>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
