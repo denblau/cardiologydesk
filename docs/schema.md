@@ -263,6 +263,22 @@ erDiagram
         bool completed_by_visit "set by the booking's status, which may then undo it"
     }
 
+    Investigation {
+        int id PK
+        int visit_id FK "PROTECT; the patient comes from the visit"
+        string kind "resting_ecg | echo | holter | abpm | exercise_ecg"
+        int ordering_doctor_id FK "PROTECT"
+        int reviewer_id FK "PROTECT"
+        datetime requested_at
+        int created_by_id FK "nullable, CustomUser"
+        uuid submission_id "unique per visit, stops double submission"
+        string status "requested | performed | report_available | cancelled"
+        datetime performed_at "nullable"
+        int performer_id FK "nullable, PROTECT"
+        encrypted report_reference "blank until a report is available"
+        encrypted cancellation_reason "blank unless cancelled"
+    }
+
     ClinicalMeasurement {
         int id PK
         int patient_id FK
@@ -338,6 +354,11 @@ erDiagram
     Doctor ||--o{ WorkingHours : "working_hours"
     Doctor ||--o{ Leave : "leaves"
     Visit |o--o{ ClinicalMeasurement : "measurements"
+    Visit ||--o{ Investigation : "investigations"
+    Doctor ||--o{ Investigation : "ordering_doctor"
+    Doctor ||--o{ Investigation : "reviewer"
+    Doctor |o--o{ Investigation : "performer"
+    CustomUser |o--o{ Investigation : "created_by"
 ```
 
 ## Ownership and enforcement
@@ -356,7 +377,7 @@ erDiagram
 3. **Recommend and book a follow-up.** Saving a new follow-up date creates an open `Recall`. **Desk → Follow-ups** shows recalls needing action, with Europe/Bucharest due-date badges and no clinical text. **Book follow-up** opens the existing visit form and explicitly links the new appointment to the recall. The booking normally hides the recall from the queue without closing it. An unrelated appointment has no effect.
 4. **Handle exceptions.** Cancellation or no-show frees the slot and returns an open recall to the queue. An appointment from before today that is still marked *scheduled* appears for review, but staff must update its status before rebooking. Completing the linked visit closes an open recall. Staff can also record completion, decline or supersession from the queue. Changing the recommended date supersedes the old open recall without cancelling its appointment; clearing the date supersedes it without creating a new recall. Archived patients are excluded from the queue, not erased from history.
 
-**Planned investigations ([#142](https://github.com/denblau/cardiologydesk/issues/142), not in this schema):** The source visit determines the patient, but each study has its own identity and lifecycle. A repeat ECG is a separate study, and cancelling a visit must not silently erase a performed study.
+5. **Investigations (#142).** Studies are requested from the visit and each has its own lifecycle: `requested` → `performed` → `report_available`, with `cancelled` possible until a report is available. A report reference is required to mark a report available; exam details and the reference can be corrected, and history keeps each change with the acting account. A repeat ECG is a separate study. Cancelling the visit does not cancel its studies. A visit with studies can't be deleted or moved to another patient.
 
 ## Notes
 

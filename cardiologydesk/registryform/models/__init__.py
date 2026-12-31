@@ -31,6 +31,7 @@ from .diagnoses import (
     Diagnosis,
     DiagnosisCode,
 )
+from .investigations import Investigation
 from .measurements import (
     ClinicalMeasurement,
 )
@@ -62,6 +63,7 @@ from .visit_notes import (
 )
 
 __all__ = [
+    "Investigation",
     "Recall",
     "Diagnosis",
     "DiagnosisCode",

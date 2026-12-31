@@ -238,3 +238,9 @@ class VisitDeleteView(LoginRequiredMixin, ProtectedDeleteMixin, DeleteView):
     template_name = "registryform/confirm_delete.html"
     success_url = reverse_lazy("visit_list")
     delete_success_message = _("Visit deleted successfully.")
+
+    def form_valid(self, form):
+        if self.object.investigations.exists():
+            messages.error(self.request, _("A visit with investigations cannot be deleted. Cancel the visit instead."))
+            return redirect(self.request.path)
+        return super().form_valid(form)

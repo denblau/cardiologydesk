@@ -2601,3 +2601,117 @@ msgstr "Controlul a fost actualizat."
 
 msgid "Calendar"
 msgstr "Calendar"
+
+msgid "A visit with investigations cannot be deleted. Cancel the visit instead."
+msgstr "O vizită cu investigații nu poate fi ștearsă. Anulați vizita."
+
+msgid "A visit with investigations must stay with the original patient."
+msgstr "O vizită cu investigații trebuie să rămână la pacientul inițial."
+
+msgid "Ambulatory blood pressure monitoring"
+msgstr "Monitorizare ambulatorie a tensiunii arteriale"
+
+msgid "Cancel study"
+msgstr "Anulează investigația"
+
+msgid "Cancellation reason"
+msgstr "Motivul anulării"
+
+msgid "Enter a reason for cancelling."
+msgstr "Introduceți motivul anulării."
+
+msgid "Enter the exam time."
+msgstr "Introduceți data examinării."
+
+msgid "Enter the report reference."
+msgstr "Introduceți referința rezultatului."
+
+msgid "Exam time"
+msgstr "Data examinării"
+
+msgid "Exercise ECG"
+msgstr "ECG de efort"
+
+msgid "Hand over review"
+msgstr "Predă interpretarea"
+
+msgid "History"
+msgstr "Istoric"
+
+msgid "Holter ECG"
+msgstr "Holter ECG"
+
+msgid "Investigation requested."
+msgstr "Investigația a fost solicitată."
+
+msgid "Investigation updated."
+msgstr "Investigația a fost actualizată."
+
+msgid "Investigations"
+msgstr "Investigații"
+
+msgid "Mark report available"
+msgstr "Marchează rezultatul disponibil"
+
+msgid "New investigations cannot be requested for an archived patient or an inactive visit."
+msgstr "Nu se pot solicita investigații pentru un pacient arhivat sau o vizită inactivă."
+
+msgid "No investigations requested for this visit."
+msgstr "Nu s-au solicitat investigații pentru această vizită."
+
+msgid "Not recorded"
+msgstr "Neînregistrat"
+
+msgid "Ordering doctor"
+msgstr "Medic solicitant"
+
+msgid "Performed"
+msgstr "Efectuată"
+
+msgid "Performed by"
+msgstr "Efectuată de"
+
+msgid "Report available"
+msgstr "Rezultat disponibil"
+
+msgid "Report reference"
+msgstr "Referința rezultatului"
+
+msgid "Request an investigation"
+msgstr "Solicită o investigație"
+
+msgid "Requested"
+msgstr "Solicitată"
+
+msgid "Responsible reviewer"
+msgstr "Medic responsabil de interpretare"
+
+msgid "Resting ECG"
+msgstr "ECG de repaus"
+
+msgid "Save exam"
+msgstr "Salvează examinarea"
+
+msgid "Study requests"
+msgstr "Investigații solicitate"
+
+msgid "Study type"
+msgstr "Tip de investigație"
+
+msgid "The exam time cannot be in the future."
+msgstr "Data examinării nu poate fi în viitor."
+
+msgid "This action is not possible in the study's current state."
+msgstr "Acțiunea nu este posibilă în starea actuală a investigației."
+
+msgid "Transthoracic echo"
+msgstr "Ecocardiografie transtoracică"
+
+msgid "Unknown action."
+msgstr "Acțiune necunoscută."
+
+msgid "Update study"
+msgstr "Actualizează investigația"
+
+msgid "This form was already used, so nothing new was requested. Submit again to add it."
+msgstr "Acest formular a fost deja folosit, deci nu s-a solicitat nimic nou. Trimiteți din nou pentru a adăuga."
