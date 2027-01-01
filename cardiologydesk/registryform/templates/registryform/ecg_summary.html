@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Resting ECG report" %} — CardiologyDesk{% endblock %}
+{% block content %}
+{% include "includes/patient_header.html" %}
+<a href="{% url 'visit_investigations' report.study.visit_id %}">{% trans "Investigations" %}</a>
+<article class="card card-body mt-3 text-break">
+    <h2 class="h4">{% trans "Resting ECG report" %} · #{{ report.study_id }}</h2>
+    <p><strong>{% if report.released_at %}{% trans "Released ECG" %}{% else %}{% trans "Draft" %}{% endif %} #{{ report.pk }}</strong> · {{ report.created_at|date:"SHORT_DATETIME_FORMAT" }} · {{ report.created_by|default:"—" }}</p>
+    <p>{% trans "Exam time" %}: {{ report.performed_at|date:"SHORT_DATETIME_FORMAT" }} · {% trans "Performed by" %}: {{ report.performer|default:"—" }} · {% trans "Reporting doctor" %}: {{ report.reporting_doctor }}</p>
+    {% if report.measurement_id %}<p>{% trans "Linked measurement" %}: #{{ report.measurement.sequence }} · {{ report.measurement.measured_at|date:"SHORT_DATE_FORMAT" }}</p>{% endif %}
+    <dl class="row">
+        <dt>{% trans "Rhythm" %}</dt><dd>{{ report.rhythm|default:"—" }}</dd>
+        <dt>{% trans "Heart rate" %} (bpm)</dt><dd>{{ report.heart_rate|default_if_none:"—" }}</dd>
+        <dt>{% trans "Axis" %} (°)</dt><dd>{{ report.axis|default_if_none:"—" }}</dd>
+        <dt>PR / QRS / QT / QTc (ms)</dt><dd>{{ report.pr_interval|default_if_none:"—" }} / {{ report.qrs_duration|default_if_none:"—" }} / {{ report.qt_interval|default_if_none:"—" }} / {{ report.qtc_interval|default_if_none:"—" }}</dd>
+        <dt>{% trans "QT correction method" %}</dt><dd>{{ report.correction_method|default:"—" }}</dd>
+        <dt>{% trans "ST–T findings" %}</dt><dd>{{ report.st_t|default:"—"|linebreaksbr }}</dd>
+        <dt>{% trans "Interpretation" %}</dt><dd>{{ report.interpretation|default:"—"|linebreaksbr }}</dd>
+    </dl>
+</article>
+<nav class="mt-3 d-flex flex-wrap gap-2">
+    {% for revision in revisions %}
+        {% if revision.pk != report.pk %}<a href="{% url 'ecg_summary' report.study.visit_id report.study_id revision.pk %}">#{{ revision.pk }} · {% if revision.released_at %}{% trans "Released ECG" %}{% else %}{% trans "Draft" %}{% endif %}</a>{% endif %}
+    {% endfor %}
+</nav>
+{% endblock %}

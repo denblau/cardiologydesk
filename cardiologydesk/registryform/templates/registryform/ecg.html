@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Resting ECG report" %} — CardiologyDesk{% endblock %}
+{% block content %}
+{% include "includes/patient_header.html" %}
+<a href="{% url 'visit_investigations' study.visit_id %}">{% trans "Investigations" %}</a>
+<h2 class="h4 mt-3">{% trans "Resting ECG report" %} · #{{ study.pk }}</h2>
+<p>{% trans "Exam time" %}: {{ study.performed_at|date:"SHORT_DATETIME_FORMAT" }} · {% trans "Performed by" %}: {{ study.performer|default:"—" }}</p>
+<form method="post" class="card card-body">
+    {% csrf_token %}
+    {% include "includes/form_errors.html" %}
+    {{ form.previous.errors }}{{ form.exam_token.errors }}{{ form.action.errors }}
+    {{ form.previous }}{{ form.exam_token }}
+    <div class="row">
+        {% for field in form.visible_fields %}
+            {% if field.name != 'confirm' %}{% include "includes/form_field.html" with wrapper_class="col-md-6" %}{% endif %}
+        {% endfor %}
+    </div>
+    {% if form.differences %}
+        <div class="alert alert-warning" role="alert">
+            {% for label, reading, recorded, unit in form.differences %}
+                <p>{{ label }} · ECG: {{ reading }} {{ unit }} · {% trans "Linked measurement" %}: {{ recorded }} {{ unit }}</p>
+            {% endfor %}
+            <input type="hidden" name="comparison" value="{{ form.comparison }}">
+            {% include "includes/form_field.html" with field=form.confirm %}
+        </div>
+    {% endif %}
+    <div class="d-flex flex-wrap gap-2">
+        <button class="btn btn-outline-primary" name="action" value="draft">{% trans "Save draft" %}</button>
+        <button class="btn btn-primary" name="action" value="release">{% trans "Release report" %}</button>
+    </div>
+</form>
+<h3 class="h5 mt-4">{% trans "History" %}</h3>
+{% for revision in revisions %}
+    <p><a href="{% url 'ecg_summary' study.visit_id study.pk revision.pk %}">#{{ revision.pk }} · {% if revision.released_at %}{% trans "Released ECG" %}{% else %}{% trans "Draft" %}{% endif %}</a> · {{ revision.created_at|date:"SHORT_DATETIME_FORMAT" }} · {{ revision.created_by|default:"—" }}</p>
+{% endfor %}
+{% endblock %}

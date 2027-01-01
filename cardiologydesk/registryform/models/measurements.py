@@ -1,4 +1,5 @@
 
+from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.db.models import Max
 from django.utils.translation import gettext_lazy as _
@@ -144,10 +145,19 @@ class ClinicalMeasurement(models.Model):
         )["max_seq"]
         return (current or 0) + 1
 
+    def clean(self):
+        super().clean()
+        if self.pk and self.ecg_reports.exclude(study__visit__patient_id=self.patient_id).exists():
+            raise ValidationError(_("A measurement linked to an ECG must stay with its patient."))
+
     def save(self, *args, **kwargs):
         # One transaction around both the sequence lookup and the insert, so
         # the patient-row lock below is held until the new row is written.
         with transaction.atomic():
+            if self.pk:
+                original = type(self).objects.select_for_update().filter(pk=self.pk).values_list("patient_id", flat=True).first()
+                if original != self.patient_id:
+                    self.clean()
             if not self.pk and not self.sequence:
                 # Lock the patient row so concurrent saves for the same
                 # patient serialise (no-op on SQLite, which locks the DB).

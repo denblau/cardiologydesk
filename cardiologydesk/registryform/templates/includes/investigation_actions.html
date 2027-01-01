@@ -16,7 +16,7 @@
         <button type="submit" name="action" value="perform" class="btn btn-sm btn-outline-primary">{% trans "Save exam" %}</button>
     </form>
     {% endif %}
-    {% if study.status != "requested" %}
+    {% if study.status != "requested" and not study.released_ecg %}
     <form method="post" action="{{ update_url }}" class="border-top pt-2 mt-2">
         {% csrf_token %}
         <label class="form-label" for="report-{{ study.pk }}">{% trans "Report reference" %}</label>

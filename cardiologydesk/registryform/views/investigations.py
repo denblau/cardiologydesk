@@ -3,6 +3,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Max, Q
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils.functional import cached_property
@@ -47,7 +48,10 @@ class InvestigationListView(LoginRequiredMixin, PatientTabMixin, SuccessMessageM
                 "ordering_doctor": self.visit.doctor_id, "reviewer": self.visit.doctor_id}
 
     def get_context_data(self, **kwargs):
-        investigations = self.visit.investigations.select_related("ordering_doctor", "reviewer", "performer")
+        investigations = self.visit.investigations.select_related("ordering_doctor", "reviewer", "performer").annotate(
+            latest_ecg=Max("ecg_reports__pk"),
+            released_ecg=Max("ecg_reports__pk", filter=Q(ecg_reports__released_at__isnull=False)),
+        ).order_by("-requested_at", "-pk")
         # A visit has a handful of studies, so one history query each is fine.
         for study in investigations:
             study.entries = study.history.select_related("history_user", "reviewer", "performer").order_by("-history_date", "-history_id")
@@ -110,6 +114,8 @@ class InvestigationUpdateView(InvestigationListView):
                 Investigation.objects.select_for_update(), pk=self.kwargs["study_pk"], visit_id=self.kwargs["pk"],
             )
             action = request.POST.get("action")
+            if action == "release" and study.ecg_reports.filter(released_at__isnull=False).exists():
+                return self.refuse(study, [_("Use the ECG report to release a correction.")], 409)
             if action not in STUDY_ACTIONS:
                 return self.refuse(study, [_("Unknown action.")], 400)
             form_class, method = STUDY_ACTIONS[action]
