@@ -279,6 +279,28 @@ erDiagram
         encrypted cancellation_reason "blank unless cancelled"
     }
 
+    ECGReport {
+        int id PK
+        int study_id FK "PROTECT, resting ECG"
+        datetime performed_at
+        int performer_id FK "nullable, PROTECT"
+        int reporting_doctor_id FK "PROTECT"
+        int measurement_id FK "nullable, PROTECT"
+        encrypted rhythm
+        int heart_rate "nullable, bpm"
+        int axis "nullable, degrees"
+        int pr_interval "nullable, ms"
+        int qrs_duration "nullable, ms"
+        int qt_interval "nullable, ms"
+        int qtc_interval "nullable, ms"
+        encrypted correction_method
+        encrypted st_t
+        encrypted interpretation
+        int created_by_id FK "nullable, SET_NULL"
+        datetime created_at
+        datetime released_at "null for drafts"
+    }
+
     ClinicalMeasurement {
         int id PK
         int patient_id FK
@@ -359,6 +381,11 @@ erDiagram
     Doctor ||--o{ Investigation : "reviewer"
     Doctor |o--o{ Investigation : "performer"
     CustomUser |o--o{ Investigation : "created_by"
+    Investigation ||--o{ ECGReport : "tracing revisions"
+    ClinicalMeasurement |o--o{ ECGReport : "comparison"
+    Doctor ||--o{ ECGReport : "reporting_doctor"
+    Doctor |o--o{ ECGReport : "performer"
+    CustomUser |o--o{ ECGReport : "created_by"
 ```
 
 ## Ownership and enforcement
@@ -378,6 +405,8 @@ erDiagram
 4. **Handle exceptions.** Cancellation or no-show frees the slot and returns an open recall to the queue. An appointment from before today that is still marked *scheduled* appears for review, but staff must update its status before rebooking. Completing the linked visit closes an open recall. Staff can also record completion, decline or supersession from the queue. Changing the recommended date supersedes the old open recall without cancelling its appointment; clearing the date supersedes it without creating a new recall. Archived patients are excluded from the queue, not erased from history.
 
 5. **Investigations (#142).** Studies are requested from the visit and each has its own lifecycle: `requested` → `performed` → `report_available`, with `cancelled` possible until a report is available. A report reference is required to mark a report available; exam details and the reference can be corrected, and history keeps each change with the acting account. A repeat ECG is a separate study. Cancelling the visit does not cancel its studies. A visit with studies can't be deleted or moved to another patient.
+
+6. **Resting ECG (#145).** From a performed resting ECG, save a draft or release an interpretation. Each save adds a revision with the exam time and performer as recorded then. Release calls `Investigation.release()` and leaves the reviewer assigned for #143. The current result is the newest released revision, not a later draft. A same-patient measurement link compares heart rate, PR, QRS and QTc without copying missing values or updating notes. Staff must confirm differences. Linked measurements cannot be deleted or moved to another patient.
 
 ## Notes
 

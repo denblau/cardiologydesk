@@ -33,6 +33,15 @@
                     {% if study.performer %}<div><strong>{% trans "Performed by" %}:</strong> {{ study.performer }}</div>{% endif %}
                     {% if study.report_reference %}<div class="text-break"><strong>{% trans "Report reference" %}:</strong> {{ study.report_reference }}</div>{% endif %}
                     {% if study.cancellation_reason %}<div class="text-break"><strong>{% trans "Cancellation reason" %}:</strong> {{ study.cancellation_reason }}</div>{% endif %}
+                    {% if study.kind == 'resting_ecg' and study.performed_at and study.status != 'cancelled' %}
+                        <a class="btn btn-sm btn-outline-primary mt-2" href="{% url 'ecg_report' visit.pk study.pk %}">{% trans "Resting ECG report" %}</a>
+                    {% endif %}
+                    {% if study.latest_ecg and study.latest_ecg != study.released_ecg %}
+                        <a class="btn btn-sm btn-outline-secondary mt-2" href="{% url 'ecg_summary' visit.pk study.pk study.latest_ecg %}">{% trans "Draft" %}</a>
+                    {% endif %}
+                    {% if study.released_ecg %}
+                        <a class="btn btn-sm btn-success mt-2" href="{% url 'ecg_summary' visit.pk study.pk study.released_ecg %}">{% trans "Released ECG" %}</a>
+                    {% endif %}
                     {% include "includes/investigation_actions.html" %}
                 </li>
             {% empty %}

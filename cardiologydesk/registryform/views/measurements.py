@@ -1,6 +1,9 @@
 
+from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
+from django.db.models import ProtectedError
+from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import (
@@ -96,6 +99,13 @@ class ClinicalMeasurementDeleteView(LoginRequiredMixin, DeleteSuccessMessageMixi
     template_name = "registryform/confirm_delete.html"
 
     delete_success_message = _("Measurement deleted successfully.")
+
+    def form_valid(self, form):
+        try:
+            return super().form_valid(form)
+        except ProtectedError:
+            messages.error(self.request, _("A measurement linked to an ECG cannot be deleted."))
+            return redirect(self.get_success_url())
 
     def get_success_url(self):
         return reverse(

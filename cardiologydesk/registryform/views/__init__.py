@@ -37,6 +37,7 @@ from .diagnoses import (
     DiagnosisEditView,
     DiagnosisListView,
 )
+from .ecg import ECGReportView, ECGSummaryView
 from .investigations import InvestigationListView, InvestigationUpdateView
 from .measurements import (
     ClinicalMeasurementCreateView,
@@ -89,6 +90,8 @@ from .visits import (
 )
 
 __all__ = [
+    "ECGReportView",
+    "ECGSummaryView",
     "PatientDatalistMixin",
     "CreatedByMixin",
     "SearchableListMixin",

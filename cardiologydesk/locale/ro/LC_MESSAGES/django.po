@@ -2715,3 +2715,75 @@ msgstr "Actualizează investigația"
 
 msgid "This form was already used, so nothing new was requested. Submit again to add it."
 msgstr "Acest formular a fost deja folosit, deci nu s-a solicitat nimic nou. Trimiteți din nou pentru a adăuga."
+
+msgid "Resting ECG report"
+msgstr "Raport ECG de repaus"
+
+msgid "Reporting doctor"
+msgstr "Medic interpret"
+
+msgid "Linked measurement"
+msgstr "Măsurătoare asociată"
+
+msgid "Rhythm"
+msgstr "Ritm"
+
+msgid "Heart rate"
+msgstr "Frecvență cardiacă"
+
+msgid "Axis"
+msgstr "Ax electric"
+
+msgid "QT correction method"
+msgstr "Metodă de corecție a intervalului QT"
+
+msgid "ST–T findings"
+msgstr "Aspecte ST–T"
+
+msgid "Interpretation"
+msgstr "Interpretare"
+
+msgid "Released ECG"
+msgstr "Raport ECG emis"
+
+msgid "Draft"
+msgstr "Ciornă"
+
+msgid "Save draft"
+msgstr "Salvează ciorna"
+
+msgid "Release report"
+msgstr "Emite raportul"
+
+msgid "I have reviewed the differences. Keep both readings."
+msgstr "Am verificat diferențele. Păstrează ambele valori."
+
+msgid "Compare readings only. Neither the measurement nor consultation notes will be changed."
+msgstr "Doar pentru comparație. Măsurătoarea și fișa consultației nu vor fi modificate."
+
+msgid "Enter an interpretation before releasing the report."
+msgstr "Introduceți interpretarea înainte de emiterea raportului."
+
+msgid "Measurement no longer available."
+msgstr "Măsurătoarea nu mai este disponibilă."
+
+msgid "Review and confirm the conflicting readings."
+msgstr "Verificați și confirmați valorile diferite."
+
+msgid "ECG draft saved."
+msgstr "Ciorna raportului ECG a fost salvată."
+
+msgid "ECG report released."
+msgstr "Raportul ECG a fost emis."
+
+msgid "This report changed. Reload before saving."
+msgstr "Raportul a fost modificat. Reîncărcați pagina înainte de salvare."
+
+msgid "Use the ECG report to release a correction."
+msgstr "Folosiți raportul ECG pentru a emite o corecție."
+
+msgid "A measurement linked to an ECG must stay with its patient."
+msgstr "O măsurătoare asociată unui ECG trebuie să rămână la pacientul inițial."
+
+msgid "A measurement linked to an ECG cannot be deleted."
+msgstr "O măsurătoare asociată unui ECG nu poate fi ștearsă."

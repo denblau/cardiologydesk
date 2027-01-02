@@ -17,6 +17,7 @@ from .models import (
     Diagnosis,
     DiagnosisCode,
     Doctor,
+    ECGReport,
     Encounter,
     Investigation,
     InvoiceCounter,
@@ -331,6 +332,13 @@ class InvestigationAdmin(SimpleHistoryAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+@admin.register(ECGReport)
+class ECGReportAdmin(InvestigationAdmin):
+    list_display = ["id", "study", "reporting_doctor", "created_at", "released_at"]
+    list_filter = []
+    history_list_display = ["released_at"]
 
 
 @admin.register(Allergy)
